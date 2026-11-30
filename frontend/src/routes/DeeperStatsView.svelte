@@ -3,6 +3,7 @@
      here is read straight from store.stats (STATS sheet, docs/adr/0011) —
      this component renders, it never aggregates raw entries. -->
 <script lang="ts">
+  import SegmentedControl from '../components/ui/SegmentedControl.svelte';
   import { store } from '../lib/store.svelte';
   import { CATEGORIES, CATEGORY_ORDER } from '../lib/theme';
   import { darkMode } from '../lib/darkMode.svelte';
@@ -79,18 +80,8 @@
     <p class="mx-4 mt-4 text-sm text-muted-foreground lg:mx-6">Statistics unavailable. <button class="text-accent cursor-pointer" onclick={() => void store.retrySync()}>Retry</button></p>
   {:else}
   <!-- Window selector -->
-  <div class="segmented flex shrink-0 gap-[2px] mx-4 mt-3 mb-1 lg:mx-6" role="radiogroup" aria-label="Rolling window">
-    {#each WINDOWS as [val, label] (val)}
-      <button
-        class="flex-1 py-[6px] px-2 rounded-[var(--radius-sm)] border-0 bg-transparent font-sans text-xs font-medium cursor-pointer whitespace-nowrap transition-[color,background] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-        class:bg-muted={selected === val}
-        class:text-accent={selected === val}
-        class:text-muted-foreground={selected !== val}
-        role="radio"
-        aria-checked={selected === val}
-        onclick={() => (selected = val)}
-      >{label}</button>
-    {/each}
+  <div class="mx-4 mt-3 mb-1 lg:mx-6 lg:max-w-sm">
+    <SegmentedControl label="Rolling window" options={WINDOWS} value={selected} onchange={(value) => selected = value} />
   </div>
 
   <div class="deeper-stats-grid lg:grid lg:grid-cols-[2fr_3fr] lg:items-start lg:gap-4 lg:px-6">

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import SegmentedControl from '../ui/SegmentedControl.svelte';
   import { connection, setConnection, generateSetupUrl } from '../../lib/connection.svelte';
   import { gateway, userMessage } from '../../lib/api';
   import { darkMode, type ThemePreference } from '../../lib/darkMode.svelte';
@@ -150,15 +151,7 @@
     <h2 class="font-display text-base font-semibold text-foreground tracking-[-0.2px] mb-3">Appearance</h2>
     <div class="field-card">
       <p class="label-secondary mb-3">Theme</p>
-      <div class="flex gap-2">
-        {#each themeOptions as opt}
-          <button
-            type="button"
-            class="flex-1 py-[9px] rounded-[var(--radius-sm)] font-sans text-[13px] font-semibold border-0 cursor-pointer transition-colors duration-150 {darkMode.preference === opt.value ? 'bg-accent-fill text-accent-foreground' : 'bg-muted text-muted-foreground'}"
-            onclick={() => darkMode.setPreference(opt.value)}
-          >{opt.label}</button>
-        {/each}
-      </div>
+      <SegmentedControl label="Theme" options={themeOptions.map(({ value, label }) => [value, label] as const)} value={darkMode.preference} onchange={(value) => darkMode.setPreference(value)} />
     </div>
   </div>
 
