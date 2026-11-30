@@ -2,13 +2,14 @@
   import { store } from '../lib/store.svelte';
   import { CATEGORIES, CATEGORY_ORDER } from '../lib/theme';
   import { darkMode } from '../lib/darkMode.svelte';
-  import { peso, fmtDate, dayOfWeek } from '../lib/format';
+  import { fmtDate, dayOfWeek } from '../lib/format';
   import { recentForDisplay, splitRunPositions } from '../lib/groupEntries';
   import { latestEntryDate } from '../lib/aggregations';
   import SectionHeader from '../components/ui/SectionHeader.svelte';
   import BalanceStatus from '../components/ui/BalanceStatus.svelte';
   import PageHeader from '../components/ui/PageHeader.svelte';
   import EntryRow from '../components/entry/EntryRow.svelte';
+  import Money from '../components/ui/Money.svelte';
 
   interface Props {
     onnavigate: (tab: 'entries' | 'summary') => void;
@@ -88,9 +89,9 @@
       <div class="hero-card card-hero rounded-[var(--radius-lg)] mx-4 mt-[14px] pt-5 pb-5 px-[22px] relative overflow-hidden lg:mx-0">
         <div class="card-label font-display text-[11px] font-semibold tracking-[1.2px] uppercase text-muted-foreground">ON HAND</div>
         <div
-          class="hero-amount font-mono tabular-nums text-[44px] font-normal text-foreground tracking-[-1.2px] mt-1 text-right"
+          class="hero-amount mt-1 text-right [overflow-wrap:anywhere]"
         >
-          {peso(store.master.onHand, store.config.currency)}
+          <Money value={store.master.onHand} size={32} weight={store.master.onHand < 0 ? 500 : 600} />
         </div>
       </div>
 
@@ -140,10 +141,10 @@
               <span class="cat-name font-display text-[11px] font-semibold tracking-[0.3px] text-muted-foreground">{c.label}</span>
             </div>
             <div
-              class="cat-amount font-mono tabular-nums mt-1 text-[13px] font-medium text-right whitespace-nowrap"
+              class="cat-amount mt-1 text-right whitespace-nowrap"
               style="color: {darkMode.current ? c.darkColor : c.color};"
             >
-              {peso(budget, store.config.currency)}
+              <Money value={budget} size={13} weight={500} negColor={false} />
             </div>
           </div>
         {/each}

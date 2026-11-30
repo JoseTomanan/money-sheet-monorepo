@@ -24,7 +24,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 800 
     await fab.click();
     await expect(page.getByRole('dialog')).toBeVisible();
     await page.emulateMedia({ reducedMotion: 'no-preference' });
-    await page.getByRole('button', { name: 'Cancel' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Cancel', exact: true }).click();
     await expect(fab).toBeVisible();
   });
 }
