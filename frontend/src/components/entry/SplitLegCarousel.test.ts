@@ -60,7 +60,7 @@ describe("SplitLegCarousel", () => {
       const props = baseProps();
       const view = render(SplitLegCarousel, props);
       props.onadd.mockImplementation(() => { void view.rerender({ split: addLeg(props.split) }); });
-      await fireEvent.click(view.getByText('Add leg'), { detail: 1 });
+      await fireEvent.click(view.getByText('Split entry'), { detail: 1 });
       expect(view.getByLabelText('Amount for leg 2')).toHaveFocus();
       expect(animate).toHaveBeenCalledOnce();
     } finally {
@@ -102,13 +102,6 @@ describe("SplitLegCarousel", () => {
       vi.unstubAllGlobals();
     }
   });
-  it("renders one card per leg plus an Add leg button when showAddCard=true", () => {
-    // initSplitState now gives 1 leg
-    const { getAllByText, getByText } = render(SplitLegCarousel, baseProps());
-    expect(getAllByText(/^Remove$/)).toHaveLength(1);
-    expect(getByText("Add leg")).toBeInTheDocument();
-  });
-
   it("does not render the Add leg button when showAddCard=false", () => {
     const { queryByText } = render(SplitLegCarousel, baseProps({ showAddCard: false }));
     expect(queryByText("Add leg")).not.toBeInTheDocument();
@@ -117,7 +110,7 @@ describe("SplitLegCarousel", () => {
   it("calls onadd when Add leg is clicked", async () => {
     const props = baseProps();
     const { getByText } = render(SplitLegCarousel, props);
-    await fireEvent.click(getByText("Add leg"));
+    await fireEvent.click(getByText("Split entry"));
     expect(props.onadd).toHaveBeenCalledOnce();
   });
 
@@ -128,13 +121,6 @@ describe("SplitLegCarousel", () => {
     const removes = getAllByText(/^Remove$/);
     await fireEvent.click(removes[1]);
     expect(props.onremove).toHaveBeenCalledWith(1);
-  });
-
-  it("disables Remove button when there is exactly 1 leg", () => {
-    const props = baseProps(); // initSplitState now gives 1 leg
-    const { getAllByText } = render(SplitLegCarousel, props);
-    const removes = getAllByText(/^Remove$/);
-    removes.forEach((btn) => expect(btn).toBeDisabled());
   });
 
   it("enables Remove buttons when there are 2 or more legs", () => {

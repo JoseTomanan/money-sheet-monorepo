@@ -46,7 +46,7 @@ it('starts Entry focus at Amount and moves to added/surviving legs without decor
   const view = render(EntrySheet, baseProps());
   await waitFor(() => expect(view.getByPlaceholderText('0.00')).toHaveFocus());
   view.getByPlaceholderText('0.00').className = '';
-  await fireEvent.click(view.getByText('Add leg'));
+  await fireEvent.click(view.getByText('Split entry'));
   await waitFor(() => expect(view.getAllByPlaceholderText('0.00')[1]).toHaveFocus());
   await fireEvent.click(view.getAllByRole('button', { name: 'Remove' })[1]);
   await waitFor(() => expect(view.getByPlaceholderText('0.00')).toHaveFocus());
@@ -74,7 +74,7 @@ describe('EntrySheet — amount interpretation through submission', () => {
       }
       await fireEvent.input(view.getAllByPlaceholderText('0.00')[0], { target: { value: '10' } });
       if (mode === 'Split') {
-        await fireEvent.click(view.getByText('Add leg'));
+        await fireEvent.click(view.getByText('Split entry'));
         await fireEvent.click(view.getAllByRole('button', { name: /^Food$/ })[1]);
         await fireEvent.click(view.getAllByRole('button', { name: /^Groceries$/ })[1]);
       }
@@ -98,7 +98,7 @@ describe('EntrySheet — amount interpretation through submission', () => {
           await fireEvent.click(view.getByRole('button', { name: /^Dining$/ }));
         }
         if (mode === 'Split') {
-          await fireEvent.click(view.getByText('Add leg'));
+          await fireEvent.click(view.getByText('Split entry'));
           await fireEvent.click(view.getAllByRole('button', { name: /^Food$/ })[1]);
           await fireEvent.click(view.getAllByRole('button', { name: /^Groceries$/ })[1]);
         }
@@ -299,7 +299,7 @@ describe("EntrySheet — in-flight save latch", () => {
     await fireEvent.click(getByRole("button", { name: /^Food$/ }));
     await fireEvent.click(getByRole("button", { name: /^Dining$/ }));
     await fireEvent.input(getAllByPlaceholderText("0.00")[0], { target: { value: "30" } });
-    await fireEvent.click(getByText("Add leg"));
+    await fireEvent.click(getByText("Split entry"));
     await fireEvent.click(getAllByRole("button", { name: /^Food$/ })[1]);
     await fireEvent.click(getAllByRole("button", { name: /^Groceries$/ })[1]);
     await fireEvent.input(getAllByPlaceholderText("0.00")[1], { target: { value: "20" } });
@@ -417,19 +417,21 @@ describe("EntrySheet — always-carousel layout", () => {
     expect(queryByText(/^Off$/)).not.toBeInTheDocument();
   });
 
-  it("new entry: shows the leg position and Add leg button", () => {
-    const { getByText } = render(EntrySheet, baseProps());
-    expect(getByText("Leg 1 of 1")).toBeInTheDocument();
-    expect(getByText("Add leg")).toBeInTheDocument();
+  it("new entry starts with a simple single leg and a Split entry action", () => {
+    const { getByText, queryByText } = render(EntrySheet, baseProps());
+    expect(getByText("Split entry")).toBeInTheDocument();
+    expect(queryByText("Leg 1 of 1")).not.toBeInTheDocument();
+    expect(queryByText("1 leg")).not.toBeInTheDocument();
+    expect(queryByText("Remove")).not.toBeInTheDocument();
   });
 
-  it("edit entry: shows the leg position but no Add leg button", () => {
-    const { getByText, queryByText } = render(
+  it("edit entry has no split controls", () => {
+    const { queryByText } = render(
       EntrySheet,
       baseProps({ entry: makeEntry() }),
     );
-    expect(getByText("Leg 1 of 1")).toBeInTheDocument();
-    expect(queryByText("Add leg")).not.toBeInTheDocument();
+    expect(queryByText("Leg 1 of 1")).not.toBeInTheDocument();
+    expect(queryByText("Split entry")).not.toBeInTheDocument();
   });
 });
 
