@@ -14,6 +14,30 @@ test('Direction is a single keyboard-operated selection', async ({ page }) => {
   await expect(group.getByRole('radio', { name: 'Incoming' })).not.toBeFocused();
 });
 
+test('desktop Direction fits wider system font metrics in the sidebar', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  await page.locator('.loading-spinner').waitFor({ state: 'detached' });
+  await page.locator('.tab-bar-pill').getByRole('button', { name: 'Entries' }).click();
+  await page.addStyleTag({ content: '[aria-label="Direction"] [role="radio"] { letter-spacing: 1px; }' });
+
+  const group = page.getByRole('radiogroup', { name: 'Direction' });
+  const { clientWidth, scrollWidth } = await group.evaluate(el => ({
+    clientWidth: el.clientWidth,
+    scrollWidth: el.scrollWidth,
+  }));
+  expect(scrollWidth, 'Direction fits in the sidebar').toBeLessThanOrEqual(clientWidth);
+  const sizes = await group.getByRole('radio').evaluateAll(options => options.map(option => ({
+    label: option.textContent?.trim(),
+    clientWidth: option.clientWidth,
+    scrollWidth: option.scrollWidth,
+  })));
+  expect(sizes).toHaveLength(3);
+  for (const { label, clientWidth, scrollWidth } of sizes) {
+    expect(scrollWidth, `${label} fits in its segment`).toBeLessThanOrEqual(clientWidth);
+  }
+});
+
 for (const width of [390, 1440]) {
   for (const theme of ['light', 'dark'] as const) {
     test(`all groups retain visible selection and keyboard access at ${width}px in ${theme}`, async ({ page }) => {
