@@ -209,7 +209,7 @@ for (const mode of ['Add', 'Split'] as const) {
       await page.getByRole('button', { name: 'FOOD', exact: true }).click();
       await page.getByRole('button', { name: 'Dining', exact: true }).click();
       if (mode === 'Split') {
-        await page.getByText('Add leg', { exact: true }).click();
+        await page.getByText('Split entry', { exact: true }).click();
         await page.getByRole('button', { name: 'FOOD', exact: true }).nth(1).click();
         await page.getByRole('button', { name: 'Groceries', exact: true }).nth(1).click();
         await page.locator('.amount-input').nth(1).fill('8');
