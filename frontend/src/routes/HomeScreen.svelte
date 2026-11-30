@@ -87,7 +87,7 @@
     <div class="home-left">
       <!-- On Hand hero card -->
       <div class="hero-card card-hero rounded-[var(--radius-lg)] mx-4 mt-[14px] pt-5 pb-5 px-[22px] relative overflow-hidden lg:mx-0">
-        <div class="card-label font-display text-[11px] font-semibold tracking-[1.2px] uppercase text-muted-foreground">ON HAND</div>
+        <div class="card-label label-secondary">On hand</div>
         <div
           class="hero-amount mt-1 text-right [overflow-wrap:anywhere]"
         >
@@ -123,7 +123,7 @@
     <!-- Right: category chips -->
     <div class="home-right lg:min-h-full">
       <SectionHeader>
-        {#snippet children()}By Category{/snippet}
+        {#snippet children()}By category{/snippet}
         {#snippet right()}
           <button class="see-all bg-transparent border-0 p-0 cursor-pointer font-sans text-[13px] font-medium text-accent" onclick={() => onnavigate('summary')}>See all →</button>
         {/snippet}

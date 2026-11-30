@@ -343,8 +343,8 @@ body::before {
   @apply py-3 px-[18px] rounded-[var(--radius-md)] bg-card shadow-[var(--shadow-card)];
 }
 
-@utility label-overline {
-  @apply text-[10px] font-display font-semibold tracking-[1px] uppercase text-muted-foreground;
+@utility label-secondary {
+  @apply text-[0.8125rem] font-sans font-semibold tracking-normal text-muted-foreground;
 }
 
 @utility btn-pill {

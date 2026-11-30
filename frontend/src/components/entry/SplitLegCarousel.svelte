@@ -108,7 +108,7 @@
       <div class="leg-card relative shrink-0 {split.legs.length === 1 ? 'w-[calc(100%-32px)] lg:w-full' : 'w-[85%] lg:w-[calc(50%-6px)]'} snap-start bg-card border border-border rounded-[var(--radius-lg)] py-3 px-[14px] first:ml-4 last:mr-4 lg:first:ml-0 lg:last:mr-0">
         {#if split.legs.length > 1}
           <div class="leg-head flex items-center justify-between mb-2">
-            <span class="leg-label label-overline">Leg {i + 1} of {split.legs.length}</span>
+            <span class="leg-label label-secondary">Leg {i + 1} of {split.legs.length}</span>
           </div>
         {/if}
         <div class="amount-row flex items-baseline gap-[3px] mb-[10px]">
