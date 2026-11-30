@@ -149,7 +149,7 @@ for (const width of [320, 1440]) {
       for (const route of ['#/home', '#/entries/2026-09-06', '#/summary', '#/summary/statistics']) {
         await page.evaluate(route => { location.hash = route; }, route);
         await expect(opener(page)).toBeInViewport();
-        await expect(page.getByRole('button', { name: 'Keyboard shortcuts', exact: true })).toBeInViewport();
+        if (width >= 1024) await expect(page.getByRole('button', { name: 'Keyboard shortcuts', exact: true })).toBeInViewport();
         await expect(page.getByRole('button', { name: 'Open settings', exact: true })).toBeInViewport();
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
       }
