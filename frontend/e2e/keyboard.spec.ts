@@ -63,7 +63,7 @@ test('keyboard-only Split Entry traverses grouped choices, adds a leg, and saves
   await page.keyboard.press('ArrowRight');
   await page.keyboard.press('Space');
   await page.keyboard.press('Tab');
-  await expect(sheet.getByRole('button', { name: 'Add leg', exact: true })).toBeFocused();
+  await expect(sheet.getByRole('button', { name: 'Split entry', exact: true })).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(amounts.nth(1)).toBeFocused();
   await page.keyboard.type('25+5');

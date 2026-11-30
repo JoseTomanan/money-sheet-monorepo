@@ -41,7 +41,7 @@ test('disabled Save stays unchanged and Add leg retains focus behavior', async (
   await save.dispatchEvent('pointerdown', { pointerId: 1, isPrimary: true, button: 0 });
   expect(await save.evaluate(el => getComputedStyle(el).transform)).toBe('none');
   expect(await save.evaluate(el => getComputedStyle(el).opacity)).toBe('0.4');
-  await sheet.getByRole('button', { name: 'Add leg', exact: true }).click();
+  await sheet.getByRole('button', { name: 'Split entry', exact: true }).click();
   await expect(sheet.getByPlaceholder('0.00').nth(1)).toBeFocused();
 });
 
@@ -49,7 +49,7 @@ test('touch cancellation clears feedback and enabled Save responds to a pointer 
   await page.goto('/#/entries/');
   await page.getByRole('button', { name: 'Add entry', exact: true }).click();
   const sheet = page.locator('.sheet[data-state="open"]');
-  const add = sheet.getByRole('button', { name: 'Add leg', exact: true });
+  const add = sheet.getByRole('button', { name: 'Split entry', exact: true });
   await add.dispatchEvent('pointerdown', { pointerId: 7, pointerType: 'touch', isPrimary: true, button: 0 });
   await expect.poll(() => add.evaluate(el => getComputedStyle(el).transform)).not.toBe('none');
   await add.dispatchEvent('pointercancel', { pointerId: 7, pointerType: 'touch', isPrimary: true });

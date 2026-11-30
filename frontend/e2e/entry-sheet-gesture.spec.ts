@@ -253,7 +253,7 @@ test('the short sheet scrolls its form without moving the grabber or actions', a
 
 test('the Tag picker owns horizontal swipes at its edge and the rail still changes legs', async ({ page }) => {
   const { sheet } = await openEntry(page);
-  await sheet.getByRole('button', { name: 'Add leg', exact: true }).click();
+  await sheet.getByRole('button', { name: 'Split entry', exact: true }).click();
   await sheet.getByRole('textbox', { name: 'Amount for leg 1' }).focus();
   const carousel = sheet.getByLabel('Entry legs');
   const picker = carousel.locator('.picker-row').first();

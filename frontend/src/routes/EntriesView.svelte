@@ -259,7 +259,7 @@
     </div>
   {/if}
 
-  <div class="entries-body lg:grid lg:grid-cols-[232px_minmax(0,1fr)] lg:items-start lg:gap-4 lg:px-6">
+  <div class="entries-body lg:grid lg:grid-cols-[256px_minmax(0,1fr)] lg:items-start lg:gap-4 lg:px-6">
 
   <!-- Left column: persistent desktop filters. -->
   <div class="left-col lg:sticky lg:top-0 lg:shrink-0 lg:flex lg:flex-col lg:overflow-y-auto lg:rounded-[var(--radius-lg)] lg:bg-card lg:shadow-[var(--shadow-card)]">

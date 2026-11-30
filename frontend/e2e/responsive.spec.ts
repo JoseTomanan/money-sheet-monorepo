@@ -297,7 +297,7 @@ test.describe("mobile 390px — layout unchanged", () => {
     await page.getByRole('button', { name: 'Add entry', exact: true }).click();
 
     const sheet = page.locator('.sheet[data-state="open"]');
-    const addLeg = sheet.getByRole('button', { name: /Add leg/ });
+    const addLeg = sheet.getByRole('button', { name: /Split entry/ });
     await expect(addLeg).toBeVisible();
 
     const sheetBox = await sheet.boundingBox();
@@ -314,9 +314,9 @@ test.describe("mobile 390px — layout unchanged", () => {
     await page.getByRole('button', { name: 'Add entry', exact: true }).click();
 
     const sheet = page.locator('.sheet[data-state="open"]');
-    const addLeg = sheet.getByRole('button', { name: 'Add leg', exact: true });
+    const addLeg = sheet.getByRole('button', { name: 'Split entry', exact: true });
     await addLeg.click();
-    await addLeg.click();
+    await sheet.getByRole('button', { name: 'Add leg', exact: true }).click();
 
     const carousel = sheet.locator('.carousel');
     const legCards = carousel.locator('.leg-card');
@@ -661,7 +661,7 @@ test.describe("desktop 1280×752 — fixed tab bar clearance", () => {
     await page.getByRole('button', { name: 'Add entry', exact: true }).click();
 
     const sheet = page.locator('.sheet[data-state="open"]');
-    const addLeg = sheet.getByRole('button', { name: 'Add leg', exact: true });
+    const addLeg = sheet.getByRole('button', { name: 'Split entry', exact: true });
     await expect(addLeg).toBeVisible();
 
     const sheetBox = await sheet.boundingBox();
