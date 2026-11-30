@@ -20,9 +20,10 @@ Category identity has its own palette. Reuse `resolveCategoryStyle()` for label,
 
 | Role | Current pattern |
 | --- | --- |
-| Body, fields, and controls | Inter through `font-sans`. |
-| Page titles and display labels | Manrope through `font-display`. `PageHeader` owns page title styling. `label-overline` supplies a small uppercase display label for settings fields and picker sections. |
-| Amounts and aligned dates | Roboto Mono through `font-mono` with `tabular-nums`. Use `Money` for reusable currency display, configured currency, and amount emphasis. |
+| Body, fields, and controls | System UI through `font-sans`. |
+| Page titles and display labels | The same system family through `font-display`, with size, weight, and tracking establishing hierarchy. `PageHeader` owns page title styling. `label-overline` supplies a small uppercase label for settings fields and picker sections. |
+| Displayed currency | System UI with tabular numerals and right alignment where amounts are compared. Use `Money` for configured currency and amount emphasis; ON HAND is semibold. |
+| Amount inputs and aligned dates | Roboto Mono through `font-mono`, with `tabular-nums` where appropriate. |
 | Corners | `--radius-sm`, `--radius-md`, `--radius-lg`, and `--radius-xl` are 8, 14, 18, and 22 px. The standard `card` uses `lg`, `field-card` uses `md`, and badges use `--radius-pill`. The shared Sheet defines its own larger top corners. |
 
 ## Layout and controls
@@ -55,7 +56,7 @@ Prefer the repository-owned shadcn-svelte primitives and their Bits UI behavior 
 ## Design choices needing your input
 
 - **Primary actions across sheets.** Entry uses Save and Fund Redistribution uses Redistribute as accent text actions in their sheet headers. Settings uses a filled Save button for connection settings. Should action styling continue to depend on the surface, or should sheet forms share a primary action style? [Entry](frontend/src/components/entry/EntrySheet.svelte) · [Fund Redistribution](frontend/src/components/category/RedistributeSheet.svelte) · [Settings](frontend/src/components/settings/Settings.svelte)
-- **Compact label typography.** The `label-overline` utility uses 10 px Manrope, `SectionHeader` uses 11 px Inter, and `PageHeader` uses a 12 px Manrope context label. Which of these roles should share a style, and which should have their own? [Global styles](frontend/src/app.css) · [SectionHeader](frontend/src/components/ui/SectionHeader.svelte) · [PageHeader](frontend/src/components/ui/PageHeader.svelte)
+- **Compact label typography.** The `label-overline` utility uses 10 px system type, `SectionHeader` uses 11 px, and `PageHeader` uses a 12 px context label. Which of these roles should share a style, and which should have their own? [Global styles](frontend/src/app.css) · [SectionHeader](frontend/src/components/ui/SectionHeader.svelte) · [PageHeader](frontend/src/components/ui/PageHeader.svelte)
 - **How prominently Categories should appear.** Home budget chips use pastel fills in light mode and low-opacity tints in dark mode. Entry rows use stripes for Outgoing and tinted description bands for Incoming. Should Category color have a different visual weight in budgets and individual Entries, or should those treatments be closer? [Home](frontend/src/routes/HomeScreen.svelte) · [EntryRow](frontend/src/components/entry/EntryRow.svelte) · [EntryDescBand](frontend/src/components/entry/EntryDescBand.svelte)
 
 ## Verify UI changes
