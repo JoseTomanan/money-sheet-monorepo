@@ -388,7 +388,7 @@
             </div>
             {#if isLatestChunk && !selectMode}
               <button
-                class="entry-card add-entry-card standalone flex font-display font-bold text-[13px] tracking-[0.5px] text-accent"
+                class="entry-card add-entry-card standalone {store.error ? 'flex' : 'hidden lg:flex'} font-display font-bold text-[13px] tracking-[0.5px] text-accent"
                 onclick={onadd}
               >+ ADD ENTRY</button>
             {/if}
