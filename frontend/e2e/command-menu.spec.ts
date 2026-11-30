@@ -120,7 +120,7 @@ test('typing, drafts, overlays and modifiers suppress opening; opt-out and cance
   await expect(page).toHaveURL(/#\/home$/);
   await page.getByRole('button', { name: 'Keyboard shortcuts', exact: true }).click();
   await expect(page.getByRole('dialog')).toContainText('Ctrl+K');
-  await page.getByRole('checkbox', { name: 'Enable character shortcuts' }).uncheck();
+  await page.getByRole('switch', { name: 'Enable character shortcuts' }).locator('..').click();
   await page.keyboard.press('Escape');
   await page.keyboard.press('Control+k');
   await expect(menu(page)).toBeVisible();

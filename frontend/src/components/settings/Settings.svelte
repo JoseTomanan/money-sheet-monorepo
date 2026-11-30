@@ -59,7 +59,8 @@
   <section class="settings-connection min-w-0">
   <h2 class="settings-title font-display text-base font-semibold text-foreground tracking-[-0.2px] mb-5">Connection Settings</h2>
 
-  <div class="field-card mt-0">
+  <div class="rounded-[var(--radius-md)] bg-card shadow-[var(--shadow-card)]">
+  <div class="min-w-0 px-[18px] py-3 focus-within:outline-2 focus-within:outline-accent focus-within:rounded-t-[var(--radius-md)]">
     <label
       for="settings-gas-url"
       class="field-label label-overline block mb-1"
@@ -69,14 +70,15 @@
       type="text"
       bind:value={gasUrl}
       placeholder="https://script.google.com/macros/s/…/exec"
-      class="field-input w-full bg-transparent border-0 outline-none font-sans text-[15px] text-foreground placeholder:text-muted-foreground"
+      class="field-input w-full min-w-0 bg-transparent border-0 outline-none font-sans text-[15px] text-foreground placeholder:text-muted-foreground"
       autocomplete="off"
       autocorrect="off"
       spellcheck={false}
     />
   </div>
 
-  <div class="field-card mt-[10px] flex items-center gap-2">
+  <div class="mx-[18px] border-t border-border"></div>
+  <div class="flex min-w-0 items-center gap-2 px-[18px] py-3 focus-within:outline-2 focus-within:outline-accent focus-within:rounded-b-[var(--radius-md)]">
     <div class="flex-1 min-w-0">
       <label
         for="settings-api-secret"
@@ -87,13 +89,13 @@
         type={showSecret ? 'text' : 'password'}
         bind:value={apiSecret}
         placeholder="your-api-secret"
-        class="field-input w-full bg-transparent border-0 outline-none font-sans text-[15px] text-foreground placeholder:text-muted-foreground"
+        class="field-input w-full min-w-0 bg-transparent border-0 outline-none font-sans text-[15px] text-foreground placeholder:text-muted-foreground"
         autocomplete="current-password"
       />
     </div>
     <button
       type="button"
-      class="size-11 shrink-0 flex items-center justify-center bg-transparent border-0 cursor-pointer p-0 text-muted-foreground font-sans text-[12px] font-medium lg:size-8 lg:p-1"
+      class="size-11 shrink-0 flex items-center justify-center rounded-[var(--radius-sm)] bg-transparent border-0 cursor-pointer p-0 text-muted-foreground font-sans text-[12px] font-medium focus-visible:outline-2 focus-visible:outline-accent lg:size-8"
       onclick={() => (showSecret = !showSecret)}
       aria-label={showSecret ? 'Hide' : 'Show'}
     >
@@ -111,6 +113,7 @@
       {/if}
     </button>
   </div>
+  </div>
 
   <button
     class="save-btn w-full mt-5 py-3 rounded-[var(--radius-md)] border-0 bg-accent-fill text-accent-foreground font-sans text-[15px] font-semibold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed transition-opacity duration-150"
@@ -124,7 +127,7 @@
 
   {#if connection.current}
     <button
-      class="copy-link-btn w-full mt-2 py-[11px] rounded-[var(--radius-md)] border border-border bg-transparent text-muted-foreground font-sans text-[14px] font-medium cursor-pointer transition-[color,border-color] duration-150 hover:text-foreground hover:border-foreground/30"
+      class="copy-link-btn mt-2 min-h-11 px-3 rounded-[var(--radius-md)] border-0 bg-transparent text-accent font-sans text-[14px] font-medium cursor-pointer hover:underline focus-visible:outline-2 focus-visible:outline-accent"
       onclick={handleCopySetupLink}
       type="button"
     >{copyLabel}</button>

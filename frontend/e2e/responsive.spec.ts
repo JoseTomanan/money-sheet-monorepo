@@ -36,6 +36,32 @@ async function expectClearOfTabBar(page: Page, contentSelector: string) {
   expect(content!.y + content!.height).toBeLessThanOrEqual(tabBar!.y);
 }
 
+for (const [width, height, theme] of [[390, 844, 'light'], [1440, 900, 'dark']] as const) {
+  test(`Settings remains usable at ${width}px in ${theme} mode`, async ({ page }, testInfo) => {
+    await page.setViewportSize({ width, height });
+    await page.addInitScript(theme => localStorage.setItem('theme-preference', theme), theme);
+    await page.goto('/');
+    await waitForAppReady(page);
+    await page.getByRole('button', { name: 'Open settings' }).click();
+    const sheet = page.locator('.sheet[data-state="open"]');
+    const url = sheet.getByLabel('GAS URL');
+    const secret = sheet.getByLabel('API Secret');
+    await url.fill(`https://example.test/${'long'.repeat(100)}`);
+    await secret.fill('secret'.repeat(100));
+    expect(await sheet.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+    await expect(secret).toHaveAttribute('type', 'password');
+    const preference = sheet.getByRole('switch', { name: 'Enable character shortcuts' });
+    await preference.locator('..').click();
+    await expect(preference).not.toBeChecked();
+    await page.screenshot({ path: testInfo.outputPath(`settings-${width}-${theme}.png`) });
+    await sheet.getByRole('button', { name: 'Done' }).click();
+    await page.reload();
+    await waitForAppReady(page);
+    await page.getByRole('button', { name: 'Keyboard shortcuts', exact: true }).click();
+    await expect(page.getByRole('dialog', { name: 'Keyboard shortcuts' }).getByRole('switch', { name: 'Enable character shortcuts' })).not.toBeChecked();
+  });
+}
+
 // ─── Desktop 1024×800 ────────────────────────────────────────────────────────
 
 test.describe("desktop 1024px — responsive reflow", () => {
@@ -540,7 +566,7 @@ test('populated Entries switches its inline Add at the desktop breakpoint in bot
   await expect(page.locator('[data-entry-row]').first()).toBeVisible();
   for (const theme of ['Light', 'Dark']) {
     await page.getByRole('button', { name: 'Open settings' }).click();
-    await page.getByRole('button', { name: theme, exact: true }).click();
+    await page.getByRole('radio', { name: theme, exact: true }).click();
     await page.getByRole('button', { name: 'Done' }).click();
     for (const width of [390, 1023, 1024, 1280]) {
       await page.setViewportSize({ width, height: 844 });
