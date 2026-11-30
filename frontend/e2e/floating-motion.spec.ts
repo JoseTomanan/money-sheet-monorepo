@@ -22,9 +22,11 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 1280, height: 800 
     await fab.hover();
     expect(await fab.evaluate(el => getComputedStyle(el).translate)).toBe('none');
     await fab.click();
-    await expect(page.getByRole('dialog')).toBeVisible();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toBeVisible();
     await page.emulateMedia({ reducedMotion: 'no-preference' });
-    await page.getByRole('button', { name: 'Cancel' }).click();
+    await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
+    await expect(dialog).toBeHidden();
     await expect(fab).toBeVisible();
   });
 }
