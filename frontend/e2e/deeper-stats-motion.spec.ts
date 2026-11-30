@@ -136,8 +136,8 @@ for (const reducedMotion of ['reduce', 'no-preference'] as const) {
 
         // Switch again as soon as the first frame is captured, with no settling delay.
         const zeroFrame = await captureNextChartFrame(page, { window: '12 months' });
-        await keyboard.focus();
-        await page.keyboard.press('Enter');
+        await pointer.focus();
+        await page.keyboard.press('ArrowRight');
         expect(await zeroFrame()).toMatchObject({
           selected: '12 months',
           focused: '12 months',
@@ -149,8 +149,7 @@ for (const reducedMotion of ['reduce', 'no-preference'] as const) {
           empty: true,
           transitions: [],
         });
-        await expect(keyboard).toHaveCSS('transition-property', 'color, background');
-        await expect(keyboard).toHaveCSS('transition-duration', '0.15s');
+        await expect(keyboard).toHaveCSS('transition-duration', '0s');
       });
     });
   }

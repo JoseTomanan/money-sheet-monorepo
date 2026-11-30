@@ -140,7 +140,6 @@ test.describe("desktop 1024px — responsive reflow", () => {
       page.locator("[data-week-trigger]"),
       page.getByRole("button", { name: "Redistribute" }),
       page.getByRole("button", { name: "Enter bulk-select mode" }),
-      page.getByRole("radio", { name: "All", exact: true }),
       page.locator(".cat-chip-btn").first(),
     ];
 
@@ -149,6 +148,9 @@ test.describe("desktop 1024px — responsive reflow", () => {
       expect(box).not.toBeNull();
       expect(box!.height).toBeLessThan(44);
     }
+    const direction = page.getByRole("radio", { name: "All", exact: true });
+    await expect.poll(async () => (await direction.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(43.99);
+    await expectTouchTarget(direction);
   });
 
   test("App and sheet chrome use desktop pointer density", async ({ page }) => {
@@ -646,7 +648,7 @@ test.describe("desktop 1280×752 — fixed tab bar clearance", () => {
     await page.goto("/");
     await waitForAppReady(page);
     await page.getByRole("button", { name: "Open settings" }).click();
-    await page.getByRole("button", { name: "Dark", exact: true }).click();
+    await page.getByRole("radio", { name: "Dark", exact: true }).click();
 
     const tokens = await page.evaluate(() => {
       const styles = getComputedStyle(document.documentElement);
