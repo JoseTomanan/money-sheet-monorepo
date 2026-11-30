@@ -3,6 +3,12 @@ import { render } from '@testing-library/svelte';
 import Money from './Money.svelte';
 
 describe('Money', () => {
+  it('displays currency in system type with tabular numerals', () => {
+    const { getByText } = render(Money, { value: -1200 });
+    const amount = getByText(/1,200\.00/);
+    expect(amount.style.fontFamily).toBe('var(--font-sans)');
+    expect(amount.style.fontVariantNumeric).toBe('tabular-nums');
+  });
   // --- Cycle 1: + prefix ---
 
   it('prepends + to incoming (positive) amounts', () => {
