@@ -73,7 +73,7 @@ async function draft(mode: 'Add' | 'Split' | 'Edit') {
   await fireEvent.input(view.getAllByPlaceholderText('0.00')[0], { target: { value: '42' } });
   await fireEvent.input(view.getByPlaceholderText('e.g. lunch at canteen'), { target: { value: 'Retained draft' } });
   if (mode === 'Split') {
-    await fireEvent.click(view.getByText('Add leg'));
+    await fireEvent.click(view.getByText('Split entry'));
     await fireEvent.click(view.getAllByRole('button', { name: /^FOOD$/ })[1]);
     await fireEvent.click(view.getAllByRole('button', { name: /^Groceries$/ })[1]);
     await fireEvent.input(view.getAllByPlaceholderText('0.00')[1], { target: { value: '8' } });
