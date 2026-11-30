@@ -3,7 +3,6 @@
   import { tick } from 'svelte';
   import { MediaQuery } from 'svelte/reactivity';
   import * as Sheet from '$lib/components/ui/sheet';
-  import { fmtDate, dayOfWeek } from '$lib/format';
   import type { CategoryMap, Entry, Direction, EntryMutation, EntrySubmission } from '$lib/types';
   import { startDrag, moveDrag, endDrag, type DragState, type Snap } from '$lib/dragGesture';
   import { createEntryForm } from '$lib/entryForm.svelte';
@@ -12,6 +11,20 @@
   import KeyboardHelp from '../ui/KeyboardHelp.svelte';
   import { createAddEntrySwipe } from './addEntrySwipe';
   import { fitAddEntryViewport } from './fitAddEntryViewport';
+
+  let dateInput: HTMLInputElement;
+
+  function openDatePicker(event: MouseEvent) {
+    if (event.detail === 0) return;
+    if (event.target === dateInput && typeof dateInput.showPicker !== 'function') return;
+    event.preventDefault();
+    dateInput.focus();
+    if (typeof dateInput.showPicker === 'function') {
+      dateInput.showPicker();
+    } else {
+      dateInput.click();
+    }
+  }
 
   interface Props {
     open: boolean;
@@ -338,13 +351,12 @@
   </div>
 
   <!-- date -->
-  <div class="py-3 px-[18px] border-t border-border">
-    <div class="text-[10px] font-display font-semibold tracking-[1px] uppercase text-muted-foreground mb-1">Date</div>
-    <div class="flex items-center justify-between">
-      <span class="font-mono text-[15px] text-foreground tabular-nums">{fmtDate(form.date)} · {dayOfWeek(form.date)}</span>
-      <input type="date" class="text-[13px] any-pointer-coarse:text-[16px] text-accent font-sans border-0 bg-transparent cursor-pointer outline-none text-right min-w-0" bind:value={form.date} />
-    </div>
-  </div>
+  <!-- The label extends the native input's pointer target; keyboard interaction remains on the input. -->
+  <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
+  <label onclick={openDatePicker} class="block py-3 px-[18px] border-t border-border cursor-pointer focus-within:ring-2 focus-within:ring-inset focus-within:ring-accent">
+    <span class="block text-[10px] font-display font-semibold tracking-[1px] uppercase text-muted-foreground mb-1">Date</span>
+    <input bind:this={dateInput} type="date" class="w-full text-[15px] any-pointer-coarse:text-[16px] text-foreground font-sans border-0 bg-transparent cursor-pointer outline-none min-w-0" bind:value={form.date} />
+  </label>
   </div>
   </div>
   </div>
