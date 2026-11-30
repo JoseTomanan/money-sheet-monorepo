@@ -192,7 +192,7 @@ test('Settings and OS changes keep semantic and Category colors in agreement', a
   }).toBe(true);
   const dark = await read();
   await page.getByRole('button', { name: 'Open settings' }).click();
-  await page.getByRole('button', { name: 'Light', exact: true }).click();
+  await page.getByRole('radio', { name: 'Light', exact: true }).click();
   await expect(root).toHaveCSS('color-scheme', 'light');
   await expect(scheme).toHaveAttribute('content', 'light');
   await expect(override).toHaveAttribute('content', '#f4f5f6');
@@ -202,7 +202,7 @@ test('Settings and OS changes keep semantic and Category colors in agreement', a
   await page.locator('.tab-bar-pill').getByRole('button', { name: 'Home' }).click();
   await expect.poll(read).toEqual(light);
   await page.getByRole('button', { name: 'Open settings' }).click();
-  await page.getByRole('button', { name: 'Dark', exact: true }).click();
+  await page.getByRole('radio', { name: 'Dark', exact: true }).click();
   await page.emulateMedia({ colorScheme: 'light' });
   await expect(root).toHaveCSS('color-scheme', 'dark');
   await expect(scheme).toHaveAttribute('content', 'dark');
@@ -216,7 +216,7 @@ test('Settings and OS changes keep semantic and Category colors in agreement', a
   const explicit = await paint(page.locator('.active-out'));
   await page.locator('button.header-btn.cancel').click();
   await page.getByRole('button', { name: 'Open settings' }).click();
-  await page.getByRole('button', { name: 'System', exact: true }).click();
+  await page.getByRole('radio', { name: 'System', exact: true }).click();
   await expect(scheme).toHaveAttribute('content', 'light dark');
   await expect(override).toHaveAttribute('media', 'not all');
   await page.emulateMedia({ colorScheme: 'dark' });

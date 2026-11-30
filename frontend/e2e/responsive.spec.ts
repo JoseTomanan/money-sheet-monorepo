@@ -140,7 +140,6 @@ test.describe("desktop 1024px — responsive reflow", () => {
       page.locator("[data-week-trigger]"),
       page.getByRole("button", { name: "Redistribute" }),
       page.getByRole("button", { name: "Enter bulk-select mode" }),
-      page.getByRole("radio", { name: "All", exact: true }),
       page.locator(".cat-chip-btn").first(),
     ];
 
@@ -149,6 +148,9 @@ test.describe("desktop 1024px — responsive reflow", () => {
       expect(box).not.toBeNull();
       expect(box!.height).toBeLessThan(44);
     }
+    const direction = page.getByRole("radio", { name: "All", exact: true });
+    await expect.poll(async () => (await direction.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(43.99);
+    await expectTouchTarget(direction);
   });
 
   test("App and sheet chrome use desktop pointer density", async ({ page }) => {
@@ -507,7 +509,8 @@ test("mobile Entries keeps its final content and bulk controls clear of the dock
   await page.goto('/');
   await waitForAppReady(page);
   await switchTab(page, 'Entries');
-  await expectClearOfTabBar(page, '.entry-list .add-entry-card:last-child');
+  await expect(page.locator('.entry-list .add-entry-card')).toBeHidden();
+  await expectClearOfTabBar(page, '[data-entry-row] >> nth=-1');
   const dockBefore = (await page.locator('.tab-bar-pill').boundingBox())!;
   await expect(page.locator('.tab-bar-pill').getByRole('button', { name: 'Add entry', exact: true })).toBeVisible();
   const top = page.getByRole('button', { name: 'Scroll to top' });
@@ -525,6 +528,26 @@ test("mobile Entries keeps its final content and bulk controls clear of the dock
   const bulkTop = (await top.boundingBox())!;
   expect(bulkTop.y + bulkTop.height).toBeLessThanOrEqual(bar.y);
   expect(row.y + row.height).toBeLessThanOrEqual(bulkTop.y);
+});
+
+test('populated Entries switches its inline Add at the desktop breakpoint in both themes', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-11-21T12:00:00+08:00'));
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  await waitForAppReady(page);
+  await switchTab(page, 'Entries');
+  const inlineAdd = page.locator('.entry-list .add-entry-card');
+  await expect(page.locator('[data-entry-row]').first()).toBeVisible();
+  for (const theme of ['Light', 'Dark']) {
+    await page.getByRole('button', { name: 'Open settings' }).click();
+    await page.getByRole('button', { name: theme, exact: true }).click();
+    await page.getByRole('button', { name: 'Done' }).click();
+    for (const width of [390, 1023, 1024, 1280]) {
+      await page.setViewportSize({ width, height: 844 });
+      if (width < 1024) await expect(inlineAdd).toBeHidden();
+      else await expect(inlineAdd).toBeVisible();
+    }
+  }
 });
 
 test("mobile dock keeps keyboard focus and the current destination across routes", async ({ page }) => {
@@ -625,7 +648,7 @@ test.describe("desktop 1280×752 — fixed tab bar clearance", () => {
     await page.goto("/");
     await waitForAppReady(page);
     await page.getByRole("button", { name: "Open settings" }).click();
-    await page.getByRole("button", { name: "Dark", exact: true }).click();
+    await page.getByRole("radio", { name: "Dark", exact: true }).click();
 
     const tokens = await page.evaluate(() => {
       const styles = getComputedStyle(document.documentElement);

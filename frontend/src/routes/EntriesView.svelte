@@ -1,4 +1,5 @@
 <script lang="ts">
+  import SegmentedControl from '../components/ui/SegmentedControl.svelte';
   import { onMount, tick } from 'svelte';
   import { store } from '../lib/store.svelte';
   import type { Entry, AddEntryPayload } from '../lib/types';
@@ -259,25 +260,14 @@
     </div>
   {/if}
 
-  <div class="entries-body lg:grid lg:grid-cols-[232px_minmax(0,1fr)] lg:items-start lg:gap-4 lg:px-6">
+  <div class="entries-body lg:grid lg:grid-cols-[256px_minmax(0,1fr)] lg:items-start lg:gap-4 lg:px-6">
 
   <!-- Left column: persistent desktop filters. -->
   <div class="left-col lg:sticky lg:top-0 lg:shrink-0 lg:flex lg:flex-col lg:overflow-y-auto lg:rounded-[var(--radius-lg)] lg:bg-card lg:shadow-[var(--shadow-card)]">
 
   <!-- Filter bar: sticky glass chrome on mobile, static in the desktop sidebar -->
   <div class="filter-bar sticky top-0 z-[5] flex flex-col gap-[6px] px-4 py-[10px] border-b border-border overflow-hidden filter-bar-glass lg:border-b-0 lg:flex-col lg:gap-1 lg:py-3 lg:px-3 lg:static lg:overflow-visible lg:flex-1 lg:bg-transparent lg:backdrop-blur-none">
-    <div class="segmented flex shrink-0 gap-[2px] overflow-x-auto min-w-0" role="radiogroup" aria-label="Direction">
-      {#each ([['all', 'All'], ['O', 'Outgoing'], ['I', 'Incoming']] as const) as [val, label]}
-        <button
-          class="min-h-11 min-w-11 py-1 px-2 rounded-[var(--radius-sm)] border-0 bg-transparent font-sans text-xs font-medium cursor-pointer whitespace-nowrap transition-[color,background] duration-150 lg:min-h-8 lg:min-w-0"
-          class:text-accent={filter.filterDir === val}
-          class:text-muted-foreground={filter.filterDir !== val}
-          role="radio"
-          aria-checked={filter.filterDir === val}
-          onclick={() => filter.setDirection(val)}
-        >{label}</button>
-      {/each}
-    </div>
+    <SegmentedControl label="Direction" options={[["all", "All"], ["O", "Outgoing"], ["I", "Incoming"]] as const} value={filter.filterDir} onchange={(value) => filter.setDirection(value)} />
 
     {#if categoryNames.length > 0}
       <div class="filter-sep hidden" aria-hidden="true"></div>
@@ -390,7 +380,7 @@
             </div>
             {#if isLatestChunk && !selectMode}
               <button
-                class="entry-card add-entry-card standalone flex font-display font-bold text-[13px] tracking-[0.5px] text-accent"
+                class="entry-card add-entry-card standalone {store.error ? 'flex' : 'hidden lg:flex'} font-display font-bold text-[13px] tracking-[0.5px] text-accent"
                 onclick={onadd}
               >+ ADD ENTRY</button>
             {/if}
@@ -446,7 +436,6 @@
     box-shadow: var(--shadow-card);
   }
 
-  .segmented button:hover:not(.text-accent) { background: var(--muted); }
 
   /* Glass filter bar is only active below the 1024px composition breakpoint. */
   .filter-bar-glass {
