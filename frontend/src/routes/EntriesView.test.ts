@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, fireEvent, waitFor } from "@testing-library/svelte";
+import { render, fireEvent, waitFor, within } from "@testing-library/svelte";
 import type { Entry } from "../lib/types";
 import { currentWeekKey } from "../lib/entriesFilter.svelte";
 import EntriesView from "./EntriesView.svelte";
@@ -53,13 +53,13 @@ it('labels each day group, including a single-entry day', () => {
   expect(view.getByRole('button', { name: /5\/25\/26.*Entry 3/ })).toBeInTheDocument();
 });
 
-it('keeps keyboard focus on the selection action when entering and leaving selection', async () => {
+it('keeps keyboard focus on the desktop selection action when entering and leaving selection', async () => {
   mockStore.entries = [makeEntry(1, '2026-05-24')];
   const view = render(EntriesView, baseProps({ selectedWeek: '2026-05-24' }));
   const select = view.getByRole('button', { name: 'Enter bulk-select mode' });
   select.focus();
   await fireEvent.click(select, { detail: 0 });
-  const cancel = view.getByRole('button', { name: 'Cancel' });
+  const cancel = within(view.getByRole('banner')).getByRole('button', { name: 'Cancel' });
   await waitFor(() => expect(cancel).toHaveFocus());
   await fireEvent.click(cancel, { detail: 0 });
   await waitFor(() => expect(view.getByRole('button', { name: 'Enter bulk-select mode' })).toHaveFocus());
