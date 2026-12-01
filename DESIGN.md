@@ -21,7 +21,7 @@ Category identity has its own palette. Reuse `resolveCategoryStyle()` for label,
 | Role | Current pattern |
 | --- | --- |
 | Body, fields, and controls | System UI through `font-sans`. |
-| Page titles and display labels | The same system family through `font-display`, with size, weight, and tracking establishing hierarchy. `PageHeader` owns page title styling. `label-overline` supplies a small uppercase label for settings fields and picker sections. |
+| Page titles and secondary labels | The same system family through `font-display`, with size, weight, and tracking establishing hierarchy. `PageHeader` owns page title styling. `label-secondary` supplies 13 px sentence-case text for section headings, field labels, and supporting context. |
 | Displayed currency | System UI with tabular numerals and right alignment where amounts are compared. Use `Money` for configured currency and amount emphasis; ON HAND is semibold. |
 | Amount inputs and aligned dates | Roboto Mono through `font-mono`, with `tabular-nums` where appropriate. |
 | Corners | `--radius-sm`, `--radius-md`, `--radius-lg`, and `--radius-xl` are 8, 14, 18, and 22 px. The standard `card` uses `lg`, `field-card` uses `md`, and badges use `--radius-pill`. The shared Sheet defines its own larger top corners. |
@@ -48,7 +48,7 @@ Prefer the repository-owned shadcn-svelte primitives and their Bits UI behavior 
 
 ## Tailwind conventions
 
-- Compose Tailwind v4 utilities in Svelte markup. Reuse `card`, `card-hero`, `field-card`, and `label-overline` where their roles fit. `app.css` also defines `btn-pill` for pill-shaped controls. Add local spacing at the call site. The current `card-hero` supplies gradient and shadow, with the caller setting the radius.
+- Compose Tailwind v4 utilities in Svelte markup. Reuse `card`, `card-hero`, `field-card`, and `label-secondary` where their roles fit. `app.css` also defines `btn-pill` for pill-shaped controls. Add local spacing at the call site. The current `card-hero` supplies gradient and shadow, with the caller setting the radius.
 - Keep shared tokens, fonts, global resets, keyframes, and `@utility` definitions in `app.css`. ADR-0006 calls for extracting near-identical combinations of at least three classes used at least three times into shared `@utility` blocks. Keep scoped CSS for its documented exceptions, such as a selector tightly coupled to component state.
 - Use `group-*` and `peer-*` for related hover, focus, or active states. Name groups when they nest. Use Svelte bindings for application state and the primitive's `data-*` hooks for its lifecycle states.
 - Reserve inline styles for runtime values such as Category colors, gesture transforms, chart geometry, and `Money` props. Use static Tailwind classes, including arbitrary values and token references, for fixed values. Use `cn()` where a shared primitive merges defaults with caller classes. [ADR-0006](docs/adr/0006-tailwind-css-usage-rules.md) · [Class helper](frontend/src/lib/utils.ts)
@@ -56,7 +56,6 @@ Prefer the repository-owned shadcn-svelte primitives and their Bits UI behavior 
 ## Design choices needing your input
 
 - **Primary actions across sheets.** Entry uses Save and Fund Redistribution uses Redistribute as accent text actions in their sheet headers. Settings uses a filled Save button for connection settings. Should action styling continue to depend on the surface, or should sheet forms share a primary action style? [Entry](frontend/src/components/entry/EntrySheet.svelte) · [Fund Redistribution](frontend/src/components/category/RedistributeSheet.svelte) · [Settings](frontend/src/components/settings/Settings.svelte)
-- **Compact label typography.** The `label-overline` utility uses 10 px system type, `SectionHeader` uses 11 px, and `PageHeader` uses a 12 px context label. Which of these roles should share a style, and which should have their own? [Global styles](frontend/src/app.css) · [SectionHeader](frontend/src/components/ui/SectionHeader.svelte) · [PageHeader](frontend/src/components/ui/PageHeader.svelte)
 - **How prominently Categories should appear.** Home budget chips use pastel fills in light mode and low-opacity tints in dark mode. Entry rows use stripes for Outgoing and tinted description bands for Incoming. Should Category color have a different visual weight in budgets and individual Entries, or should those treatments be closer? [Home](frontend/src/routes/HomeScreen.svelte) · [EntryRow](frontend/src/components/entry/EntryRow.svelte) · [EntryDescBand](frontend/src/components/entry/EntryDescBand.svelte)
 
 ## Verify UI changes

@@ -99,7 +99,7 @@
           ></div>
         </div>
         <div class="text-center">
-          <div class="font-display text-[10px] font-semibold tracking-[1px] uppercase text-muted-foreground">Incoming</div>
+          <div class="label-secondary">Incoming</div>
           <Money value={totals.incoming} size={15} weight={600} negColor={false} />
         </div>
       </div>
@@ -111,7 +111,7 @@
           ></div>
         </div>
         <div class="text-center">
-          <div class="font-display text-[10px] font-semibold tracking-[1px] uppercase text-muted-foreground">Outgoing</div>
+          <div class="label-secondary">Outgoing</div>
           <Money value={totals.outgoing} size={15} weight={600} negColor={false} />
         </div>
       </div>
@@ -124,7 +124,7 @@
     class:bg-[var(--destructive-tint-bg)]={!grew}
   >
     <div>
-      <div class="font-display text-[10px] font-semibold tracking-[1px] uppercase text-muted-foreground">Net over the window</div>
+      <div class="label-secondary">Net over the window</div>
       <div class="font-sans text-[13px] font-medium mt-[2px]" class:text-positive={grew} class:text-destructive={!grew}>
         {grew ? 'Grew' : 'Shrank'}
       </div>

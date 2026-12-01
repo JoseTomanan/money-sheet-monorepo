@@ -340,21 +340,21 @@
 
   <!-- Keep touch inputs at least 16px to avoid Safari zooming on focus. -->
   <!-- description -->
-  <div class="py-3 px-[18px]">
-    <div class="text-[10px] font-display font-semibold tracking-[1px] uppercase text-muted-foreground mb-1">Description</div>
+  <label class="block py-3 px-[18px]">
+    <span class="label-secondary block mb-1">Description</span>
     <input
       type="text"
       class="field-input w-full bg-transparent border-0 outline-none font-sans text-[15px] any-pointer-coarse:text-[16px] text-foreground placeholder:text-muted-foreground"
       bind:value={form.description}
       placeholder={form.direction === 'I' ? 'e.g. weekly allowance' : 'e.g. lunch at canteen'}
     />
-  </div>
+  </label>
 
   <!-- date -->
   <!-- The label extends the native input's pointer target; keyboard interaction remains on the input. -->
   <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
   <label onclick={openDatePicker} class="block py-3 px-[18px] border-t border-border cursor-pointer focus-within:ring-2 focus-within:ring-inset focus-within:ring-accent">
-    <span class="block text-[10px] font-display font-semibold tracking-[1px] uppercase text-muted-foreground mb-1">Date</span>
+    <span class="label-secondary block mb-1">Date</span>
     <input bind:this={dateInput} type="date" class="w-full text-[15px] any-pointer-coarse:text-[16px] text-foreground font-sans border-0 bg-transparent cursor-pointer outline-none min-w-0" bind:value={form.date} />
   </label>
   </div>

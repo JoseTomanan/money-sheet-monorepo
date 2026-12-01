@@ -62,7 +62,7 @@
   <div class="field-card mt-0">
     <label
       for="settings-gas-url"
-      class="field-label label-overline block mb-1"
+      class="field-label label-secondary block mb-1"
     >GAS URL</label>
     <input
       id="settings-gas-url"
@@ -80,7 +80,7 @@
     <div class="flex-1 min-w-0">
       <label
         for="settings-api-secret"
-        class="field-label label-overline block mb-1"
+        class="field-label label-secondary block mb-1"
       >API Secret</label>
       <input
         id="settings-api-secret"
@@ -150,7 +150,7 @@
   <div class="appearance-section pt-8 lg:pt-0">
     <h2 class="font-display text-base font-semibold text-foreground tracking-[-0.2px] mb-3">Appearance</h2>
     <div class="field-card">
-      <p class="label-overline mb-3">Theme</p>
+      <p class="label-secondary mb-3">Theme</p>
       <SegmentedControl label="Theme" options={themeOptions.map(({ value, label }) => [value, label] as const)} value={darkMode.preference} onchange={(value) => darkMode.setPreference(value)} />
     </div>
   </div>
@@ -159,12 +159,12 @@
     <h2 class="font-display text-base font-semibold text-foreground tracking-[-0.2px]">Spreadsheet Settings</h2>
 
     <div class="field-card">
-      <p class="label-overline mb-1">Currency symbol</p>
+      <p class="label-secondary mb-1">Currency symbol</p>
       <p class="font-sans text-[13px] text-muted-foreground leading-snug">Set in the <strong class="text-foreground font-semibold">Config</strong> sheet of your spreadsheet — change the value in the <em>currency</em> row. Picked up automatically on next load.</p>
     </div>
 
     <div class="field-card">
-      <p class="label-overline mb-1">Subcategories</p>
+      <p class="label-secondary mb-1">Subcategories</p>
       <p class="font-sans text-[13px] text-muted-foreground leading-snug">Add or remove subcategories by editing the <strong class="text-foreground font-semibold">Categories</strong> sheet directly. Changes are picked up automatically.</p>
     </div>
   </div>
