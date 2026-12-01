@@ -1,4 +1,6 @@
-import { isQueueable, isAuthError } from './api';
+import { QueuePersistenceError } from './queueErrors';
+export { QueuePersistenceError } from './queueErrors';
+import { isQueueable, isAuthError } from './adapter-real';
 import { createMutationId } from './mutationId';
 import type { AddEntryPayload, Entry, UpdateEntryPatch } from './types';
 
@@ -33,13 +35,6 @@ export type DrainItemResult =
   | { item: QueueItem; status: 'drained'; entry?: Entry; entries?: Entry[] }
   | { item: QueueItem; status: 'stopped'; error: unknown }
   | { item: QueueItem; status: 'rejected'; error: unknown };
-
-export class QueuePersistenceError extends Error {
-  constructor(action: 'read' | 'write', cause: unknown) {
-    super(`Couldn't ${action} pending saves on this device. Restore browser storage and try again.`, { cause });
-    this.name = 'QueuePersistenceError';
-  }
-}
 
 export function isLocalEntryId(id: number): boolean {
   return id < 0;

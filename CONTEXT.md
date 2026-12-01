@@ -160,7 +160,7 @@ Reduced motion replaces scale with an 80 ms fade. A mouse or pen backdrop
 press dismisses only after the click completes; cancelled presses do not dismiss.
 Bits UI retains modal focus, isolation, and scroll-lock ownership (#272).
 
-Frontend workflow state follows the existing Svelte rune factories:
+Frontend workflow rules are exposed by plain TypeScript createEntryWorkflow and createRedistributionWorkflow, with Svelte rune factories supplying reactive drafts. createConnectionWorkflow owns saved credentials and change notifications through injected storage; createFinancialWorkflow owns the financial lifecycle through an injected environment and exposes subscribe/getSnapshot for external-store consumers; the Svelte store supplies reactive state and browser dependencies. The queue remains the durable delivery owner, and the application creates one active financial owner. The existing Svelte entry points remain:
 `createEntryForm` owns Entry drafts and `EntryMutation` construction;
 `createRedistributionForm` owns Fund Redistribution draft reset, validity, and
 the ordered negative-source/positive-target Incoming pair. The rendering adapters
