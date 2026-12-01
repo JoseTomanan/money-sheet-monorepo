@@ -22,8 +22,8 @@ Category identity has its own palette. Reuse `resolveCategoryStyle()` for label,
 | --- | --- |
 | Body, fields, and controls | System UI through `font-sans`. |
 | Page titles and secondary labels | The same system family through `font-display`, with size, weight, and tracking establishing hierarchy. `PageHeader` owns page title styling. `label-secondary` supplies 13 px sentence-case text for section headings, field labels, and supporting context. |
-| Displayed currency | System UI with tabular numerals and right alignment where amounts are compared. Use `Money` for configured currency and amount emphasis; ON HAND is semibold. |
-| Amount inputs and aligned dates | Roboto Mono through `font-mono`, with `tabular-nums` where appropriate. |
+| Displayed currency | Shared monospaced stack with tabular numerals and right alignment where amounts are compared. Use `Money` for configured currency and amount emphasis; ON HAND is semibold. |
+| Amount inputs and aligned dates | Use `font-mono`, with `tabular-nums` where appropriate. The shared stack prefers `ui-monospace`, then bundled Roboto Mono, then generic monospace. |
 | Corners | `--radius-sm`, `--radius-md`, `--radius-lg`, and `--radius-xl` are 8, 14, 18, and 22 px. The standard `card` uses `lg`, `field-card` uses `md`, and badges use `--radius-pill`. The shared Sheet defines its own larger top corners. |
 
 ## Layout and controls
