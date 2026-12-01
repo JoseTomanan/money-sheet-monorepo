@@ -56,7 +56,8 @@ test('dismissal preserves week, filters, bulk selection; explicit navigation fol
   await page.getByRole('radio', { name: 'Outgoing', exact: true }).click();
   await page.getByRole('button', { name: 'Enter bulk-select mode' }).click();
   await page.keyboard.press('Control+a');
-  const count = await page.locator('.select-bar').innerText();
+  const selectionCount = page.locator('.select-bar').getByText(/^\d+ selected$/);
+  const count = await selectionCount.innerText();
   for (const dismiss of ['escape', 'close', 'outside']) {
     await opener(page).click();
     const add = menu(page).getByRole('option', { name: 'Add Entry', exact: true });
@@ -69,12 +70,12 @@ test('dismissal preserves week, filters, bulk selection; explicit navigation fol
     await expect(opener(page)).toBeFocused();
     await expect(page).toHaveURL(/#\/entries\/2026-09-06$/);
     await expect(page.getByRole('radio', { name: 'Outgoing', exact: true })).toHaveAttribute('aria-checked', 'true');
-    await expect(page.locator('.select-bar')).toHaveText(count);
+    await expect(selectionCount).toHaveText(count);
   }
   const history = await page.evaluate(() => window.history.length);
   await choose(page, 'Entries');
   expect(await page.evaluate(() => window.history.length)).toBe(history);
-  await expect(page.locator('.select-bar')).toHaveText(count);
+  await expect(selectionCount).toHaveText(count);
   await page.locator('.tab-btn').evaluateAll(buttons => buttons.forEach(button => button.classList.remove('tab-btn')));
   await choose(page, 'Home');
   await expect(page).toHaveURL(/#\/home$/);
