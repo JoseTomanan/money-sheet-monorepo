@@ -94,7 +94,7 @@
 
   --font-sans:    system-ui, -apple-system, sans-serif;
   --font-display: var(--font-sans);
-  --font-mono:    'Roboto Mono', ui-monospace, monospace;
+  --font-mono:    ui-monospace, 'Roboto Mono', monospace;
 
   --radius-sm:   8px;
   --radius-md:   14px;

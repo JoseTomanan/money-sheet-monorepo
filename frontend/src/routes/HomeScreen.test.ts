@@ -25,7 +25,7 @@ describe("HomeScreen hero card content", () => {
     const { container } = render(HomeScreen, baseProps);
     const amount = container.querySelector('.hero-amount span') as HTMLElement;
     expect(amount).toHaveTextContent('-₱12,345,678.00');
-    expect(amount.style.fontFamily).toBe('var(--font-sans)');
+    expect(amount.style.fontFamily).toBe('var(--font-mono)');
     expect(amount.style.fontVariantNumeric).toBe('tabular-nums');
     expect(amount.style.fontWeight).toBe('600');
     mockStore.master.onHand = 0;

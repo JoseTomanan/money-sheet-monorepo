@@ -26,7 +26,7 @@
 </script>
 
 <span style="
-  font-family: var(--font-sans);
+  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
   font-size: {size}px;
   font-weight: {effectiveWeight};
