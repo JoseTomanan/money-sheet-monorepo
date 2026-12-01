@@ -3,7 +3,7 @@
   import { CATEGORIES, CATEGORY_ORDER } from '../lib/theme';
   import { darkMode } from '../lib/darkMode.svelte';
   import { fmtDate, dayOfWeek } from '../lib/format';
-  import { groupEntriesByDate, recentForDisplay, splitRunPositions } from '../lib/groupEntries';
+  import { recentForDisplay, splitRunPositions } from '../lib/groupEntries';
   import { latestEntryDate } from '../lib/aggregations';
   import SectionHeader from '../components/ui/SectionHeader.svelte';
   import BalanceStatus from '../components/ui/BalanceStatus.svelte';
@@ -24,7 +24,7 @@
   const latestDate = $derived(latestEntryDate(store.entries));
 
   const todayEntries = $derived(recentForDisplay(store.entries, 2));
-  const todaySplitPos = $derived(groupEntriesByDate(todayEntries).flatMap(splitRunPositions));
+  const todaySplitPos = $derived(splitRunPositions(todayEntries));
 
   const latestLabel = $derived(
     latestDate
@@ -109,9 +109,6 @@
           <div class="empty p-5 text-center text-muted-foreground text-sm font-sans">No entries yet.</div>
         {:else}
           {#each todayEntries as entry, i (entry.id)}
-            {#if (i === 0 && entry.date !== latestDate) || (i > 0 && todayEntries[i - 1].date !== entry.date)}
-              <div class="bg-card px-3 pt-3 text-xs font-semibold text-muted-foreground">{dayOfWeek(entry.date)}, {fmtDate(entry.date)}</div>
-            {/if}
             <div
               class="today-row flex items-center gap-[10px] py-3 pr-3 pl-3 bg-card" style:margin-top={!darkMode.current && i > 0 ? '2px' : undefined} style:border-top={darkMode.current && i > 0 ? '1px solid var(--border)' : undefined}
             >
