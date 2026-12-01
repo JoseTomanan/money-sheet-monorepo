@@ -317,7 +317,6 @@
       {#each filter.weekGroups as group, wi (group.key)}
         {@const dateGroups = groupEntriesByDate(group.entries)}
         <div class="week-group flex flex-col gap-[8px] mb-4">
-          <div class="week-label font-display text-[11px] font-bold tracking-[0.8px] uppercase text-muted-foreground pt-1 pb-[2px] px-[2px]">{group.label}</div>
           {#each dateGroups as dateGroup, di (dateGroup[0].date)}
             {@const isLatestChunk = wi === filter.weekGroups.length - 1 && di === dateGroups.length - 1}
             {@const splitPos = splitRunPositions(dateGroup)}

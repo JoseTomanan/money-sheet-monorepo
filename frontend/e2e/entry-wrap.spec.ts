@@ -23,6 +23,10 @@ test('entry descriptions truncate with an ellipsis, including in selection mode'
   await page.getByRole('button', { name: 'Go to entries' }).click();
   const rows = page.locator('[data-entry-row]');
   await expect(rows.first()).toBeVisible();
+  const weekTrigger = page.locator('[data-week-trigger]');
+  await expect(weekTrigger).toBeVisible();
+  const weekLabel = (await weekTrigger.textContent())!.trim();
+  await expect(page.getByText(weekLabel, { exact: true })).toHaveCount(1);
   await assertTruncated(rows.first());
   const assertContained = async () => {
     const geometry = await rows.first().evaluate(row => {
