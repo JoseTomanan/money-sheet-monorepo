@@ -28,7 +28,7 @@
 </script>
 
 <div
-  class="entry-desc-band shrink min-w-0 max-w-[55%] px-px py-[2px] rounded-none flex items-center gap-[5px]"
+  class="entry-desc-band flex-1 min-w-0 px-px py-[2px] rounded-none flex items-center gap-[5px]"
   class:self-stretch={incomingGroup}
   class:-mt-3={incomingGroup && !splitPos.isFirst}
   class:pt-[14px]={incomingGroup && !splitPos.isFirst}
@@ -37,7 +37,7 @@
   style={direction === 'I' ? `background: color-mix(in srgb, ${color} 15%, transparent); color: ${color};` : ''}
 >
   <span
-    class="entry-desc font-sans text-sm min-w-0 overflow-hidden text-ellipsis whitespace-nowrap"
+    class="entry-desc font-sans text-sm min-w-0 line-clamp-2 [overflow-wrap:anywhere]"
     class:font-bold={direction === 'I'}
     class:font-normal={direction !== 'I'}
     class:line-through={strikethrough}
