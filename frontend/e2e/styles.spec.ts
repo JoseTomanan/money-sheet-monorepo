@@ -46,7 +46,7 @@ test("entry-card uses flex layout", async ({ page }) => {
   expect(display).toBe("flex");
 });
 
-test("outgoing category stripes stay aligned across day groups", async ({ page }) => {
+test("outgoing category stripes stay aligned across short-date lengths", async ({ page }) => {
   await page.clock.setFixedTime(new Date("2026-09-11T12:00:00"));
   await page.reload();
   await waitForAppReady(page);
@@ -54,7 +54,7 @@ test("outgoing category stripes stay aligned across day groups", async ({ page }
 
   const stripePosition = async (description: string, dateLabel: string) => {
     const row = page.locator(".entry-card", { hasText: description });
-    await expect(row.locator("..").getByRole("heading")).toContainText(dateLabel);
+    await expect(row.locator(".entry-date-lead")).toHaveText(dateLabel);
     const [rowBox, stripeBox] = await Promise.all([
       row.boundingBox(),
       row.locator(".entry-stripe").boundingBox(),

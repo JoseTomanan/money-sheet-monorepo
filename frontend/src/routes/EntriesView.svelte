@@ -6,7 +6,6 @@
   import { CATEGORIES, CATEGORY_ORDER } from '../lib/theme';
   import { darkMode } from '../lib/darkMode.svelte';
   import { groupEntriesByDate, splitRunPositions } from '../lib/groupEntries';
-  import { fmtDateShort, dayOfWeek } from '../lib/format';
   import { createEntriesFilter, currentWeekKey } from '../lib/entriesFilter.svelte';
   import { createBulkSelect } from '../lib/bulkSelect.svelte';
   import { entryCountLabel, rowIntent } from '../lib/entrySelection';
@@ -323,7 +322,6 @@
             {@const isLatestChunk = wi === filter.weekGroups.length - 1 && di === dateGroups.length - 1}
             {@const splitPos = splitRunPositions(dateGroup)}
             <div class="date-group rounded-[var(--radius-md)] shadow-[var(--shadow-card)] overflow-hidden space-y-0.5">
-              <h3 class="bg-card px-3 pt-3 pb-1 text-xs font-semibold text-muted-foreground">{dayOfWeek(dateGroup[0].date)}, {fmtDateShort(dateGroup[0].date)}</h3>
               {#each dateGroup as entry, j (entry.id)}
                 {@const local = store.localIds.has(entry.id)}
                 {@const pending = (store.busyIds ?? store.pendingIds).has(entry.id) || (local && entry.id < 0)}
