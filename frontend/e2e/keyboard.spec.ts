@@ -169,10 +169,12 @@ for (const width of [320, 1440]) {
     await page.keyboard.press('g'); await page.keyboard.press('s');
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await expect(page).toHaveURL(/#\/entries\//);
+    if (width < 1024) await page.getByRole('button', { name: 'Open settings' }).click();
     await page.getByRole('button', { name: 'Keyboard shortcuts', exact: true }).click();
     await expect(help).toContainText('Character shortcuts are off');
     await expect(preference).not.toBeChecked();
     await page.keyboard.press('Escape');
+    if (width < 1024) await page.keyboard.press('Escape');
     await page.getByRole('button', { name: 'Add entry', exact: true }).click();
     const sheet = page.locator('.sheet[data-state="open"]');
     await expect(sheet.getByPlaceholder('0.00')).toBeFocused();
@@ -287,3 +289,25 @@ test(`Entries arrows follow filters and endpoints; keyboard Edit rejects invalid
   await expect(rows.first()).toContainText('₱25.00');
 });
 }
+
+test('narrow header keeps settings compact and help available through settings', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await ready(page);
+  const header = page.locator('.page-header');
+  await expect(header.getByText('Settings', { exact: true })).toBeHidden();
+  await expect(header.getByRole('button', { name: 'Keyboard shortcuts' })).toBeHidden();
+  await header.getByRole('button', { name: 'Open settings' }).click();
+  await expect(page.getByRole('button', { name: 'Keyboard shortcuts' }).last()).toBeVisible();
+});
+
+test('entry title stays centered with contextual help outside the header', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await ready(page);
+  await page.getByRole('button', { name: 'Add entry', exact: true }).click();
+  const sheet = page.locator('.sheet[data-state="open"]');
+  const title = sheet.getByRole('heading', { name: 'New Outgoing' });
+  const box = await sheet.boundingBox();
+  const titleBox = await title.boundingBox();
+  expect(box && titleBox && Math.abs((box.x + box.width / 2) - (titleBox.x + titleBox.width / 2))).toBeLessThan(2);
+  await expect(sheet.getByRole('button', { name: 'Keyboard shortcuts' })).toBeVisible();
+});

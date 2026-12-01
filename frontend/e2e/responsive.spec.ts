@@ -537,11 +537,15 @@ test('populated Entries switches its inline Add at the desktop breakpoint in bot
   await waitForAppReady(page);
   await switchTab(page, 'Entries');
   const inlineAdd = page.locator('.entry-list .add-entry-card');
+  const settings = page.getByRole('dialog', { name: 'Settings', exact: true });
+  const themeOptions = settings.getByRole('radiogroup', { name: 'Theme' });
   await expect(page.locator('[data-entry-row]').first()).toBeVisible();
   for (const theme of ['Light', 'Dark']) {
     await page.getByRole('button', { name: 'Open settings' }).click();
-    await page.getByRole('radiogroup', { name: 'Theme' }).getByRole('radio', { name: theme, exact: true }).click();
-    await page.getByRole('button', { name: 'Done' }).click();
+    const option = themeOptions.getByRole('radio', { name: theme, exact: true });
+    await option.click();
+    await expect(option).toBeChecked();
+    await settings.getByRole('button', { name: 'Done' }).click();
     await expect(page.locator('html')).toHaveCSS('color-scheme', theme.toLowerCase());
     for (const width of [390, 1023, 1024, 1280]) {
       await page.setViewportSize({ width, height: 844 });

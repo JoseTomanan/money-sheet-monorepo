@@ -282,19 +282,21 @@
   </div>
 
   <Sheet.Header>
-    <button data-entry-cancel class="header-btn cancel min-h-11 min-w-11 flex items-center justify-center bg-transparent border-0 cursor-pointer font-sans text-[15px] p-0 text-muted-foreground lg:min-h-8 lg:min-w-0" onclick={(event) => closeEntry(event.detail > 0)}>Cancel</button>
+    <div class="grid w-full grid-cols-[1fr_auto_1fr] items-center gap-2">
+    <button data-entry-cancel class="header-btn cancel justify-self-start min-h-11 min-w-11 flex items-center justify-center bg-transparent border-0 cursor-pointer font-sans text-[15px] p-0 text-muted-foreground lg:min-h-8 lg:min-w-0" onclick={(event) => closeEntry(event.detail > 0)}>Cancel</button>
     <Sheet.Title>{form.title}</Sheet.Title>
-    <KeyboardHelp context="entry" />
     <button
-      class="press-feedback header-btn save min-h-11 min-w-11 flex items-center justify-center bg-transparent border-0 cursor-pointer font-sans text-[15px] p-0 text-accent font-semibold disabled:opacity-40 disabled:cursor-not-allowed lg:min-h-8 lg:min-w-0"
+      class="press-feedback header-btn save justify-self-end min-h-11 min-w-11 flex items-center justify-center bg-transparent border-0 cursor-pointer font-sans text-[15px] p-0 text-accent font-semibold disabled:opacity-40 disabled:cursor-not-allowed lg:min-h-8 lg:min-w-0"
       use:pressFeedback
       onclick={handleSave}
       disabled={form.saveDisabled || saving}
     >{saving ? 'Saving…' : 'Save'}</button>
+    </div>
   </Sheet.Header>
   </div>
 
   <div bind:this={sheetBody} class={mobileAdd ? 'min-h-0 overflow-y-auto overscroll-y-contain pb-[env(safe-area-inset-bottom,0px)]' : 'contents'}>
+  <div class="flex justify-end px-4"><KeyboardHelp context="entry" /></div>
   {#if mobileAdd && admissionError}<p role="alert" class="mx-4 mt-4 text-sm text-destructive">{admissionError}</p>{/if}
   {#if form.saveDisabledReason && !form.split.legs.some((l) => l.error)}
     <!-- A per-leg formula error already renders inline next to its field
