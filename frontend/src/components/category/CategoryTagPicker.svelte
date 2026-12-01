@@ -117,7 +117,7 @@
 
 <!-- Label (single line — reads "Subcategory" when drilled in, "Category" otherwise) -->
 {#if !compact}
-  <div class="picker-label label-overline px-5 pt-[14px] pb-[6px]">
+  <div class="picker-label label-secondary px-5 pt-[14px] pb-[6px]">
     {direction === 'O' && activeCategory ? 'Subcategory' : 'Category'}
   </div>
 {/if}

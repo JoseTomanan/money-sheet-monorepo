@@ -109,7 +109,7 @@ describe("App settings sheet", () => {
     expect(view.getByRole('dialog')).toHaveTextContent('Shift+N');
     await fireEvent.click(view.getByRole('button', { name: 'Close keyboard shortcuts' }));
     await fireEvent.click(view.getByRole('button', { name: /open settings/i }));
-    await fireEvent.click(view.getByRole('checkbox', { name: 'Enable character shortcuts' }));
+    await fireEvent.click(view.getByRole('switch', { name: 'Enable character shortcuts' }));
     expect(localStorage.getItem('ms_character_shortcuts')).toBe('false');
     await fireEvent.click(view.getByRole('button', { name: 'Done' }));
     await fireEvent.keyDown(window, { key: 'N', shiftKey: true });
@@ -118,7 +118,7 @@ describe("App settings sheet", () => {
     await fireEvent.click(view.getByRole('button', { name: 'Keyboard shortcuts' }));
     expect(view.getByRole('dialog')).toHaveTextContent('Character shortcuts are off');
     // Restore the device setting for the remaining App tests.
-    await fireEvent.click(view.getByRole('checkbox', { name: 'Enable character shortcuts' }));
+    await fireEvent.click(view.getByRole('switch', { name: 'Enable character shortcuts' }));
   });
 
   it("clicking the gear button opens the settings dialog", async () => {

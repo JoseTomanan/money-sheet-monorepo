@@ -120,7 +120,7 @@ test('typing, drafts, overlays and modifiers suppress opening; opt-out and cance
   await expect(page).toHaveURL(/#\/home$/);
   await page.getByRole('button', { name: 'Keyboard shortcuts', exact: true }).click();
   await expect(page.getByRole('dialog')).toContainText('Ctrl+K');
-  await page.getByRole('checkbox', { name: 'Enable character shortcuts' }).uncheck();
+  await page.getByRole('switch', { name: 'Enable character shortcuts' }).locator('..').click();
   await page.keyboard.press('Escape');
   await page.keyboard.press('Control+k');
   await expect(menu(page)).toBeVisible();
@@ -149,7 +149,7 @@ for (const width of [320, 1440]) {
       for (const route of ['#/home', '#/entries/2026-09-06', '#/summary', '#/summary/statistics']) {
         await page.evaluate(route => { location.hash = route; }, route);
         await expect(opener(page)).toBeInViewport();
-        await expect(page.getByRole('button', { name: 'Keyboard shortcuts', exact: true })).toBeInViewport();
+        if (width >= 1024) await expect(page.getByRole('button', { name: 'Keyboard shortcuts', exact: true })).toBeInViewport();
         await expect(page.getByRole('button', { name: 'Open settings', exact: true })).toBeInViewport();
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
       }

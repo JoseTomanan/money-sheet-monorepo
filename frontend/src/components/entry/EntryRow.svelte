@@ -10,7 +10,7 @@
   import type { SplitPosition } from '../../lib/groupEntries';
   import { resolveCategoryStyle } from '../../lib/theme';
   import { darkMode } from '../../lib/darkMode.svelte';
-  import { fmtDateShort } from '../../lib/format';
+  import { fmtDate, dayOfWeek } from '../../lib/format';
   import EntryDescBand from './EntryDescBand.svelte';
   import Money from '../ui/Money.svelte';
 
@@ -27,7 +27,7 @@
   const resolvedDot   = $derived(darkMode.current ? catStyle.darkDot   : catStyle.dot);
 </script>
 
-<span class="entry-date-lead w-10 font-mono text-[11px] font-normal tabular-nums text-muted-foreground whitespace-nowrap shrink-0">{fmtDateShort(entry.date)}</span>
+<span class="sr-only">{dayOfWeek(entry.date)}, {fmtDate(entry.date)} </span>
 
 {#if entry.direction === 'O'}
   <span

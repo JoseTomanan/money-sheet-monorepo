@@ -3,7 +3,7 @@
   import { CATEGORIES, CATEGORY_ORDER } from '../lib/theme';
   import { darkMode } from '../lib/darkMode.svelte';
   import { fmtDate, dayOfWeek } from '../lib/format';
-  import { recentForDisplay, splitRunPositions } from '../lib/groupEntries';
+  import { groupEntriesByDate, recentForDisplay, splitRunPositions } from '../lib/groupEntries';
   import { latestEntryDate } from '../lib/aggregations';
   import SectionHeader from '../components/ui/SectionHeader.svelte';
   import BalanceStatus from '../components/ui/BalanceStatus.svelte';
@@ -24,7 +24,7 @@
   const latestDate = $derived(latestEntryDate(store.entries));
 
   const todayEntries = $derived(recentForDisplay(store.entries, 2));
-  const todaySplitPos = $derived(splitRunPositions(todayEntries));
+  const todaySplitPos = $derived(groupEntriesByDate(todayEntries).flatMap(splitRunPositions));
 
   const latestLabel = $derived(
     latestDate
@@ -87,7 +87,7 @@
     <div class="home-left">
       <!-- On Hand hero card -->
       <div class="hero-card card-hero rounded-[var(--radius-lg)] mx-4 mt-[14px] pt-5 pb-5 px-[22px] relative overflow-hidden lg:mx-0">
-        <div class="card-label font-display text-[11px] font-semibold tracking-[1.2px] uppercase text-muted-foreground">ON HAND</div>
+        <div class="card-label label-secondary">On hand</div>
         <div
           class="hero-amount mt-1 text-right [overflow-wrap:anywhere]"
         >
@@ -109,6 +109,9 @@
           <div class="empty p-5 text-center text-muted-foreground text-sm font-sans">No entries yet.</div>
         {:else}
           {#each todayEntries as entry, i (entry.id)}
+            {#if (i === 0 && entry.date !== latestDate) || (i > 0 && todayEntries[i - 1].date !== entry.date)}
+              <div class="bg-card px-3 pt-3 text-xs font-semibold text-muted-foreground">{dayOfWeek(entry.date)}, {fmtDate(entry.date)}</div>
+            {/if}
             <div
               class="today-row flex items-center gap-[10px] py-3 pr-3 pl-3 bg-card" style:margin-top={!darkMode.current && i > 0 ? '2px' : undefined} style:border-top={darkMode.current && i > 0 ? '1px solid var(--border)' : undefined}
             >
@@ -123,7 +126,7 @@
     <!-- Right: category chips -->
     <div class="home-right lg:min-h-full">
       <SectionHeader>
-        {#snippet children()}By Category{/snippet}
+        {#snippet children()}By category{/snippet}
         {#snippet right()}
           <button class="see-all bg-transparent border-0 p-0 cursor-pointer font-sans text-[13px] font-medium text-accent" onclick={() => onnavigate('summary')}>See all →</button>
         {/snippet}

@@ -45,6 +45,14 @@ function getWeekTrigger(container: HTMLElement) {
   return container.querySelector("[data-week-trigger]") as HTMLElement;
 }
 
+it('labels each day group, including a single-entry day', () => {
+  mockStore.entries = [makeEntry(1, '2026-05-24'), makeEntry(2, '2026-05-24'), makeEntry(3, '2026-05-25')];
+  const view = render(EntriesView, baseProps({ selectedWeek: '2026-05-24' }));
+  expect(view.getByRole('heading', { name: /May 24/ })).toBeInTheDocument();
+  expect(view.getByRole('heading', { name: /May 25/ })).toBeInTheDocument();
+  expect(view.getByRole('button', { name: /5\/25\/26.*Entry 3/ })).toBeInTheDocument();
+});
+
 it('keeps keyboard focus on the selection action when entering and leaving selection', async () => {
   mockStore.entries = [makeEntry(1, '2026-05-24')];
   const view = render(EntriesView, baseProps({ selectedWeek: '2026-05-24' }));

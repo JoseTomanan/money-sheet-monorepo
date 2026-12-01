@@ -33,7 +33,7 @@ describe("HomeScreen hero card content", () => {
   it("when not loading, renders the ON HAND label", () => {
     mockStore.loading = false;
     const { getByText } = render(HomeScreen, baseProps);
-    expect(getByText("ON HAND")).toBeInTheDocument();
+    expect(getByText("On hand")).toBeInTheDocument();
   });
 
   it("when not loading, does not render 'This Month' sub-stat", () => {
