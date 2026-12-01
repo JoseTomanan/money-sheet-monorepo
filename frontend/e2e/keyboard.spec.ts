@@ -152,7 +152,7 @@ for (const width of [320, 1440]) {
     await page.keyboard.press('?');
     const help = page.getByRole('dialog', { name: 'Keyboard shortcuts', exact: true });
     await expect(help).toBeVisible();
-    const preference = help.getByRole('checkbox', { name: 'Enable character shortcuts' });
+    const preference = help.getByRole('switch', { name: 'Enable character shortcuts' });
     await preference.focus();
     await page.keyboard.press('Tab');
     await expect(help.getByRole('button', { name: 'Close keyboard shortcuts' })).toBeFocused();

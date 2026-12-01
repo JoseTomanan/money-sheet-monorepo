@@ -32,6 +32,27 @@ describe("Settings form", () => {
     mockConnection.current = null;
   });
 
+  it("offers an accessible character-shortcuts switch with its explanation", async () => {
+    const view = render(Settings, baseProps());
+    const preference = view.getByRole('switch', { name: 'Enable character shortcuts' });
+    expect(preference).toHaveAccessibleDescription(/Saved for this browser\/device/);
+    expect(preference).toBeChecked();
+    await fireEvent.click(preference);
+    expect(preference).not.toBeChecked();
+    await fireEvent.click(preference);
+    expect(preference).toBeChecked();
+  });
+
+  it("retains the switch state and reports a storage failure", async () => {
+    const view = render(Settings, baseProps());
+    const preference = view.getByRole('switch', { name: 'Enable character shortcuts' });
+    const storage = vi.spyOn(Storage.prototype, 'setItem').mockImplementationOnce(() => { throw new Error('storage unavailable'); });
+    await fireEvent.click(preference);
+    expect(preference).toBeChecked();
+    expect(view.getByRole('alert')).toHaveTextContent('Could not save this preference');
+    storage.mockRestore();
+  });
+
   it("renders a GAS URL input and an API secret input", () => {
     const { getByLabelText } = render(Settings, baseProps());
     expect(getByLabelText(/GAS URL/i)).toBeInTheDocument();
