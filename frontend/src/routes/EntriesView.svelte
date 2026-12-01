@@ -53,6 +53,7 @@
   let entryList = $state<HTMLDivElement | null>(null);
   let selectAction = $state<HTMLButtonElement | null>(null);
   let cancelAction = $state<HTMLButtonElement | null>(null);
+  let mobileCancelAction = $state<HTMLButtonElement | null>(null);
   let barPresent = $state(selectMode);
   let barShown = $state(selectMode);
   let barMotion = $state(false);
@@ -65,8 +66,6 @@
   function pointerDown(event: PointerEvent) {
     pointerTarget = event.isTrusted ? event.currentTarget : null;
   }
-  export function dockCancelPointerDown(event: PointerEvent) { pointerDown(event); }
-  export function cancelSelection(event: MouseEvent) { void changeSelectionMode(false, event); }
   function pointerClick(event?: MouseEvent) {
     const result = !!event && event.isTrusted && event.detail > 0 && pointerTarget === event.currentTarget;
     pointerTarget = null;
@@ -96,7 +95,7 @@
     const animate = pointerClick(event) && window.innerWidth < 1024;
     const moveFocus = value
       ? event?.detail === 0 && document.activeElement === selectAction
-      : document.activeElement === cancelAction || !!document.activeElement?.closest('.select-bar, [data-dock-cancel]');
+      : document.activeElement === cancelAction || barElement?.contains(document.activeElement);
     clearTimeout(timer);
     const current = ++generation;
     knownMode = value;
@@ -124,7 +123,7 @@
     }
     if (moveFocus) {
       await tick();
-      if (selectMode === value) (value ? (window.innerWidth < 1024 ? document.querySelector<HTMLElement>('[data-dock-cancel]') : cancelAction) : selectAction ?? entryList?.querySelector<HTMLElement>('[data-entry-row]'))?.focus({ preventScroll: true });
+      if (selectMode === value) (value ? (window.innerWidth < 1024 ? mobileCancelAction : cancelAction) : selectAction ?? entryList?.querySelector<HTMLElement>('[data-entry-row]'))?.focus({ preventScroll: true });
     }
   }
   function handleKeyboard(event: KeyboardEvent) {
@@ -162,6 +161,12 @@
 <!-- Bulk-select action bar: sits above the TabBar when in select mode -->
 {#if barPresent}
   <div bind:this={barElement} bind:offsetHeight={selectionBarHeight} inert={!selectMode} aria-hidden={!selectMode} data-shown={barShown} data-motion={barMotion} class="select-bar fixed bottom-[calc(var(--dock-footprint)+env(safe-area-inset-bottom,0px))] lg:bottom-[72px] left-[calc(16px+env(safe-area-inset-left,0px))] right-[calc(16px+env(safe-area-inset-right,0px))] lg:inset-x-0 z-10 flex items-center justify-between gap-3 px-4 py-[10px] bg-card border border-border rounded-xl shadow-[var(--shadow-tabbar)] max-w-[420px] lg:w-full lg:max-w-[var(--app-max-width)] lg:rounded-none mx-auto">
+    <button
+      bind:this={mobileCancelAction}
+      class="lg:hidden min-h-11 min-w-11 rounded-full px-2 text-[14px] font-semibold text-foreground cursor-pointer hover:bg-muted focus-visible:outline-2 focus-visible:outline-foreground"
+      onpointerdown={pointerDown}
+      onclick={(event) => changeSelectionMode(false, event)}
+    >Cancel</button>
     <span class="font-mono tabular-nums text-[14px] text-muted-foreground font-medium">
       {bulk.selectedIds.size} selected
     </span>
