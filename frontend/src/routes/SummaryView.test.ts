@@ -26,7 +26,7 @@ function seedHealthyStore() {
   mockStore.master.budgets = {
     HOUSING: 5000,
     FOOD: 200,      // below the 1000 "low" threshold → hairline low marker
-    TRANSIT: -300,  // negative → destructive tint on the row
+    TRANSIT: -300,
     HEALTH: 3000,
     FINANCE: 8000,
     LIFESTYLE: 1500,
@@ -58,10 +58,11 @@ describe("SummaryView envelope rows", () => {
     expect(getByText("₱8,000.00")).toBeInTheDocument();   // Finance balance (unique)
   });
 
-  it("tints a negative-balance row with the destructive surface", () => {
+  it("uses the same neutral surface for negative and positive budgets", () => {
     const { getByText } = render(SummaryView);
     const row = getByText("Transit").closest(".envelope-row");
-    expect(row?.className).toContain("bg-[var(--destructive-tint-bg)]");
+    const positiveRow = getByText("Housing").closest(".envelope-row");
+    expect(row?.className).toBe(positiveRow?.className);
   });
 
   it("marks a low (but non-negative) balance with a hairline marker and Low label", () => {
@@ -99,6 +100,27 @@ describe("SummaryView envelope rows", () => {
     expect(within(housingRow).getByRole("group", { name: "This month: increase of ₱5,000.00" })).toBeInTheDocument();
     expect(within(transitRow).getByRole("group", { name: "This month: decrease of ₱300.00" })).toBeInTheDocument();
     expect(within(foodRow).getByRole("group", { name: "This month: no change, ₱0.00" })).toBeInTheDocument();
+  });
+
+  it("renders a decrease amount in a secondary neutral color", () => {
+    const { getByText } = render(SummaryView);
+    const row = getByText("Transit").closest(".envelope-row") as HTMLElement;
+    const movement = within(row).getByRole("group", { name: "This month: decrease of ₱300.00" });
+    expect(within(movement).getByText("-₱300.00")).toHaveStyle({ color: "var(--muted-foreground)" });
+  });
+
+  it("shows each budget independently of an opposite monthly movement", () => {
+    mockStore.stats.categoryMonthChange = [
+      { category: "TRANSIT", incoming: 100, outgoing: 0, netChange: 100 },
+      { category: "HOUSING", incoming: 0, outgoing: 200, netChange: -200 },
+    ];
+    const { getByText } = render(SummaryView);
+    const transit = getByText("Transit").closest(".envelope-row") as HTMLElement;
+    const housing = getByText("Housing").closest(".envelope-row") as HTMLElement;
+    expect(within(transit).getByText("-₱300.00")).toBeInTheDocument();
+    expect(within(transit).getByRole("group", { name: "This month: increase of ₱100.00" })).toBeInTheDocument();
+    expect(within(housing).getByText("₱5,000.00")).toBeInTheDocument();
+    expect(within(housing).getByRole("group", { name: "This month: decrease of ₱200.00" })).toBeInTheDocument();
   });
 });
 

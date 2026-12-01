@@ -37,7 +37,6 @@
         c: CATEGORIES[key],
         balance,
         netChange: change?.netChange ?? 0,
-        negative: balance < 0,
         low: balance >= 0 && balance < LOW_BALANCE_THRESHOLD,
       };
     })
@@ -122,7 +121,6 @@
         {#each envelopes as e (e.key)}
           <div
             class="envelope-row flex items-center justify-between gap-3 py-4 px-4 border-b border-border last:border-b-0 relative"
-            class:bg-[var(--destructive-tint-bg)]={e.negative}
           >
             {#if e.low}
               <span class="low-marker absolute left-0 top-2 bottom-2 w-[2px] rounded-full bg-muted-foreground/40" aria-hidden="true"></span>
@@ -150,7 +148,7 @@
                 {:else}
                   <span class="font-sans text-[10px] text-muted-foreground" aria-hidden="true">–</span>
                 {/if}
-                <span aria-hidden="true"><Money value={e.netChange} size={11} weight={500} /></span>
+                <span aria-hidden="true"><Money value={e.netChange} size={11} weight={500} dim /></span>
               </div>
               {:else if store.statsPending}<span class="inline-block h-3 w-16 rounded-sm bg-border motion-safe:animate-[shimmer_1s_ease-in-out_infinite]" aria-label="Loading statistics"></span>{:else}<span class="text-xs text-muted-foreground">Statistics unavailable</span>{/if}
             </div>
