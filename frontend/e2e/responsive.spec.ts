@@ -57,7 +57,13 @@ for (const [width, height, theme] of [[390, 844, 'light'], [1440, 900, 'dark']] 
     await sheet.getByRole('button', { name: 'Done' }).click();
     await page.reload();
     await waitForAppReady(page);
-    await page.getByRole('button', { name: 'Keyboard shortcuts', exact: true }).click();
+    const header = page.locator('.page-header');
+    if (width === 390) {
+      await header.getByRole('button', { name: 'Open settings' }).click();
+      await sheet.getByRole('button', { name: 'Keyboard shortcuts', exact: true }).click();
+    } else {
+      await header.getByRole('button', { name: 'Keyboard shortcuts', exact: true }).click();
+    }
     await expect(page.getByRole('dialog', { name: 'Keyboard shortcuts' }).getByRole('switch', { name: 'Enable character shortcuts' })).not.toBeChecked();
   });
 }
