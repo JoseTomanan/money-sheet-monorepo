@@ -13,7 +13,7 @@
   import type { Entry, EntryMutation } from './lib/types';
   import MockBanner from './components/ui/MockBanner.svelte';
   import TabBar, { type TabId } from './components/ui/TabBar.svelte';
-  import Fab from './components/ui/Fab.svelte';
+  import FloatingButton from './components/ui/FloatingButton.svelte';
   import EntrySheet from './components/entry/EntrySheet.svelte';
   import Settings from './components/settings/Settings.svelte';
   import SettingsGate from './components/settings/SettingsGate.svelte';
@@ -33,6 +33,7 @@
   let selectingEntries = $derived(entriesSelectMode && router.current.kind === 'entries');
   let dockFootprint = $derived(dockHeight + 24);
   let mobileControls = $derived(dockFootprint + (selectingEntries ? selectionBarHeight + 8 : 0));
+  let showScrollToTop = $derived(!store.loading && !store.error && scrollTop > 200);
   const routeTitles = { home: 'Home', entries: 'Entries', summary: 'Summary', statistics: 'Deeper stats' };
   let entriesView = $state<EntriesView | null>(null);
   let commandOpen = $state(false);
@@ -346,20 +347,6 @@
     </div>
     {/key}
 
-    {#if !store.loading && !store.error}
-      {#if scrollTop > 200}
-        <button
-          class="scroll-top-btn fixed w-11 h-11 rounded-full border border-border bg-background text-foreground flex items-center justify-center cursor-pointer z-40 shadow-card transition-colors duration-150 hover:bg-muted lg:right-[calc(max(0px,(100vw-var(--app-max-width))/2)+72px)] {selectingEntries ? 'right-[var(--mobile-control-edge)] bottom-[calc(var(--mobile-controls)+env(safe-area-inset-bottom,0px))] lg:bottom-36' : 'right-[calc(var(--mobile-control-edge)+64px)] bottom-[calc(var(--mobile-controls)+env(safe-area-inset-bottom,0px)+6px)] lg:bottom-20'}"
-          onclick={scrollToTop}
-          aria-label="Scroll to top"
-        >
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-            <polyline points="18 15 12 9 6 15"/>
-          </svg>
-        </button>
-      {/if}
-    {/if}
-
     <Toast
       class="toast fixed bottom-[calc(var(--mobile-controls)+env(safe-area-inset-bottom,0px)+64px)] {selectingEntries ? 'lg:bottom-[200px]' : 'lg:bottom-[calc(92px+env(safe-area-inset-bottom,0px))]'} left-[calc(16px+env(safe-area-inset-left,0px))] right-[calc(16px+env(safe-area-inset-right,0px))] mx-auto max-w-[420px]"
       message={toast.msg}
@@ -376,9 +363,35 @@
     />
 
     <TabBar active={routeTab(router.current)} onchange={navigateTab} bind:height={dockHeight} />
-    {#if !selectingEntries}
-      <Fab disabled={store.loading || !!store.error} onclick={openAdd}
-        onpointerdown={addDown} onpointermove={addMove} onpointerup={addEnd} onpointercancel={addCancel} />
+    {#if !selectingEntries || showScrollToTop}
+      <div class="fixed right-[var(--mobile-control-edge)] bottom-[calc(var(--mobile-controls)+env(safe-area-inset-bottom,0px))] z-[80] flex items-center gap-2 {selectingEntries ? 'lg:bottom-36 lg:right-[calc(max(0px,(100vw-var(--app-max-width))/2)+72px)]' : 'lg:bottom-20 lg:right-[calc(max(0px,(100vw-var(--app-max-width))/2)+20px)]'}">
+        {#if showScrollToTop}
+          <FloatingButton class="touch-manipulation" onclick={scrollToTop} aria-label="Scroll to top">
+            <svg class="size-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="18 15 12 9 6 15"/>
+            </svg>
+          </FloatingButton>
+        {/if}
+        {#if !selectingEntries}
+          <FloatingButton
+            class="touch-pan-x touch-pinch-zoom lg:disabled:hidden lg:border-[color-mix(in_srgb,var(--accent)_60%,transparent)] lg:bg-[var(--fab-fill)] lg:text-accent-foreground lg:shadow-[var(--shadow-fab)] lg:touch-manipulation lg:focus-visible:outline-accent motion-safe:lg:transition-transform motion-safe:lg:duration-150 motion-safe:lg:hover:-translate-y-px motion-safe:lg:active:scale-[0.94] motion-safe:lg:active:opacity-100 motion-reduce:lg:transition-opacity motion-reduce:lg:duration-[80ms] motion-reduce:lg:ease-[var(--ease-out)] [@media(prefers-reduced-transparency:reduce)]:lg:bg-accent-fill"
+            aria-label="Add entry"
+            data-add-fab
+            disabled={store.loading || !!store.error}
+            onclick={openAdd}
+            onpointerdown={addDown}
+            onpointermove={addMove}
+            onpointerup={addEnd}
+            onpointercancel={addCancel}
+            onlostpointercapture={addCancel}
+          >
+            <svg class="size-4 lg:size-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true">
+              <line x1="12" y1="5" x2="12" y2="19"/>
+              <line x1="5" y1="12" x2="19" y2="12"/>
+            </svg>
+          </FloatingButton>
+        {/if}
+      </div>
     {/if}
 
     <CommandMenu open={commandOpen} {commands} opener={commandSession?.opener ?? null} onclose={() => (commandOpen = false)} onselect={runCommand} />
