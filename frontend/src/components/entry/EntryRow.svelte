@@ -17,10 +17,9 @@
   interface Props {
     entry: Entry;
     splitPos: SplitPosition;
-    local?: boolean;
   }
 
-  let { entry, splitPos, local = false }: Props = $props();
+  let { entry, splitPos }: Props = $props();
 
   const catStyle = $derived(resolveCategoryStyle(entry.mainCategory));
   const resolvedColor = $derived(darkMode.current ? catStyle.darkColor : catStyle.color);
@@ -46,10 +45,7 @@
   {splitPos}
 />
 
-<div class="entry-amount-wrap shrink-0 ml-auto flex items-center gap-1">
-  {#if local}
-    <span class="text-[11px] text-muted-foreground leading-none" data-local-indicator aria-label="Not yet synced">↑</span>
-  {/if}
+<div class="entry-amount-wrap shrink-0 ml-auto">
   <Money
     value={entry.amount}
     size={14}

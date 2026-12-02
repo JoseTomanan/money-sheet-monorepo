@@ -100,7 +100,8 @@ for (const theme of ['light', 'dark'] as const) {
       await expect(page.locator('.sheet[data-state="open"]')).toHaveCount(0);
       const row = page.locator('.entry-card', { hasText: 'Deferred lunch' });
       await expect(row).toBeVisible();
-      await expect(row.locator('[data-local-indicator]')).toBeVisible();
+      await expect(row).toHaveAttribute('aria-disabled', 'true');
+      await expect(row.getByLabel('Not yet synced')).toHaveCount(0);
       expect(await row.evaluate(element => getComputedStyle(element).animationName)).toBe('none');
       await expect(page.getByRole('region', { name: 'Notification' })).toHaveCount(0);
       await page.getByRole('button', { name: 'Home', exact: true }).click();

@@ -339,8 +339,6 @@
                   class:pointer-events-none={pending || deletePending}
                   class:cursor-default={pending || deletePending}
                   class:border-border={j > 0}
-                  class:border-l-2={local}
-                  class:border-local={local}
                   class:bg-[var(--destructive-tint-select)]={selectMode && checked}
                   onclick={() => {
                     const intent = rowIntent(selectMode, selectable, pending, deletePending);
@@ -349,8 +347,7 @@
                   }}
                   role={selectMode ? 'checkbox' : 'button'}
                   aria-checked={selectMode ? checked : undefined}
-                  aria-disabled={pending || deletePending || (local && entry.id < 0)}
-                  title={local && entry.id < 0 ? 'This Local Entry must sync before it can be edited or deleted.' : pending || deletePending ? 'This entry is being saved. Other entries remain available.' : undefined}
+                  aria-disabled={pending || deletePending}
                   tabindex="0"
                   onkeydown={(e) => {
                     if (!pageKeyboardAvailable(e) || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
@@ -376,7 +373,7 @@
                       {/if}
                     </div>
                   {/if}
-                  <EntryRow {entry} splitPos={splitPos[j]} {local} />
+                  <EntryRow {entry} splitPos={splitPos[j]} />
                 </div>
               {/each}
             </div>

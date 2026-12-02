@@ -112,7 +112,7 @@
             <div
               class="today-row flex items-center gap-[10px] py-3 pr-3 pl-3 bg-card" style:margin-top={!darkMode.current && i > 0 ? '2px' : undefined} style:border-top={darkMode.current && i > 0 ? '1px solid var(--border)' : undefined}
             >
-              <EntryRow {entry} splitPos={todaySplitPos[i]} local={store.localIds?.has(entry.id) ?? false} />
+              <EntryRow {entry} splitPos={todaySplitPos[i]} />
             </div>
           {/each}
         {/if}

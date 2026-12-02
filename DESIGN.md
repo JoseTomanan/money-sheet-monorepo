@@ -12,7 +12,7 @@ Use semantic Tailwind utilities mapped by `@theme inline` in `app.css`. The same
 | Elevated surfaces | `bg-sheet`, `bg-dock`, and `bg-popover` follow their own roles. Use the existing card, sheet, dock, and FAB shadow tokens. The `card-hero` utility supplies the gradient and inset highlight for the ON HAND card and Settings gate. |
 | Accent | The accent is teal in light mode and muted mint in dark mode. Use `text-accent` for accent text and `bg-accent-fill text-accent-foreground` for filled actions. Accent outlines are the common keyboard focus treatment. |
 | Financial and destructive states | `text-positive` marks explicitly positive amounts or movement. `text-destructive` marks negative amounts and destructive actions where called for. Destructive fills and tints have their own tokens. Keep signs, labels, or accessible names with these states. |
-| Local Entry and sync | `--local` provides the indigo Local Entry treatment. `--sync-ready`, `--sync-busy`, and `--sync-waiting` supply the sync dot colors. [SyncStatus](frontend/src/components/ui/SyncStatus.svelte) also exposes the state in text. |
+| Sync | The sync dot provides the shared sync indicator for optimistic entries. `--sync-ready`, `--sync-busy`, and `--sync-waiting` supply the sync dot colors. [SyncStatus](frontend/src/components/ui/SyncStatus.svelte) also exposes the state in text. |
 
 Category identity has its own palette. Reuse `resolveCategoryStyle()` for label, marker, and tint colors in both themes. Unknown Categories use muted tokens. Outgoing row stripes, Incoming description bands, picker options, and budget markers use this palette alongside their text. [Category palette](frontend/src/lib/theme.ts)
 
