@@ -107,7 +107,7 @@ async function addEntryViaUi(
   // This helper seeds a confirmed Entry for the next Edit/Delete interaction.
   // Wait for both the closing overlay and the temporary row to finish first.
   await expect(page.locator('.sheet')).toHaveCount(0);
-  await expect(page.locator('.entry-card', { hasText: opts.description }).locator('[data-local-indicator]')).toHaveCount(0);
+  await expect(page.locator('.entry-card', { hasText: opts.description }).first()).toHaveAttribute('aria-disabled', 'false');
   await waitForAppReady(page);
 }
 
@@ -222,7 +222,7 @@ for (const mode of ['Add', 'Split'] as const) {
       await expect(page.locator('.sheet[data-state="open"]')).toHaveCount(0);
       const card = page.locator('.entry-card', { hasText: description });
       await expect(card).toBeVisible();
-      await expect(card.locator('[data-local-indicator]').first()).toBeVisible();
+      await expect(card.getByLabel('Not yet synced')).toHaveCount(0);
       const pending = () => page.evaluate(async () => {
         const path = '/money-sheet-monorepo/src/lib/queue.ts';
         return JSON.parse(JSON.stringify((await import(path)).readQueue()));
@@ -240,9 +240,9 @@ for (const mode of ['Add', 'Split'] as const) {
       } else if (outcome === 'queued') {
         await expect(page.locator('.sync-status')).toHaveAttribute('data-sync-phase', 'waiting');
         expect(await pending()).toEqual(admitted);
-        await expect(card.locator('[data-local-indicator]').first()).toBeVisible();
+        await expect(card.getByLabel('Not yet synced')).toHaveCount(0);
       } else {
-        await expect(card.locator('[data-local-indicator]')).toHaveCount(0);
+        await expect(card.first()).toHaveAttribute('aria-disabled', 'false');
         expect(await pending()).toEqual([]);
       }
       await expect(page.locator('.sheet[data-state="open"]')).toHaveCount(0);
@@ -267,7 +267,8 @@ test("Add Entry closes while its optimistic row is still synchronizing", async (
   const pendingRow = page.locator(".entry-card", { hasText: desc });
   await expect(pendingRow).toBeVisible();
   await expect(pendingRow).not.toHaveClass(/animate-\[shimmer_1s_ease-in-out_infinite\]/);
-  await expect(pendingRow.locator("[data-local-indicator]")).toBeVisible();
+  await expect(pendingRow).toHaveAttribute("aria-disabled", "true");
+  await expect(pendingRow.getByLabel("Not yet synced")).toHaveCount(0);
 
   await page.evaluate(() => window.dispatchEvent(new Event("release-e2e-add")));
   await expect(pendingRow).not.toHaveClass(/animate-\[shimmer_1s_ease-in-out_infinite\]/);

@@ -27,7 +27,6 @@
   --color-destructive:       var(--destructive);
   --color-destructive-fill:  var(--destructive-fill);
   --color-positive:          var(--positive);
-  --color-local:             var(--local);
   --color-primary:           var(--primary);
   --color-primary-foreground: var(--primary-foreground);
   --color-secondary:         var(--secondary);
@@ -73,8 +72,6 @@
   --positive-border-alpha: 0.25;
   --positive-tint-bg:   rgb(var(--positive-rgb) / var(--positive-surface-alpha));
   --positive-tint-border: rgb(var(--positive-rgb) / var(--positive-border-alpha));
-  --local-rgb:         99 102 241;
-  --local:             rgb(var(--local-rgb) / var(--semantic-foreground-alpha));
 
   /* Sync control only: saturated glyphs and readable modal status text (#259). */
   --sync-ready:        #15803d;
@@ -144,7 +141,6 @@
   --dark-destructive-rgb: 233 158 147;
   --dark-destructive-fill: color-mix(in srgb, rgb(var(--destructive-rgb)) 65%, #000);
   --dark-positive-rgb: 125 186 143;
-  --dark-local-rgb: 153 158 205;
   --dark-sync-ready: #4ade80;
   --dark-sync-busy: #60a5fa;
   --dark-sync-waiting: #f87171;
@@ -186,7 +182,6 @@
     --destructive-rgb: var(--dark-destructive-rgb);
     --destructive-fill: var(--dark-destructive-fill);
     --positive-rgb: var(--dark-positive-rgb);
-    --local-rgb: var(--dark-local-rgb);
     --sync-ready: var(--dark-sync-ready);
     --sync-busy: var(--dark-sync-busy);
     --sync-waiting: var(--dark-sync-waiting);
@@ -228,7 +223,6 @@
   --destructive-rgb: var(--dark-destructive-rgb);
   --destructive-fill: var(--dark-destructive-fill);
   --positive-rgb: var(--dark-positive-rgb);
-  --local-rgb: var(--dark-local-rgb);
   --sync-ready: var(--dark-sync-ready);
   --sync-busy: var(--dark-sync-busy);
   --sync-waiting: var(--dark-sync-waiting);

@@ -97,7 +97,7 @@ A runtime demo state in which the app runs entirely on in-memory fixture data (s
 The permanent opt-out from Mock Mode. Recorded as a truthy value under the `ms_mock_dismissed` key in localStorage. Once set, Mock Mode never activates again — even if the Connection is later cleared. Set explicitly when the user clicks "Exit" on the Mock Banner, or implicitly on first boot when a Connection is already present (migration path for existing users).
 
 ## Local Entry
-An Entry that is visible in the app's UI but has not yet been confirmed written to the spreadsheet. Holds a temporary negative integer ID until it syncs and receives a real Entry ID from GAS. Displayed with a visual indicator to distinguish it from confirmed entries. A Local Entry exists because its originating mutation was queued in the Offline Queue rather than successfully sent.
+An Entry that is visible in the app's UI but has not yet been confirmed written to the spreadsheet. Holds a temporary negative integer ID until it syncs and receives a real Entry ID from GAS. Displayed with standard Entry styling, with sync status available through the sync dot. A Local Entry exists because its originating mutation was queued in the Offline Queue rather than successfully sent.
 
 ## Background Sync
 

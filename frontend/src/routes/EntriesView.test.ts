@@ -288,31 +288,27 @@ describe("EntriesView local entry state (offline queue)", () => {
   });
   afterEach(() => vi.useRealTimers());
 
-  it("local entry renders a cloud indicator and shows the amount", () => {
-    const entry = makeEntry(5, "2026-05-17", "Local entry");
-    mockStore.entries = [entry];
-    mockStore.localIds = new Set([5]);
-    const { container, queryByRole } = render(EntriesView, baseProps());
-    expect(container.querySelector("[data-local-indicator]")).toBeInTheDocument();
-    expect(queryByRole("button", { name: /retry/i })).not.toBeInTheDocument();
-    expect(queryByRole("button", { name: /dismiss/i })).not.toBeInTheDocument();
+  it("shows a queued entry with standard row styling and keeps it read-only", async () => {
+    mockStore.entries = [makeEntry(-5, "2026-05-17", "Queued entry")];
+    mockStore.localIds = new Set([-5]);
+    const props = baseProps();
+    const view = render(EntriesView, props);
+    const row = view.getByRole("button", { name: /Queued entry/ });
+    expect(row).toHaveTextContent("100");
+    expect(view.queryByLabelText("Not yet synced")).not.toBeInTheDocument();
+    expect(row).not.toHaveClass("border-local");
+    expect(row).not.toHaveAttribute("title");
+    expect(row).toHaveAttribute("aria-disabled", "true");
+    await fireEvent.click(row);
+    expect(props.onopenedit).not.toHaveBeenCalled();
   });
 
-  it("local entry card has a distinguishing border class (border-local)", () => {
-    const entry = makeEntry(5, "2026-05-17", "Local entry");
-    mockStore.entries = [entry];
-    mockStore.localIds = new Set([5]);
-    const { container } = render(EntriesView, baseProps());
-    const card = container.querySelector(".entry-card:not(.add-entry-card)") as HTMLElement;
-    expect(card.classList.contains("border-local")).toBe(true);
-  });
-
-  it("non-local entry is unaffected: no cloud indicator, opens edit on click", async () => {
+  it("confirmed entry opens edit on click", async () => {
     const entry = makeEntry(7, "2026-05-17", "Normal entry");
     mockStore.entries = [entry];
     mockStore.localIds = new Set();
     const props = baseProps();
-    const { container, queryByTestId } = render(EntriesView, props);
+    const { container } = render(EntriesView, props);
     expect(container.querySelector("[data-local-indicator]")).not.toBeInTheDocument();
     const card = container.querySelector(".entry-card:not(.add-entry-card)") as HTMLElement;
     await fireEvent.click(card);

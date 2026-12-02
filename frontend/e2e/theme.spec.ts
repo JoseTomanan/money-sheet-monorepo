@@ -142,7 +142,7 @@ test('dark Incoming direction is muted and readable on its tint', async ({ page 
   expect(rendered.contrast).toBeGreaterThanOrEqual(4.5);
 });
 
-test('dark Local Entry indicator uses a quiet indigo border', async ({ page }) => {
+test('dark queued entry uses standard row styling with readable amounts', async ({ page }) => {
   await boot(page, 'dark');
   // Fail only the mutation boundary; all data stays in Mock Mode.
   await page.evaluate(async () => {
@@ -162,9 +162,8 @@ test('dark Local Entry indicator uses a quiet indigo border', async ({ page }) =
   await page.locator('.sheet[data-state="open"]').waitFor({ state: 'detached' });
   await page.locator('.tab-bar-pill').getByRole('button', { name: 'Entries' }).click();
   const row = page.locator('.entry-card', { hasText: 'Local theme example' });
-  await expect(row.getByLabel('Not yet synced')).toBeVisible();
-  await expect(row).toHaveCSS('border-left-color', 'rgba(153, 158, 205, 0.9)');
-  expect((await paint(row, 'border')).contrast).toBeGreaterThanOrEqual(3);
+  await expect(row.getByLabel('Not yet synced')).toHaveCount(0);
+  await expect(row).toHaveCSS('border-left-width', '0px');
   expect((await paint(row.locator('span').filter({ hasText: '+₱100.00' }).last())).contrast).toBeGreaterThanOrEqual(4.5);
 });
 

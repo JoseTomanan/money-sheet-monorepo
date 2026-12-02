@@ -54,6 +54,14 @@ async function fakeSheet(page: Page) {
   return state;
 }
 
+test('shows the last update time only inside the sync dialog', async ({ page }) => {
+  await fakeSheet(page);
+  await expect(page.getByText(/^Last updated/)).toHaveCount(0);
+  await page.getByRole('button', { name: /Sync status.*Up to date/ }).click();
+  const dialog = page.getByRole('dialog', { name: 'Sync status' });
+  await expect(dialog.getByText(/^Last updated 12:00 PM$/i)).toBeVisible();
+});
+
 test('status colors are strong, consistent and readable in both themes', async ({ page }) => {
   const network = await fakeSheet(page);
   const trigger = page.locator('.sync-status');
