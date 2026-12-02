@@ -47,6 +47,13 @@ for (const width of [320, 390, 430, 1023, 1024]) {
     await expect(dock.getByRole('button', { name: 'Home' })).toHaveAttribute('aria-current', 'page');
     await expect(dock.getByRole('button')).toHaveCount(3);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    if (width === 390) {
+      const dockBox = (await dock.boundingBox())!;
+      const addBox = (await add.boundingBox())!;
+      expect(dockBox).toEqual({ x: 20, y: 772, width: 350, height: 56 });
+      expect(addBox.x + addBox.width).toBe(dockBox.x + dockBox.width);
+      expect(dockBox.y - addBox.y - addBox.height).toBe(8);
+    }
     for (const name of ['Home', 'Entries', 'Summary']) {
       const box = (await dock.getByRole('button', { name }).boundingBox())!;
       expect(box.width).toBeGreaterThanOrEqual(44);

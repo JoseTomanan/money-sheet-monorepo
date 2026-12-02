@@ -27,11 +27,11 @@
   let scrollArea = $state<HTMLElement | null>(null);
   let scrollTop = $state(0);
   let entriesSelectMode = $state(false);
-  let dockHeight = $state(64);
+  let dockHeight = $state(56);
   let selectionBarHeight = $state(56);
   const router = createRouter();
   let selectingEntries = $derived(entriesSelectMode && router.current.kind === 'entries');
-  let dockFootprint = $derived(dockHeight + 24);
+  let dockFootprint = $derived(dockHeight + 8);
   let mobileControls = $derived(dockFootprint + (selectingEntries ? selectionBarHeight + 8 : 0));
   let showScrollToTop = $derived(!store.loading && !store.error && scrollTop > 200);
   const routeTitles = { home: 'Home', entries: 'Entries', summary: 'Summary', statistics: 'Deeper stats' };
@@ -292,11 +292,11 @@
   {#if mockMode.current}
     <MockBanner onExit={exitMockMode} />
   {/if}
-  <div style:--dock-footprint="{dockFootprint}px" style:--mobile-controls="{mobileControls}px" class="app-shell relative min-h-dvh max-w-[var(--app-max-width)] mx-auto bg-transparent pt-[var(--shell-top)] [--mobile-control-edge:max(calc(16px+env(safe-area-inset-right,0px)),calc((100vw-420px+env(safe-area-inset-right,0px)-env(safe-area-inset-left,0px))/2))] {mockMode.current ? '[--shell-top:calc(44px+env(safe-area-inset-top,0px))] lg:[--shell-top:calc(32px+env(safe-area-inset-top,0px))]' : '[--shell-top:env(safe-area-inset-top,0px)]'}">
+  <div style:--dock-footprint="{dockFootprint}px" style:--mobile-controls="{mobileControls}px" class="app-shell relative min-h-dvh max-w-[var(--app-max-width)] mx-auto bg-transparent pt-[var(--shell-top)] [--mobile-dock-bottom:max(16px,env(safe-area-inset-bottom,0px))] [--mobile-dock-left:calc(20px+env(safe-area-inset-left,0px))] [--mobile-dock-right:calc(20px+env(safe-area-inset-right,0px))] [--mobile-control-edge:max(var(--mobile-dock-right),calc((100vw-420px+env(safe-area-inset-right,0px)-env(safe-area-inset-left,0px))/2))] {mockMode.current ? '[--shell-top:calc(44px+env(safe-area-inset-top,0px))] lg:[--shell-top:calc(32px+env(safe-area-inset-top,0px))]' : '[--shell-top:env(safe-area-inset-top,0px)]'}">
     <!-- Scrollable content area -->
     {#key router.key}
     {@const scrollOwner = router.key}
-    <div class="scroll-area h-[calc(100dvh-var(--shell-top))] overflow-y-auto overflow-x-clip pb-[calc(var(--mobile-controls)+env(safe-area-inset-bottom,0px)+68px)] {selectingEntries ? 'lg:pb-[150px]' : 'lg:pb-[60px]'}" bind:this={scrollArea} onscroll={(event) => handleScroll(event, scrollOwner)}>
+    <div class="scroll-area h-[calc(100dvh-var(--shell-top))] overflow-y-auto overflow-x-clip pb-[calc(var(--mobile-controls)+var(--mobile-dock-bottom)+68px)] {selectingEntries ? 'lg:pb-[150px]' : 'lg:pb-[60px]'}" bind:this={scrollArea} onscroll={(event) => handleScroll(event, scrollOwner)}>
       {#if store.legacyWork && !mockMode.current}
         <div class="mx-4 my-4 p-4 rounded-lg border border-border bg-background">
           <p class="text-sm text-foreground">Older pending saves have no known destination. They are retained on this device and will not sync automatically.</p>
@@ -348,7 +348,7 @@
     {/key}
 
     <Toast
-      class="toast fixed bottom-[calc(var(--mobile-controls)+env(safe-area-inset-bottom,0px)+64px)] {selectingEntries ? 'lg:bottom-[200px]' : 'lg:bottom-[calc(92px+env(safe-area-inset-bottom,0px))]'} left-[calc(16px+env(safe-area-inset-left,0px))] right-[calc(16px+env(safe-area-inset-right,0px))] mx-auto max-w-[420px]"
+      class="toast fixed bottom-[calc(var(--mobile-controls)+var(--mobile-dock-bottom)+64px)] {selectingEntries ? 'lg:bottom-[200px]' : 'lg:bottom-[calc(92px+env(safe-area-inset-bottom,0px))]'} left-[calc(16px+env(safe-area-inset-left,0px))] right-[calc(16px+env(safe-area-inset-right,0px))] mx-auto max-w-[420px]"
       message={toast.msg}
       exiting={toast.exiting}
       presentation={toast.presentation}
@@ -364,7 +364,7 @@
 
     <TabBar active={routeTab(router.current)} onchange={navigateTab} bind:height={dockHeight} />
     {#if !selectingEntries || showScrollToTop}
-      <div class="fixed right-[var(--mobile-control-edge)] bottom-[calc(var(--mobile-controls)+env(safe-area-inset-bottom,0px))] z-[80] flex items-center gap-2 {selectingEntries ? 'lg:bottom-36 lg:right-[calc(max(0px,(100vw-var(--app-max-width))/2)+72px)]' : 'lg:bottom-20 lg:right-[calc(max(0px,(100vw-var(--app-max-width))/2)+20px)]'}">
+      <div class="fixed right-[var(--mobile-control-edge)] bottom-[calc(var(--mobile-controls)+var(--mobile-dock-bottom))] z-[80] flex items-center gap-2 {selectingEntries ? 'lg:bottom-36 lg:right-[calc(max(0px,(100vw-var(--app-max-width))/2)+72px)]' : 'lg:bottom-20 lg:right-[calc(max(0px,(100vw-var(--app-max-width))/2)+20px)]'}">
         {#if showScrollToTop}
           <FloatingButton class="touch-manipulation" onclick={scrollToTop} aria-label="Scroll to top">
             <svg class="size-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
