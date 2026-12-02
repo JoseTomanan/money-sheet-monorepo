@@ -105,7 +105,7 @@ for (const theme of ['light', 'dark'] as const) {
       expect(await row.evaluate(element => getComputedStyle(element).animationName)).toBe('none');
       await expect(page.getByRole('region', { name: 'Notification' })).toHaveCount(0);
       await page.getByRole('button', { name: 'Home', exact: true }).click();
-      await expect(page.getByText('Balances awaiting sync', { exact: true })).toBeVisible();
+      await expect(page.getByRole('status').filter({ hasText: 'Estimated balances' })).toBeVisible();
       expect(await page.locator('.hero-amount').evaluate(element => getComputedStyle(element).opacity)).toBe('1');
       await page.clock.fastForward(5_000);
       await expect(page.getByRole('region', { name: 'Notification' })).toHaveCount(0);

@@ -41,6 +41,70 @@ function resetSyncStatus() {
 
 let entries = $state<Entry[]>([]);
 let master = $state<MasterRow>({ onHand: 0, budgets: {} });
+let homeProjection = $state<MasterRow | null>(null);
+type HomeChange = { id: number; before?: Entry; after?: Entry };
+let homeBase: MasterRow | null = null;
+let homeChanges = new Map<symbol, { changes: HomeChange[]; confirmed: boolean }>();
+let homeUncertain = false;
+
+function budgetCategory(entry: Entry): string {
+  return entry.direction === 'I' ? entry.tag : entry.mainCategory;
+}
+function invalidateHomeProjection() {
+  homeUncertain = true;
+  homeBase = null;
+  homeChanges.clear();
+  homeProjection = null;
+}
+function publishHomeProjection() {
+  if (!homeBase || homeChanges.size === 0) { homeProjection = null; return; }
+  const result = { onHand: homeBase.onHand, budgets: { ...homeBase.budgets } };
+  const applyEntry = (entry: Entry | undefined, sign: number): boolean => {
+    if (!entry) return true;
+    const category = budgetCategory(entry);
+    if (!Object.prototype.hasOwnProperty.call(result.budgets, category)) return false;
+    const amount = sign * (entry.direction === 'I' ? entry.amount : -entry.amount);
+    result.onHand += amount;
+    result.budgets[category] += amount;
+    return Number.isFinite(result.onHand) && Number.isFinite(result.budgets[category]);
+  };
+  for (const group of homeChanges.values()) {
+    for (const change of group.changes) {
+      if (!applyEntry(change.before, -1) || !applyEntry(change.after, 1)) {
+        invalidateHomeProjection();
+        return;
+      }
+    }
+  }
+  homeProjection = [...homeChanges.values()].some(group => group.changes.length > 0) ? result : null;
+}
+function beginHomeChanges(changes: HomeChange[]) {
+  const generation = lifetime;
+  const key = Symbol('home change');
+  changes = changes.filter(({ before, after }) => !before || !after
+    || before.amount !== after.amount || before.direction !== after.direction
+    || budgetCategory(before) !== budgetCategory(after));
+  const cleanBaseline = localIds.size === 0 && !acknowledgmentsPending && activeOperations === 0;
+  if (!homeUncertain && hasSnapshot && (homeBase || cleanBaseline)) {
+    // A pending change with no balance effect can safely use a newer MASTER read.
+    if (!homeProjection) homeBase = { onHand: master.onHand, budgets: { ...master.budgets } };
+    homeChanges.set(key, { changes, confirmed: false });
+    publishHomeProjection();
+  }
+  return {
+    rollback(id: number) {
+      if (generation !== lifetime) return;
+      const group = homeChanges.get(key);
+      if (!group) return;
+      group.changes = group.changes.filter(change => change.id !== id);
+      if (!group.changes.length) homeChanges.delete(key);
+      if (!homeChanges.size) homeBase = null;
+      publishHomeProjection();
+    },
+    confirm() { if (generation === lifetime) { const group = homeChanges.get(key); if (group) group.confirmed = true; } },
+    uncertain() { if (generation === lifetime) invalidateHomeProjection(); },
+  };
+}
 let categories = $state<CategoryMap>({});
 let config = $state<Config>({ currency: "₱" });
 let stats = $state<StatsData>({ categoryMonthChange: [], spendingPace: [], windowTotals: [], windowCategorySpend: [] });
@@ -98,7 +162,7 @@ function activate() {
   refreshSequence++;
   mutationRevision++;
   baseline = []; acknowledgedEntries.clear(); acknowledgedDeletes.clear(); acknowledgmentsPending = false;
-  entries = []; master = { onHand: 0, budgets: {} }; categories = {};
+  entries = []; master = { onHand: 0, budgets: {} }; homeProjection = null; homeBase = null; homeChanges.clear(); homeUncertain = false; categories = {};
   config = { currency: '\u20b1' };
   stats = { categoryMonthChange: [], spendingPace: [], windowTotals: [], windowCategorySpend: [] };
   pendingIds = new Set(); deletePendingIds = new Set(); localIds = new Set(); queueCount = 0;
@@ -262,6 +326,13 @@ function beginOperation(ids: number[] = [], deletion = false) {
       if (record.phase !== 'reconciliation') for (const id of tracked) unmark(id);
       if (record.phase === 'delivery') operations.delete(key);
       publishOperations();
+      if (activeOperations === 0 && localIds.size === 0 && !acknowledgmentsPending && !homeBase) homeUncertain = false;
+      // A read during another in-flight write could not retire the pinned base.
+      // Once that write fails, request one fresh reconciliation for confirmed work.
+      const homeReadyToReconcile = homeBase && homeChanges.size > 0
+        && [...homeChanges.values()].every(group => group.confirmed)
+        && activeOperations === 0 && localIds.size === 0;
+      if (homeReadyToReconcile) void reconcile();
       if (activeOperations === 0 && localIds.size === 0 && !acknowledgmentsPending && !statsPending && !readFailed) financialDirty = false;
 
     },
@@ -301,6 +372,9 @@ function acceptSnapshot(snapshot: { entries: Entry[]; master: MasterRow }, scope
     }
   }
   publishOperations();
+  if (queue.length === 0 && [...homeChanges.values()].every(group => group.confirmed) && ![...operations.values()].some(operation => operation.phase !== 'reconciliation')) {
+    homeBase = null; homeChanges.clear(); homeProjection = null; homeUncertain = false;
+  }
   if (!statsStale && activeOperations === 0 && queue.length === 0) financialDirty = false;
   const overlayIds = new Set([...operations.values()].filter(op => !op.deletion).flatMap(op => [...op.ids]));
   const hiddenIds = new Set([...operations.values()].filter(op => op.deletion).flatMap(op => [...op.ids]));
@@ -475,7 +549,9 @@ function submitAddEntry(payload: AddEntryPayload | AddEntryPayload[]): EntrySubm
     ? owner.api.addEntry(saved.payload, saved.mutationId)
     : owner.api.addEntries((saved as Extract<QueueItem, { op: 'addBatch' }>).payloads, (saved as Extract<QueueItem, { op: 'addBatch' }>).mutationId));
   if (!admission.accepted) return refused(admission.error);
-  entries = [...entries, ...legs.map((leg, index) => buildEntry(tempIds[index], leg, categories))];
+  const added = legs.map((leg, index) => buildEntry(tempIds[index], leg, categories));
+  entries = [...entries, ...added];
+  const home = beginHomeChanges(added.map(after => ({ id: after.id, after })));
   const operation = beginOperation(tempIds);
   syncLocalIds();
   const completion = (async () => {
@@ -484,14 +560,17 @@ function submitAddEntry(payload: AddEntryPayload | AddEntryPayload[]): EntrySubm
       if (!owner.current()) return false;
       syncLocalIds();
       if (outcome.status === 'confirmed') {
+        home.confirm();
         operation.confirm(Array.isArray(outcome.value) ? outcome.value : [outcome.value]);
         await reconcile();
         void drainQueue(true);
       } else if (outcome.status === 'queued') {
+        home.uncertain();
         operation.wait(outcome.error);
         notifyQueuedError(outcome.error);
         if (!outcome.error) void drainQueue(true);
       } else {
+        for (const id of tempIds) home.rollback(id);
         entries = entries.filter(entry => !tempIds.includes(entry.id));
         toast.show(outcome.error, undefined, 'destructive');
         return false;
@@ -527,6 +606,7 @@ function submitExisting(ids: number[], patch?: UpdateEntryPatch, bulk = false): 
     const entry = previous.get(unique[0])!;
     replaceEntry(entry.id, { ...entry, ...patch, mainCategory: patch.tag ? getMainCategory(patch.tag, categories) : entry.mainCategory });
   } else entries = entries.filter(entry => !previous.has(entry.id));
+  const home = beginHomeChanges(unique.map(id => ({ id, before: previous.get(id), after: patch ? entries.find(entry => entry.id === id) : undefined })));
   const operation = beginOperation(unique, !patch);
   syncLocalIds();
   const completion = (async () => {
@@ -537,16 +617,17 @@ function submitExisting(ids: number[], patch?: UpdateEntryPatch, bulk = false): 
         const outcome = await completion;
         if (!owner.current()) return;
         if (outcome.status === 'failed') {
+          home.rollback(unique[index]);
           operation.rollback(previous.get(unique[index])!);
           failed++;
           if (!bulk) toast.show(outcome.error, undefined, 'destructive');
         } else if (outcome.status === 'confirmed') confirmed = true;
-        else { operation.wait(outcome.error); notifyQueuedError(outcome.error); if (!outcome.error) void drainQueue(true); }
+        else { home.uncertain(); operation.wait(outcome.error); notifyQueuedError(outcome.error); if (!outcome.error) void drainQueue(true); }
       }));
       if (!owner.current()) return false;
       syncLocalIds();
       if (failed && bulk) toast.show(`Failed to delete ${failed} entr${failed === 1 ? 'y' : 'ies'}.`, undefined, 'destructive');
-      if (confirmed) { operation.confirm(); await reconcile(); void drainQueue(true); }
+      if (confirmed) { home.confirm(); operation.confirm(); await reconcile(); void drainQueue(true); }
       return failed === 0;
     } finally { if (owner.current()) syncLocalIds(); operation.finish(); }
   })();
@@ -803,6 +884,8 @@ export const store = {
   recoverLegacyWork,
   get entries() { return entries; },
   get master() { return master; },
+  get homeMaster() { return homeProjection ?? master; },
+  get homeBalancesEstimated() { return homeProjection !== null; },
   get categories() { return categories; },
   get config() { return config; },
   get stats() { return stats; },
@@ -846,6 +929,7 @@ export const store = {
     window.removeEventListener('offline', offlineHandler);
     initialized = false; initialization = null; activeRefresh = null; activeDrain = null;
     operations = new Map(); confirmedIds.clear(); activeOperations = 0;
+    homeProjection = null; homeBase = null; homeChanges.clear(); homeUncertain = true;
     pendingIds = new Set(); deletePendingIds = new Set(); draining = false; syncing = false;
   },
   updateEntry,
