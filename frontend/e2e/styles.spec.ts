@@ -14,11 +14,27 @@ test.beforeEach(async ({ page }) => {
   await waitForAppReady(page);
 });
 
-test("Fab is position:fixed", async ({ page }) => {
-  const pos = await page.locator(".fab").evaluate(
-    (el) => getComputedStyle(el).position
-  );
-  expect(pos).toBe("fixed");
+test("mobile floating buttons match and stay aligned above the dock", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 600 });
+  await switchTab(page, "Entries");
+  const scrollArea = page.locator(".scroll-area");
+  await scrollArea.evaluate(el => { el.scrollTop = el.scrollHeight; });
+
+  const add = page.getByRole("button", { name: "Add entry", exact: true });
+  const scrollToTop = page.getByRole("button", { name: "Scroll to top" });
+  await expect(scrollToTop).toBeVisible();
+  const addBox = (await add.boundingBox())!;
+  const scrollBox = (await scrollToTop.boundingBox())!;
+  expect(addBox).toMatchObject({ width: 44, height: 44 });
+  expect(scrollBox).toMatchObject({ width: addBox.width, height: addBox.height, y: addBox.y });
+  expect(addBox.x - (scrollBox.x + scrollBox.width)).toBeCloseTo(8);
+  await expect(scrollToTop).toHaveCSS("background-color", await add.evaluate(el => getComputedStyle(el).backgroundColor));
+  expect(await add.evaluate(el => getComputedStyle(el.parentElement!).position)).toBe("fixed");
+
+  await scrollToTop.click();
+  await expect.poll(() => scrollArea.evaluate(el => el.scrollTop)).toBe(0);
+  await expect(scrollToTop).toBeHidden();
+  expect(await add.boundingBox()).toEqual(addBox);
 });
 
 test("TabBar outer wrapper is position:fixed", async ({ page }) => {
