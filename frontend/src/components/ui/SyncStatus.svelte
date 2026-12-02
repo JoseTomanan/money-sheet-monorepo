@@ -3,6 +3,7 @@
   import { store } from '../../lib/store.svelte';
 
   const status = $derived(store.syncStatus);
+  const lastUpdated = $derived(store.lastUpdated ? new Date(store.lastUpdated) : null);
   let open = $state(false);
   let pointerMotion = $state(false);
   let pendingPointer = false;
@@ -100,6 +101,11 @@
       <section aria-label="Sync details" role="status" class="mt-3 [overflow-wrap:anywhere]">
         <h3 class={['m-0 text-base font-semibold', color]}>{label}</h3>
         <Dialog.Description class="mt-2 mb-0 text-sm leading-relaxed">{status.detail}</Dialog.Description>
+        {#if lastUpdated}
+          <p class="mt-2 mb-0 text-xs text-muted-foreground">
+            Last updated <time datetime={lastUpdated.toISOString()}>{lastUpdated.toLocaleTimeString('en-PH', { hour: 'numeric', minute: '2-digit' })}</time>
+          </p>
+        {/if}
       </section>
       {#if status.action}
         <button

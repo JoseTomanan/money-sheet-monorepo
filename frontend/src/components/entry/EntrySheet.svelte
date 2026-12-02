@@ -251,6 +251,7 @@
   initialFocus={focusAmountOnOpen ? '[data-entry-amount]' : '[data-entry-cancel]'}
   fallbackFocus={() => [...document.querySelectorAll<HTMLElement>('[aria-label="Add entry"]')].find(element => element.getClientRects().length > 0 && !element.matches(':disabled')) ?? document.querySelector<HTMLElement>('[data-entry-row]')}
   class={mobileAdd ? `pb-0 ${mobileAddLayout}` : 'pb-0'}
+  overlayClass={mobileAdd ? 'touch-pinch-zoom' : undefined}
   onkeydown={(event) => {
   if (event.key === 'Enter' && primaryModifier(event) && !event.shiftKey && !event.isComposing && ownsKeyboard(event.currentTarget as HTMLElement)) {
     event.preventDefault();

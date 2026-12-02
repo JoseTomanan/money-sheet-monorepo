@@ -4,14 +4,24 @@ export function fitAddEntryViewport(sheet: HTMLElement, body: HTMLElement) {
   if (!viewport) return;
   let frame = 0;
 
+  function clearFit() {
+    sheet.style.removeProperty('--add-entry-viewport-height');
+    sheet.style.removeProperty('--add-entry-viewport-bottom');
+  }
+
   function fit() {
     if (!viewport || viewport.scale !== 1) return;
+    const focused = document.activeElement;
+    // Leave the sheet at its CSS bottom when browser chrome or overscroll changes the viewport.
+    if (!focused?.matches('input, textarea') || !body.contains(focused)) {
+      clearFit();
+      return;
+    }
+
     const bottom = Math.max(0, document.documentElement.clientHeight - viewport.height - viewport.offsetTop);
     sheet.style.setProperty('--add-entry-viewport-height', `${viewport.height}px`);
     sheet.style.setProperty('--add-entry-viewport-bottom', `${bottom}px`);
 
-    const focused = document.activeElement;
-    if (!focused || !body.contains(focused)) return;
     const field = focused.getBoundingClientRect();
     const scrollport = body.getBoundingClientRect();
     if (field.bottom > scrollport.bottom) body.scrollTop += field.bottom - scrollport.bottom + 8;
@@ -30,7 +40,6 @@ export function fitAddEntryViewport(sheet: HTMLElement, body: HTMLElement) {
     cancelAnimationFrame(frame);
     viewport.removeEventListener('resize', scheduleFit);
     viewport.removeEventListener('scroll', scheduleFit);
-    sheet.style.removeProperty('--add-entry-viewport-height');
-    sheet.style.removeProperty('--add-entry-viewport-bottom');
+    clearFit();
   };
 }
