@@ -9,6 +9,7 @@
     onOpenChange: (v: boolean) => void;
     children: Snippet;
     class?: string;
+    overlayClass?: string;
     contentStyle?: string;
     content?: HTMLDivElement | null;
     overlay?: HTMLDivElement | null;
@@ -23,7 +24,7 @@
   }
 
   let {
-    open, onOpenChange, children, class: cls = '', contentStyle, onkeydown, initialFocus, fallbackFocus, returnFocus,
+    open, onOpenChange, children, class: cls = '', overlayClass, contentStyle, onkeydown, initialFocus, fallbackFocus, returnFocus,
     content = $bindable(null), overlay = $bindable(null), managedMotion = false, entryMotion = false, onInteractOutside, previewPull = 0,
   }: Props = $props();
   let opener: HTMLElement | null = null;
@@ -43,7 +44,7 @@
       data-entry-overlay-motion={managedMotion ? entryMotion : undefined}
       class={cn('fixed inset-0 z-[200] bg-[var(--overlay-bg)]', !managedMotion &&
         'data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 motion-reduce:data-[state=open]:[animation-name:sheet-fade-in] motion-reduce:data-[state=closed]:[animation-name:sheet-fade-out] motion-reduce:data-[state=open]:[animation-duration:80ms] motion-reduce:data-[state=closed]:[animation-duration:80ms] motion-reduce:data-[state=open]:[animation-timing-function:var(--ease-out)] motion-reduce:data-[state=closed]:[animation-timing-function:var(--ease-out)]',
-        managedMotion && 'data-[state=closed]:pointer-events-none')}
+        managedMotion && 'data-[state=closed]:pointer-events-none', overlayClass)}
     />
     <Dialog.Content
       onEscapeKeydown={guardEscape}
