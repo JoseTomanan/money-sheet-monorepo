@@ -29,7 +29,7 @@ beforeEach(() => {
     const action = new URL(url).searchParams.get('action');
     return response({
       getEntries: { entries: [{ ...payload, id: 1, description: destination, mainCategory: 'FOOD' }] },
-      getMaster: { master: { onHand: destination === 'A' ? 10 : 20, budgets: {} } },
+      getMaster: { master: { onHand: destination === 'A' ? 10 : 20, budgets: { FOOD: destination === 'A' ? 10 : 20 } } },
       getCategories: { categories: { FOOD: [] } },
       getConfig: { config: { currency: destination } },
       getStats: { stats: { categoryMonthChange: [], spendingPace: [], windowTotals: [], windowCategorySpend: [] } },
@@ -116,6 +116,7 @@ it.each(['add', 'batch', 'edit', 'delete', 'bulk delete'] as const)('isolates de
     : operation === 'batch' ? store.addEntry([payload, { ...payload, amount: 11 }])
     : operation === 'edit' ? store.updateEntry(1, { description: 'A edit' })
     : operation === 'bulk delete' ? store.deleteEntries([1]) : store.deleteEntry(1);
+  expect(store.homeBalancesEstimated).toBe(operation !== 'edit');
   setConnection(B);
   expect(store.entries).toEqual([]);
   expect(store.pendingIds.size).toBe(0);
@@ -126,6 +127,8 @@ it.each(['add', 'batch', 'edit', 'delete', 'bulk delete'] as const)('isolates de
   await oldMutation;
   expect(store.entries.map(e => e.description)).toEqual(['B']);
   expect(store.master.onHand).toBe(20);
+  expect(store.homeMaster).toEqual({ onHand: 20, budgets: { FOOD: 20 } });
+  expect(store.homeBalancesEstimated).toBe(false);
   expect(readCache()).toEqual(cachedB);
   expect(store.masterLoading).toBe(false);
   expect(toast.msg).toBeNull();

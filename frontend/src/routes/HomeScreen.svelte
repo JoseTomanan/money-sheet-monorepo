@@ -81,7 +81,7 @@
     {#snippet title()}{greeting}{/snippet}
   </PageHeader>
 
-  <BalanceStatus />
+  <BalanceStatus estimated={store.homeBalancesEstimated} />
   <div class="home-cols lg:grid lg:grid-cols-[3fr_2fr] lg:items-start lg:gap-4 lg:px-6">
     <!-- Left: hero + latest -->
     <div class="home-left">
@@ -91,7 +91,7 @@
         <div
           class="hero-amount mt-1 text-right [overflow-wrap:anywhere]"
         >
-          <Money value={store.master.onHand} size={32} weight={store.master.onHand < 0 ? 500 : 600} />
+          <Money value={store.homeMaster.onHand} size={32} weight={store.homeMaster.onHand < 0 ? 500 : 600} />
         </div>
       </div>
 
@@ -133,7 +133,7 @@
       <div class="category-scroll flex gap-2 py-[2px] pl-4 lg:grid lg:grid-cols-2 lg:px-0 lg:py-[2px]">
         {#each CATEGORY_ORDER as key}
           {@const c = CATEGORIES[key]}
-          {@const budget = store.master.budgets[key] ?? 0}
+          {@const budget = store.homeMaster.budgets[key] ?? 0}
           <div class="cat-chip shrink-0 py-[10px] px-[14px] rounded-[var(--radius-md)] min-w-[112px] lg:shrink"
             style="background: {darkMode.current ? "var(--card)" : c.pastel}; border: 1px solid color-mix(in srgb, {darkMode.current ? "var(--border)" : c.dot} {darkMode.current ? 100 : 50}%, transparent); box-shadow: var(--shadow-card);">
             <div class="cat-chip-header flex items-center gap-[6px]">

@@ -160,7 +160,7 @@
 <div class="entries-view p-0">
 <!-- Bulk-select action bar: sits above the TabBar when in select mode -->
 {#if barPresent}
-  <div bind:this={barElement} bind:offsetHeight={selectionBarHeight} inert={!selectMode} aria-hidden={!selectMode} data-shown={barShown} data-motion={barMotion} class="select-bar fixed bottom-[calc(var(--dock-footprint)+env(safe-area-inset-bottom,0px))] lg:bottom-[72px] left-[calc(16px+env(safe-area-inset-left,0px))] right-[calc(16px+env(safe-area-inset-right,0px))] lg:inset-x-0 z-10 flex items-center justify-between gap-3 px-4 py-[10px] bg-card border border-border rounded-xl shadow-[var(--shadow-tabbar)] max-w-[420px] lg:w-full lg:max-w-[var(--app-max-width)] lg:rounded-none mx-auto">
+  <div bind:this={barElement} bind:offsetHeight={selectionBarHeight} inert={!selectMode} aria-hidden={!selectMode} data-shown={barShown} data-motion={barMotion} class="select-bar fixed bottom-[calc(var(--dock-footprint)+var(--mobile-dock-bottom))] lg:bottom-[72px] left-[var(--mobile-dock-left)] right-[var(--mobile-dock-right)] lg:inset-x-0 z-10 flex items-center justify-between gap-3 px-4 py-[10px] bg-card border border-border rounded-xl shadow-[var(--shadow-tabbar)] max-w-[420px] lg:w-full lg:max-w-[var(--app-max-width)] lg:rounded-none mx-auto">
     <button
       bind:this={mobileCancelAction}
       class="lg:hidden min-h-11 min-w-11 rounded-full px-2 text-[14px] font-semibold text-foreground cursor-pointer hover:bg-muted focus-visible:outline-2 focus-visible:outline-foreground"

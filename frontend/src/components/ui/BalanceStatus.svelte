@@ -1,14 +1,16 @@
 <script lang="ts">
   import { store } from '../../lib/store.svelte';
-  let { statistics = false }: { statistics?: boolean } = $props();
+  let { statistics = false, estimated = false }: { statistics?: boolean; estimated?: boolean } = $props();
   const message = $derived(
     statistics && store.hasStats === false
       ? (store.statsPending ? 'Statistics awaiting first update' : 'Statistics unavailable')
       : store.hasSnapshot === false
         ? 'Balances awaiting first update'
-        : store.balancesStale || (statistics && store.statisticsAwaitingSync)
-          ? 'Balances awaiting sync'
-          : null
+        : estimated
+          ? 'Estimated balances · awaiting sync'
+          : store.balancesStale || (statistics && store.statisticsAwaitingSync)
+            ? 'Balances awaiting sync'
+            : null
   );
 </script>
 

@@ -14,6 +14,11 @@ it('identifies write-stale statistics even after core balances reconcile', () =>
   const { getByRole } = render(BalanceStatus, { statistics: true });
   expect(getByRole('status')).toHaveTextContent('Balances awaiting sync');
 });
+it('identifies Home balances as estimates while a change is pending', () => {
+  mockStore.balancesStale = true;
+  const { getByRole } = render(BalanceStatus, { estimated: true });
+  expect(getByRole('status')).toHaveTextContent('Estimated balances');
+});
 it('identifies unavailable statistics without suggesting zero balances', () => {
   mockStore.hasStats = false;
   const { getByRole } = render(BalanceStatus, { statistics: true });

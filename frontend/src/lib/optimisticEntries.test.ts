@@ -37,6 +37,107 @@ describe('optimistic Entries reconciliation', () => {
     await store.refreshAll();
   });
 
+  it('projects an admitted outgoing Entry into Home while delivery is unresolved', () => {
+    const pending = deferred<Entry>();
+    adapter.addEntry = () => pending.promise;
+    const submission = store.submitAddEntry({ date: '2026-10-11', tag: 'Dining', description: 'Lunch', direction: 'O', amount: 25 });
+    expect(submission.accepted).toBe(true);
+    expect(store.homeMaster).toEqual({ onHand: 75, budgets: { FOOD: 75 } });
+    expect(store.homeBalancesEstimated).toBe(true);
+    expect(store.master).toEqual({ onHand: 100, budgets: { FOOD: 100 } });
+  });
+
+  it('keeps overlapping edits and deletes relative to the pinned Home balance through a refresh', async () => {
+    const edit = deferred();
+    const deletion = deferred();
+    adapter.updateEntry = () => edit.promise;
+    adapter.deleteEntry = () => deletion.promise;
+    const editing = store.submitUpdateEntry(1, { amount: 25 });
+    const deleting = store.submitDeleteEntry(2);
+    expect(store.homeMaster).toEqual({ onHand: 105, budgets: { FOOD: 105 } });
+    adapter.getMaster = async () => ({ onHand: 85, budgets: { FOOD: 85 } });
+    await store.refreshAll(true);
+    expect(store.homeMaster).toEqual({ onHand: 105, budgets: { FOOD: 105 } });
+    edit.reject(new Error('Rejected'));
+    await editing.completion;
+    expect(store.homeMaster).toEqual({ onHand: 120, budgets: { FOOD: 120 } });
+    deletion.reject(new Error('Rejected'));
+    await deleting.completion;
+    expect(store.homeBalancesEstimated).toBe(false);
+  });
+
+  it('falls back to the confirmed balance after an ambiguous delivery', async () => {
+    const pending = deferred<Entry>();
+    adapter.addEntry = () => pending.promise;
+    const submission = store.submitAddEntry({ date: '2026-10-11', tag: 'Dining', description: 'Lunch', direction: 'O', amount: 25 });
+    expect(store.homeMaster.onHand).toBe(75);
+    pending.reject(new api.ConnectionError('Timed out'));
+    await submission.completion;
+    expect(store.homeMaster.onHand).toBe(100);
+    expect(store.homeBalancesEstimated).toBe(false);
+    expect(store.balancesStale).toBe(true);
+    const next = store.submitAddEntry({ date: '2026-10-11', tag: 'Dining', description: 'Dinner', direction: 'O', amount: 10 });
+    expect(next.accepted).toBe(true);
+    expect(store.homeMaster.onHand).toBe(100);
+    expect(store.homeBalancesEstimated).toBe(false);
+    await next.completion;
+  });
+
+  it('projects redistribution legs into their budgets without changing ON HAND', async () => {
+    adapter.getCategories = async () => ({ FOOD: ['Dining'], HOUSING: ['Rent'] });
+    adapter.getMaster = async () => ({ onHand: 150, budgets: { FOOD: 100, HOUSING: 50 } });
+    await store.retrySync();
+    const pending = deferred<Entry[]>();
+    adapter.addEntries = () => pending.promise;
+    store.submitAddEntry([
+      { date: '2026-10-11', tag: 'FOOD', description: 'Move', direction: 'I', amount: -30 },
+      { date: '2026-10-11', tag: 'HOUSING', description: '^^', direction: 'I', amount: 30 },
+    ]);
+    expect(store.homeMaster).toEqual({ onHand: 150, budgets: { FOOD: 70, HOUSING: 80 } });
+  });
+
+  it('reconciles an acknowledged projection after an overlapping change is rejected', async () => {
+    const first = deferred();
+    const second = deferred();
+    adapter.updateEntry = id => id === 1 ? first.promise : second.promise;
+    const a = store.submitUpdateEntry(1, { amount: 20 });
+    const b = store.submitUpdateEntry(2, { amount: 30 });
+    server = server.map(entry => entry.id === 1 ? { ...entry, amount: 20 } : entry);
+    adapter.getMaster = async () => ({ onHand: 90, budgets: { FOOD: 90 } });
+    first.resolve();
+    await a.completion;
+    expect(store.homeMaster.onHand).toBe(80);
+    second.reject(new Error('Rejected'));
+    await b.completion;
+    await vi.waitFor(() => expect(store.homeBalancesEstimated).toBe(false));
+    expect(store.homeMaster.onHand).toBe(90);
+  });
+
+  it('falls back if a finite Entry amount would overflow the balance', () => {
+    const pending = deferred<Entry>();
+    adapter.addEntry = () => pending.promise;
+    store.submitAddEntry({ date: '2026-10-11', tag: 'FOOD', description: 'Large', direction: 'I', amount: Number.MAX_VALUE });
+    store.submitAddEntry({ date: '2026-10-11', tag: 'FOOD', description: 'Larger', direction: 'I', amount: Number.MAX_VALUE });
+    expect(store.homeMaster).toEqual(store.master);
+    expect(store.homeBalancesEstimated).toBe(false);
+  });
+
+  it('estimates a Category move against the latest MASTER during a pending description edit', async () => {
+    adapter.getCategories = async () => ({ FOOD: ['Dining'], HOUSING: ['Rent'] });
+    adapter.getMaster = async () => ({ onHand: 150, budgets: { FOOD: 100, HOUSING: 50 } });
+    await store.retrySync();
+    const description = deferred();
+    const amount = deferred();
+    adapter.updateEntry = id => id === 1 ? description.promise : amount.promise;
+    store.submitUpdateEntry(1, { description: 'Updated' });
+    expect(store.homeBalancesEstimated).toBe(false);
+    adapter.getMaster = async () => ({ onHand: 160, budgets: { FOOD: 110, HOUSING: 50 } });
+    await store.refreshAll(true);
+    store.submitUpdateEntry(2, { tag: 'Rent', amount: 30 });
+    expect(store.homeMaster).toEqual({ onHand: 150, budgets: { FOOD: 130, HOUSING: 20 } });
+    expect(store.homeBalancesEstimated).toBe(true);
+  });
+
   it('keeps an unresolved edit and deletion across an older server refresh', async () => {
     const edit = deferred();
     const deletion = deferred();
@@ -99,6 +200,8 @@ describe('optimistic Entries reconciliation', () => {
     store = (await import('./store.svelte')).store;
     await store.init();
     expect(store.entries.map(entry => entry.id)).toEqual([1, 3]);
+    expect(store.homeMaster).toEqual(store.master);
+    expect(store.homeBalancesEstimated).toBe(false);
     snapshot.resolve(server);
     await vi.waitFor(() => expect(store.syncing).toBe(false));
     expect(store.entries.map(entry => entry.id)).toEqual([1, 3]);

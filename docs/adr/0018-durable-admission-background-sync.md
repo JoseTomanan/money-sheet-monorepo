@@ -1,6 +1,7 @@
 # ADR-0018: Durable Admission Finishes the Interaction
 
-**Status:** Accepted (issue #228); presentation revised by issue #236 (2026-10-15) and issue #259 (2026-10-27); metadata publication revised by issue #245 (2026-10-21)
+**Status:** Accepted (issue #228). Presentation revised by issues #236, #259,
+and #361. Metadata publication revised by issue #245.
 
 ## Context
 
@@ -36,9 +37,9 @@ Config now have independent successful-load state and five-minute freshness from
 their own response times, scoped to the exact saved Connection URL. Entry mutations
 neither invalidate nor extend metadata freshness. Metadata publication requires a
 current Connection lifetime, independently of financial revisions. Failed reads
-retain usable data and do not schedule an unbounded retry loop. Balances and statistics remain
-sheet-sourced. The UI marks stale or unavailable values explicitly, preserving
-normal contrast and the established shimmer only for cold loading.
+retain usable data and do not schedule an unbounded retry loop. Confirmed balances
+and statistics come from Sheets. The UI marks stale or unavailable values
+explicitly, preserving normal contrast and reserving the shimmer for cold loading.
 
 The persisted cache is the accepted server baseline, with backward-compatible
 update/statistics metadata. Durable queued intent is overlaid after hydration and
@@ -147,6 +148,22 @@ semantics. Browser evidence covers keyboard/touch, live recovery, original Mutat
 IDs, text contrast, reduced motion, and screenshots at 320px, 390px, and desktop in
 both themes. It uses intercepted HTTP/Mock Mode without live spreadsheet writes.
 
+### Home estimate revision (issue #361)
+
+After durable admission, Home may show estimated ON HAND and Category Budgets.
+The store pins a confirmed MASTER snapshot and tracks accepted Entry changes
+relative to it. A rejected operation reverses its own effect. Bulk Delete
+reconciles individual outcomes, while Split Entry and Fund Redistribution
+are applied as atomic batches.
+
+Estimates belong to the current Connection lifetime and exist only in memory.
+On reload with pending changes, or when delivery is ambiguous, Home shows
+confirmed figures and uses the existing stale status while sync catches up.
+Once delivery is resolved, a refresh begun after acknowledgment replaces
+the estimate with the unadjusted sheet response. The independent Entries and
+MASTER responses lack per-write inclusion metadata. Summary, Statistics, and
+the persisted financial snapshot use sheet values.
+
 ## Consequences and alternatives
 
 - An accepted gesture means intent was saved locally, not that sheet balances
@@ -154,7 +171,7 @@ both themes. It uses intercepted HTTP/Mock Mode without live spreadsheet writes.
 - Delivery runs while the app is open. Durable intent resumes on reopening;
   closed-tab delivery and cross-tab coordination remain outside this decision.
 - Retaining a single completion promise as the form's dismissal gate, adding a
-  component-owned queue, computing optimistic balances, and showing immediate
+  component-owned queue, and showing immediate
   routine toasts were rejected because each hides or conflates these boundaries.
 - This extends ADR-0004 and ADR-0017 while preserving atomic batches (ADR-0008),
   sheet-owned metrics (ADR-0011), and idempotent new saves (ADR-0013).

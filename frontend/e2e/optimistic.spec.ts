@@ -116,6 +116,78 @@ test.beforeEach(async ({ page }) => {
   await waitForAppReady(page);
 });
 
+test('Home shows estimated balances as soon as an outgoing Entry is admitted', async ({ page }) => {
+  const subtract = (display: string) => {
+    const amount = Number(display.replace(/[^\d.-]/g, '')) - 42;
+    return `${amount < 0 ? '-' : ''}₱${Math.abs(amount).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  };
+  const expected = {
+    onHand: subtract(await page.locator('.hero-amount').innerText()),
+    food: subtract(await page.locator('.cat-chip', { hasText: 'FOOD' }).locator('.cat-amount').innerText()),
+  };
+  await holdMockAdds(page);
+  await page.evaluate(async () => {
+    const api = await import('/money-sheet-monorepo/src/lib/api.ts');
+    const base = api.gateway();
+    api.setAdapter({
+      getEntries: async () => {
+        window.dispatchEvent(new Event('e2e-core-read-started'));
+        await new Promise<void>(resolve => window.addEventListener('release-e2e-core-read', () => resolve(), { once: true }));
+        return base.getEntries();
+      },
+      getMaster: () => base.getMaster(), getCategories: () => base.getCategories(),
+      getConfig: () => base.getConfig(), getStats: () => base.getStats(),
+      addEntry: (payload, key) => base.addEntry(payload, key), addEntries: (payloads, key) => base.addEntries(payloads, key),
+      updateEntry: (id, patch) => base.updateEntry(id, patch), deleteEntry: id => base.deleteEntry(id),
+      validateConnection: (url, secret) => base.validateConnection(url, secret),
+    });
+    (window as any).coreReadStarted = new Promise<void>(resolve => window.addEventListener('e2e-core-read-started', () => resolve(), { once: true }));
+  });
+  await switchTab(page, 'Entries');
+  await page.getByRole('button', { name: 'Add entry', exact: true }).click();
+  await page.locator('.amount-input').fill('42');
+  await page.locator('.field-input').first().fill('Estimated lunch');
+  await page.getByRole('button', { name: 'FOOD', exact: true }).click();
+  await page.getByRole('button', { name: 'Dining', exact: true }).click();
+  await page.locator('button.header-btn.save').click();
+  await expect(page.locator('.sheet[data-state="open"]')).toHaveCount(0);
+  await switchTab(page, 'Home');
+  await expect(page.locator('.hero-amount')).toHaveText(expected.onHand);
+  await expect(page.locator('.cat-chip', { hasText: 'FOOD' }).locator('.cat-amount')).toHaveText(expected.food);
+  await expect(page.getByRole('status').filter({ hasText: 'Estimated balances' })).toBeVisible();
+  await page.evaluate(() => window.dispatchEvent(new Event('release-e2e-add')));
+  await page.evaluate(() => (window as any).coreReadStarted);
+  await expect(page.locator('.hero-amount')).toHaveText(expected.onHand);
+  await expect(page.locator('.cat-chip', { hasText: 'FOOD' }).locator('.cat-amount')).toHaveText(expected.food);
+  await expect(page.getByRole('status').filter({ hasText: 'Estimated balances' })).toBeVisible();
+  await page.evaluate(() => window.dispatchEvent(new Event('release-e2e-core-read')));
+  await expect(page.getByRole('status').filter({ hasText: 'Estimated balances' })).toHaveCount(0);
+  await expect(page.locator('.hero-amount')).toHaveText(expected.onHand);
+  await expect(page.locator('.cat-chip', { hasText: 'FOOD' }).locator('.cat-amount')).toHaveText(expected.food);
+});
+
+test('Home returns to confirmed balances when delivery becomes uncertain', async ({ page }) => {
+  const onHand = await page.locator('.hero-amount').innerText();
+  const food = await page.locator('.cat-chip', { hasText: 'FOOD' }).locator('.cat-amount').innerText();
+  await holdMockAdds(page, 'queued');
+  await switchTab(page, 'Entries');
+  await page.getByRole('button', { name: 'Add entry', exact: true }).click();
+  await page.locator('.amount-input').fill('42');
+  await page.locator('.field-input').first().fill('Uncertain lunch');
+  await page.getByRole('button', { name: 'FOOD', exact: true }).click();
+  await page.getByRole('button', { name: 'Dining', exact: true }).click();
+  await page.locator('button.header-btn.save').click();
+  await expect(page.locator('.sheet[data-state="open"]')).toHaveCount(0);
+  await switchTab(page, 'Home');
+  await expect(page.getByRole('status').filter({ hasText: 'Estimated balances' })).toBeVisible();
+  await expect(page.locator('.hero-amount')).not.toHaveText(onHand);
+  await page.evaluate(() => window.dispatchEvent(new Event('release-e2e-add')));
+  await expect(page.locator('.hero-amount')).toHaveText(onHand);
+  await expect(page.locator('.cat-chip', { hasText: 'FOOD' }).locator('.cat-amount')).toHaveText(food);
+  await expect(page.getByRole('status').filter({ hasText: 'Estimated balances' })).toHaveCount(0);
+  await expect(page.getByText('Balances awaiting sync', { exact: true })).toBeVisible();
+});
+
 for (const outcome of ['confirmed', 'failed', 'queued'] as const) {
   test(`Edit closes before confirmation and reconciles a ${outcome} outcome`, async ({ page }, testInfo) => {
     const desc = `pending-edit-${outcome}`;

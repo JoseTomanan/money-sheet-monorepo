@@ -65,7 +65,11 @@ npx tsc --noEmit   # type-check locally
 
 `getStats` reads the STATS sheet — a formula-driven, GAS-read-only sheet mirroring MASTER (per-category current-calendar-month net change, plus a spending-pace table). See ADR-0011: all derived/computed metrics belong in formula-driven sheets, not in code.
 
-The frontend renders derived metrics sourced from MASTER/STATS (`getStats`) — it does not compute them (ADR-0011). The old "per-subcategory breakdown is computed client-side" note is superseded: as of #133, no client-side subcategory-spend computation exists in the frontend (there was no live consumer left to migrate). A per-subcategory-level `getStats`/STATS breakdown, with a `getSubcategoryBreakdown`-equivalent action, remains a fast-follow to be added when a consumer needs it.
+MASTER and STATS supply confirmed derived metrics. Home can temporarily estimate
+ON HAND and Category Budgets from a confirmed MASTER snapshot plus accepted local
+Entry changes (ADR-0011 and ADR-0018). Summary and Statistics render sheet values.
+A per-subcategory-level `getStats`/STATS breakdown, with a
+`getSubcategoryBreakdown`-equivalent action, remains a fast-follow when a consumer needs it.
 
 `addEntry` reserves and writes `ENTRY ID` from a spreadsheet-bound durable high-water mark, so deleted IDs are never reused. `addEntries` reserves one contiguous block and inserts the ordered array atomically under one document lock (validate-then-write, no partial writes) — see ADR-0008 and ADR-0016.
 
