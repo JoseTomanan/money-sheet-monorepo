@@ -65,7 +65,7 @@
         restoreFocus();
         if (command) onselect(command, activation);
       }}
-      class="fixed left-1/2 top-[min(12dvh,5rem)] z-[611] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-[var(--radius-lg)] border border-border bg-popover text-popover-foreground shadow-[var(--shadow-card)] font-sans"
+      class="fixed left-1/2 top-[min(12dvh,5rem)] z-[611] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-[var(--radius-lg)] border border-dock-edge bg-dialog text-popover-foreground shadow-[var(--shadow-card)] font-sans"
     >
       <div class="flex items-center justify-between gap-3 px-4 pt-3">
         <Dialog.Title class="font-display text-lg font-semibold">Command menu</Dialog.Title>

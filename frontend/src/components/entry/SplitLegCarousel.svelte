@@ -105,7 +105,7 @@
     onfocusin={revealFocusedLeg}
   >
     {#each split.legs as leg, i (keys[i])}
-      <div class="leg-card relative shrink-0 {split.legs.length === 1 ? 'w-[calc(100%-32px)] lg:w-full' : 'w-[85%] lg:w-[calc(50%-6px)]'} snap-start bg-card border border-border rounded-[var(--radius-lg)] py-3 px-[14px] first:ml-4 last:mr-4 lg:first:ml-0 lg:last:mr-0">
+      <div class="leg-card relative shrink-0 {split.legs.length === 1 ? 'w-[calc(100%-32px)] lg:w-full' : 'w-[85%] lg:w-[calc(50%-6px)]'} snap-start bg-modal-field border border-modal-divider rounded-[var(--radius-lg)] py-3 px-[14px] first:ml-4 last:mr-4 lg:first:ml-0 lg:last:mr-0">
         {#if split.legs.length > 1}
           <div class="leg-head flex items-center justify-between mb-2">
             <span class="leg-label label-secondary">Leg {i + 1} of {split.legs.length}</span>
@@ -157,7 +157,7 @@
       {#if split.legs.length > 1}
         <span class="font-sans text-xs text-muted-foreground">{split.legs.length} legs</span>
       {/if}
-      <button class="press-feedback add-card min-h-11 shrink-0 flex items-center gap-2 rounded-[var(--radius-pill)] border border-accent bg-transparent px-[14px] font-sans text-[13px] font-semibold text-accent cursor-pointer hover:bg-[color-mix(in_srgb,var(--accent)_8%,transparent)] lg:min-h-8" use:pressFeedback onclick={add}>
+      <button class="press-feedback add-card min-h-11 shrink-0 flex items-center gap-2 rounded-[var(--radius-pill)] border border-modal-action-edge contrast-more:border-accent bg-transparent px-[14px] font-sans text-[13px] font-semibold text-modal-action cursor-pointer hover:bg-[color-mix(in_srgb,var(--modal-action,var(--accent))_8%,transparent)] lg:min-h-8" use:pressFeedback onclick={add}>
         <span class="text-lg leading-none" aria-hidden="true">+</span><span>{split.legs.length === 1 ? 'Split entry' : 'Add leg'}</span>
       </button>
     </div>

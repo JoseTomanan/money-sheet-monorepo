@@ -1,5 +1,25 @@
 import { test, expect } from './fixtures';
 
+test('first-time connection uses the Matte surface and shared inset fields in System dark', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.addInitScript(() => localStorage.setItem('ms_mock_dismissed', '1'));
+  await page.goto('/');
+  const dialog = page.getByRole('dialog', { name: 'Connect your spreadsheet' });
+  await expect(dialog).toHaveCSS('background-color', 'rgb(32, 32, 32)');
+  await expect(dialog).toHaveCSS('background-image', 'none');
+  const fields = dialog.getByRole('textbox', { name: 'GAS URL' }).locator('../..');
+  await expect(fields).toHaveCSS('background-color', 'rgb(48, 48, 48)');
+  await expect(fields.getByLabel('API Secret', { exact: true })).toBeVisible();
+  await expect(fields.locator('div.border-t')).toHaveCSS('border-top-color', 'rgb(66, 66, 66)');
+  await expect(dialog.getByRole('button', { name: 'Save', exact: true })).toBeDisabled();
+
+  await dialog.getByRole('radio', { name: 'Light', exact: true }).click();
+  await expect(dialog).toHaveCSS('background-image', /linear-gradient/);
+  await expect(fields).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+  await expect(fields.locator('div.border-t')).toHaveCSS('border-top-color', 'rgb(229, 229, 229)');
+});
+
 test('independent first statistics load settles in place and keeps confirmed balances visible', async ({ page }) => {
   let release!: () => void;
   const pending = new Promise<void>(resolve => { release = resolve; });

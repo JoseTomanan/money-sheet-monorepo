@@ -374,7 +374,7 @@
         {/if}
         {#if !selectingEntries}
           <FloatingButton
-            class="touch-pan-x touch-pinch-zoom lg:disabled:hidden lg:border-[color-mix(in_srgb,var(--accent)_60%,transparent)] lg:bg-[var(--fab-fill)] lg:text-accent-foreground lg:shadow-[var(--shadow-fab)] lg:touch-manipulation lg:focus-visible:outline-accent motion-safe:lg:transition-transform motion-safe:lg:duration-150 motion-safe:lg:hover:-translate-y-px motion-safe:lg:active:scale-[0.94] motion-safe:lg:active:opacity-100 motion-reduce:lg:transition-opacity motion-reduce:lg:duration-[80ms] motion-reduce:lg:ease-[var(--ease-out)] [@media(prefers-reduced-transparency:reduce)]:lg:bg-accent-fill"
+            class="touch-pan-x touch-pinch-zoom lg:disabled:hidden lg:border-fab-edge lg:bg-fab-fill lg:text-fab-foreground lg:shadow-[var(--shadow-fab)] lg:touch-manipulation lg:focus-visible:outline-accent motion-safe:lg:transition-transform motion-safe:lg:duration-150 motion-safe:lg:hover:-translate-y-px motion-safe:lg:active:scale-[0.94] motion-safe:lg:active:opacity-100 motion-reduce:lg:transition-opacity motion-reduce:lg:duration-[80ms] motion-reduce:lg:ease-[var(--ease-out)] [@media(prefers-reduced-transparency:reduce)]:lg:bg-fab-opaque"
             aria-label="Add entry"
             data-add-fab
             disabled={store.loading || !!store.error}
@@ -414,12 +414,12 @@
     <!-- Settings overlay (shadcn Sheet, side=bottom) -->
     <Sheet.Root open={settingsOpen} onOpenChange={(v) => (settingsOpen = v)}>
       <div class="flex justify-center pt-[14px] pb-[10px]">
-        <div class="w-9 h-1 rounded-[2px] bg-border"></div>
+        <div class="w-9 h-1 rounded-[2px] bg-modal-divider"></div>
       </div>
       <Sheet.Header>
         <Sheet.Title>Settings</Sheet.Title>
         <button
-          class="min-h-11 min-w-11 flex items-center justify-center bg-transparent border-0 cursor-pointer font-sans text-[15px] p-0 text-muted-foreground lg:min-h-8 lg:min-w-0"
+          class="min-h-11 min-w-11 flex items-center justify-center bg-transparent border-0 cursor-pointer font-sans text-[15px] p-0 text-modal-dismiss lg:min-h-8 lg:min-w-0"
           onclick={() => (settingsOpen = false)}
         >Done</button>
       </Sheet.Header>

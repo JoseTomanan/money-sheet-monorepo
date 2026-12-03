@@ -395,7 +395,7 @@
 <!-- Confirm-delete dialog -->
 <Sheet.Root open={bulk.confirmOpen} onOpenChange={(v) => { if (!v) bulk.confirmOpen = false; }} fallbackFocus={() => document.querySelector<HTMLElement>('[aria-label="Enter bulk-select mode"], [data-entry-row]')}>
   <div class="flex justify-center pt-[14px] pb-[10px]">
-    <div class="w-9 h-1 rounded-[2px] bg-border"></div>
+    <div class="w-9 h-1 rounded-[2px] bg-modal-divider"></div>
   </div>
   <Sheet.Header>
     <Sheet.Title>Delete {entryCountLabel(bulk.selectedIds.size)}?</Sheet.Title>
@@ -410,7 +410,7 @@
       onclick={(event) => bulk.confirmDelete(() => { void changeSelectionMode(false, event); })}
     >Delete {bulk.selectedIds.size === 1 ? 'entry' : `${bulk.selectedIds.size} entries`}</button>
     <button
-      class="w-full py-3 rounded-[var(--radius-md)] border border-border bg-transparent text-foreground font-sans text-[15px] font-medium cursor-pointer"
+      class="w-full py-3 rounded-[var(--radius-md)] border border-modal-divider bg-transparent text-[var(--modal-action,var(--foreground))] font-sans text-[15px] font-medium cursor-pointer"
       onclick={() => (bulk.confirmOpen = false)}
     >Cancel</button>
   </div>

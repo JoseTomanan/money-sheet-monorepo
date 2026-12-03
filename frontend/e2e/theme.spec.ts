@@ -20,6 +20,121 @@ async function editEntry(page: Page) {
   });
 }
 
+test('Matte dock and floating controls follow the active theme and viewport', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 700 });
+  await boot(page, 'system', 'dark');
+  const dock = page.getByRole('navigation', { name: 'Main navigation' });
+  const entries = dock.getByRole('button', { name: 'Entries' });
+  const add = page.getByRole('button', { name: 'Add entry', exact: true });
+  await entries.click();
+  await expect(entries).toHaveAttribute('aria-current', 'page');
+  await page.locator('.scroll-area').evaluate(el => el.scrollTo(0, el.scrollHeight));
+  const scrollToTop = page.getByRole('button', { name: 'Scroll to top', exact: true });
+  const dockTint = (opacity: number) => page.evaluate(opacity => {
+    const sample = document.createElement('span');
+    sample.style.backgroundColor = `color-mix(in oklab, #171717 ${opacity}%, transparent)`;
+    document.body.append(sample);
+    const color = getComputedStyle(sample).backgroundColor;
+    sample.remove();
+    return color;
+  }, opacity);
+  const mobile = await dockTint(95);
+  const desktop = await dockTint(90);
+
+  await expect(dock).toHaveCSS('background-color', mobile);
+  await expect(dock).toHaveCSS('border-top-color', 'rgb(48, 48, 48)');
+  await expect(entries).toHaveCSS('background-color', 'rgb(47, 47, 47)');
+  for (const button of [add, scrollToTop]) {
+    await expect(button).toHaveCSS('background-color', mobile);
+    await expect(button).toHaveCSS('border-top-color', 'rgb(48, 48, 48)');
+  }
+
+  await page.setViewportSize({ width: 1280, height: 700 });
+  await expect(dock).toHaveCSS('background-color', desktop);
+  await expect(entries.locator('.tab-icon')).toHaveCSS('background-color', 'rgb(47, 47, 47)');
+  await expect(add).toHaveCSS('background-color', 'rgb(50, 50, 50)');
+  await expect(add).toHaveCSS('color', 'rgb(237, 237, 237)');
+  await expect(add).toHaveCSS('border-top-color', 'rgb(48, 48, 48)');
+
+  await page.getByRole('button', { name: 'Open settings' }).click();
+  await page.getByRole('radio', { name: 'Dark', exact: true }).click();
+  await page.getByRole('button', { name: 'Done', exact: true }).click();
+  await page.emulateMedia({ colorScheme: 'light' });
+  await expect(dock).toHaveCSS('background-color', desktop);
+  await expect(add).toHaveCSS('background-color', 'rgb(50, 50, 50)');
+});
+
+async function expectMatteConnectionFields(dialog: Locator) {
+  const url = dialog.getByRole('textbox', { name: 'GAS URL' });
+  const secret = dialog.getByLabel('API Secret', { exact: true });
+  const fields = url.locator('../..');
+  await expect(fields).toHaveCSS('background-color', 'rgb(48, 48, 48)');
+  await expect(fields.getByLabel('API Secret', { exact: true })).toBeVisible();
+  await expect(fields.locator('div.border-t')).toHaveCSS('border-top-color', 'rgb(66, 66, 66)');
+  await url.focus();
+  await expect(url.locator('..')).toHaveCSS('outline-style', 'solid');
+  await expect(url.locator('..')).toHaveCSS('outline-color', 'rgb(163, 201, 193)');
+
+  const save = dialog.getByRole('button', { name: 'Save', exact: true });
+  await expect(save).toBeDisabled();
+  await expect(save).toHaveCSS('opacity', '0.4');
+  await expect(save).toHaveCSS('background-color', 'rgb(50, 50, 50)');
+  await expect(save).toHaveCSS('color', 'rgb(237, 237, 237)');
+  await url.fill('https://example.test/exec');
+  await secret.fill('test-secret');
+  await expect(save).toBeEnabled();
+  await expect(save).toHaveCSS('opacity', '1');
+}
+
+test('Matte Settings distinguishes the connection fields and selected preferences', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await boot(page, 'dark');
+  await page.getByRole('button', { name: 'Open settings' }).click();
+  const settings = page.getByRole('dialog', { name: 'Settings', exact: true });
+  await expect(settings).toHaveCSS('background-color', 'rgb(32, 32, 32)');
+  await expectMatteConnectionFields(settings);
+  await expect(settings.getByRole('button', { name: 'Done' })).toHaveCSS('color', 'rgb(189, 189, 189)');
+  await expect(settings.getByRole('radiogroup', { name: 'Theme' })).toHaveCSS('background-color', 'rgb(32, 32, 32)');
+  await expect(settings.getByRole('radio', { name: 'Dark' })).toHaveCSS('background-color', 'rgb(50, 50, 50)');
+  const keyboard = settings.getByRole('switch', { name: 'Enable character shortcuts' });
+  if (!(await keyboard.isChecked())) {
+    await keyboard.focus();
+    await page.keyboard.press('Space');
+  }
+  await expect(keyboard).toBeChecked();
+  await expect(keyboard.locator('+ span')).toHaveCSS('background-color', 'rgb(118, 118, 118)');
+});
+
+test('Matte Add Entry uses neutral chrome and keeps the Split entry outline accessible', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 844 });
+  await boot(page, 'dark');
+  await page.getByRole('button', { name: 'Add entry', exact: true }).click();
+  const sheet = page.getByRole('dialog', { name: 'New Outgoing', exact: true });
+  const split = sheet.getByRole('button', { name: 'Split entry' });
+  await expect(sheet).toHaveCSS('background-color', 'rgb(32, 32, 32)');
+  await expect(sheet.getByRole('separator').locator('div')).toHaveCSS('background-color', 'rgb(102, 102, 102)');
+  await expect(sheet.getByLabel('Description').locator('../..')).toHaveCSS('background-color', 'rgb(48, 48, 48)');
+  await expect(sheet.getByLabel('Date', { exact: true }).locator('..')).toHaveCSS('border-top-color', 'rgb(66, 66, 66)');
+  await expect(sheet.locator('.dir-btn:not(.active-in, .active-out)')).toHaveCSS('background-color', 'rgb(41, 41, 41)');
+  await expect(sheet.getByRole('button', { name: 'Save', exact: true })).toHaveCSS('color', 'rgb(189, 189, 189)');
+  await expect(split).toHaveCSS('color', 'rgb(189, 189, 189)');
+  await expect(split).toHaveCSS('border-top-color', 'color(srgb 0.494902 0.494902 0.494902)');
+  await page.emulateMedia({ contrast: 'more' });
+  await expect(split).toHaveCSS('border-top-color', 'rgb(163, 201, 193)');
+});
+
+test('Matte Sync status keeps its semantic indicator on a neutral dialog', async ({ page }) => {
+  await boot(page, 'dark');
+  const trigger = page.getByRole('button', { name: /^Sync status\./ });
+  const dot = trigger.locator('[data-sync-dot]');
+  await expect(dot).toHaveCSS('background-color', 'rgb(174, 174, 178)');
+  await trigger.click();
+  const dialog = page.getByRole('dialog', { name: 'Sync status', exact: true });
+  await expect(dialog).toHaveCSS('background-color', 'rgb(32, 32, 32)');
+  await expect(dialog).toHaveCSS('border-top-color', 'rgb(48, 48, 48)');
+  await expect(dialog.getByRole('heading', { name: 'Sync inactive' })).toHaveCSS('color', 'rgb(174, 174, 178)');
+});
+
 for (const [preference, systemAppearance, appearance, chrome] of [
   ['light', 'dark', 'light', '#f4f5f6'],
   ['dark', 'light', 'dark', '#080808'],
@@ -285,9 +400,23 @@ test('Reduce Transparency makes the mobile dock and Entries filters opaque', asy
     features: [{ name: 'prefers-reduced-transparency', value: 'reduce' }],
   });
   await expect(dock).toHaveCSS('backdrop-filter', 'none');
-  await expect(dock).toHaveCSS('background-color', 'rgb(36, 36, 38)');
+  await expect(dock).toHaveCSS('background-color', 'rgb(23, 23, 23)');
   await expect(filters).toHaveCSS('backdrop-filter', 'none');
   await expect(filters).toHaveCSS('background-color', 'rgb(8, 8, 8)');
+
+  await page.setViewportSize({ width: 1280, height: 700 });
+  await expect(dock).toHaveCSS('background-color', 'rgb(23, 23, 23)');
+  await session.send('Emulation.setEmulatedMedia', {
+    features: [
+      { name: 'prefers-reduced-transparency', value: 'no-preference' },
+      { name: 'prefers-contrast', value: 'more' },
+    ],
+  });
+  await expect(dock).toHaveCSS('background-color', 'rgb(23, 23, 23)');
+  await expect(dock).toHaveCSS('backdrop-filter', 'none');
+  await page.setViewportSize({ width: 390, height: 700 });
+  await expect(dock).toHaveCSS('background-color', 'rgb(23, 23, 23)');
+  await expect(dock).toHaveCSS('backdrop-filter', 'none');
 });
 
 test('dark negative amounts and bulk deletion remain readable on tinted surfaces', async ({ page }) => {
