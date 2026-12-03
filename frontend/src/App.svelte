@@ -13,7 +13,7 @@
   import type { Entry, EntryMutation } from './lib/types';
   import MockBanner from './components/ui/MockBanner.svelte';
   import TabBar, { type TabId } from './components/ui/TabBar.svelte';
-  import Fab from './components/ui/Fab.svelte';
+  import FloatingButton from './components/ui/FloatingButton.svelte';
   import EntrySheet from './components/entry/EntrySheet.svelte';
   import Settings from './components/settings/Settings.svelte';
   import SettingsGate from './components/settings/SettingsGate.svelte';
@@ -27,11 +27,13 @@
   let scrollArea = $state<HTMLElement | null>(null);
   let scrollTop = $state(0);
   let entriesSelectMode = $state(false);
-  let dockHeight = $state(64);
+  let dockHeight = $state(56);
   let selectionBarHeight = $state(56);
   const router = createRouter();
-  let dockFootprint = $derived(dockHeight + 24);
-  let mobileControls = $derived(dockFootprint + (entriesSelectMode && router.current.kind === 'entries' ? selectionBarHeight + 8 : 0));
+  let selectingEntries = $derived(entriesSelectMode && router.current.kind === 'entries');
+  let dockFootprint = $derived(dockHeight + 8);
+  let mobileControls = $derived(dockFootprint + (selectingEntries ? selectionBarHeight + 8 : 0));
+  let showScrollToTop = $derived(!store.loading && !store.error && scrollTop > 200);
   const routeTitles = { home: 'Home', entries: 'Entries', summary: 'Summary', statistics: 'Deeper stats' };
   let entriesView = $state<EntriesView | null>(null);
   let commandOpen = $state(false);
@@ -96,7 +98,7 @@
   let sheetOpen = $state(false);
   let sheetEntry = $state<Entry | null>(null);
   let focusEntryAmount = $state(true);
-  let dockSheetOpener = $state<HTMLElement | null>(null);
+  let addSheetOpener = $state<HTMLElement | null>(null);
   let animateEntryOpen = $state(false);
   let previewPull = $state(0);
   let initialPull = $state(0);
@@ -106,7 +108,7 @@
   let consumeAddClick = false;
 
   function addDown(event: PointerEvent) {
-    if (!event.isPrimary || event.button !== 0 || sheetOpen || store.loading || store.error || entriesSelectMode) return;
+    if (!event.isPrimary || event.button !== 0 || sheetOpen || store.loading || store.error || selectingEntries || matchMedia('(min-width: 1024px)').matches) return;
     consumeAddClick = false;
     cancelAnimationFrame(previewFrame);
     sheetEntry = null;
@@ -142,7 +144,7 @@
       initialVelocity = speed;
       previewPull = 0;
       gesture.target.focus({ preventScroll: true });
-      dockSheetOpener = gesture.target;
+      addSheetOpener = gesture.target;
       focusEntryAmount = false;
       animateEntryOpen = false;
       sheetEntry = null;
@@ -184,7 +186,7 @@
     if (event && consumeAddClick) { consumeAddClick = false; return; }
     cancelAnimationFrame(previewFrame);
     previewPull = 0;
-    dockSheetOpener = event?.currentTarget instanceof HTMLElement && event.currentTarget.hasAttribute('data-dock-add') ? event.currentTarget : null;
+    addSheetOpener = event?.currentTarget instanceof HTMLElement && event.currentTarget.hasAttribute('data-add-fab') ? event.currentTarget : null;
     const pointerType = event && 'pointerType' in event ? event.pointerType : '';
     // WebKit can report a touch tap as a mouse click. Keyboard clicks have detail 0.
     const touch = pointerType === 'touch' ||
@@ -198,7 +200,7 @@
   }
 
   function openEdit(entry: Entry) {
-    dockSheetOpener = null;
+    addSheetOpener = null;
     focusEntryAmount = true;
     sheetEntry = entry;
     sheetOpen = true;
@@ -290,11 +292,11 @@
   {#if mockMode.current}
     <MockBanner onExit={exitMockMode} />
   {/if}
-  <div style:--dock-footprint="{dockFootprint}px" style:--mobile-controls="{mobileControls}px" class="app-shell relative min-h-dvh max-w-[var(--app-max-width)] mx-auto bg-transparent pt-[var(--shell-top)] {mockMode.current ? '[--shell-top:calc(44px+env(safe-area-inset-top,0px))] lg:[--shell-top:calc(32px+env(safe-area-inset-top,0px))]' : '[--shell-top:env(safe-area-inset-top,0px)]'}">
+  <div style:--dock-footprint="{dockFootprint}px" style:--mobile-controls="{mobileControls}px" class="app-shell relative min-h-dvh max-w-[var(--app-max-width)] mx-auto bg-transparent pt-[var(--shell-top)] [--mobile-dock-bottom:max(16px,env(safe-area-inset-bottom,0px))] [--mobile-dock-left:calc(20px+env(safe-area-inset-left,0px))] [--mobile-dock-right:calc(20px+env(safe-area-inset-right,0px))] [--mobile-control-edge:max(var(--mobile-dock-right),calc((100vw-420px+env(safe-area-inset-right,0px)-env(safe-area-inset-left,0px))/2))] {mockMode.current ? '[--shell-top:calc(44px+env(safe-area-inset-top,0px))] lg:[--shell-top:calc(32px+env(safe-area-inset-top,0px))]' : '[--shell-top:env(safe-area-inset-top,0px)]'}">
     <!-- Scrollable content area -->
     {#key router.key}
     {@const scrollOwner = router.key}
-    <div class="scroll-area h-[calc(100dvh-var(--shell-top))] overflow-y-auto overflow-x-clip pb-[calc(var(--mobile-controls)+env(safe-area-inset-bottom,0px)+60px)] {entriesSelectMode && router.current.kind === 'entries' ? 'lg:pb-[150px]' : 'lg:pb-[60px]'}" bind:this={scrollArea} onscroll={(event) => handleScroll(event, scrollOwner)}>
+    <div class="scroll-area h-[calc(100dvh-var(--shell-top))] overflow-y-auto overflow-x-clip pb-[calc(var(--mobile-controls)+var(--mobile-dock-bottom)+68px)] {selectingEntries ? 'lg:pb-[150px]' : 'lg:pb-[60px]'}" bind:this={scrollArea} onscroll={(event) => handleScroll(event, scrollOwner)}>
       {#if store.legacyWork && !mockMode.current}
         <div class="mx-4 my-4 p-4 rounded-lg border border-border bg-background">
           <p class="text-sm text-foreground">Older pending saves have no known destination. They are retained on this device and will not sync automatically.</p>
@@ -345,25 +347,8 @@
     </div>
     {/key}
 
-    {#if !store.loading && !store.error}
-      {#if scrollTop > 200}
-        <button
-          class="scroll-top-btn fixed bottom-[calc(var(--mobile-controls)+env(safe-area-inset-bottom,0px))] {entriesSelectMode && router.current.kind === 'entries' ? 'lg:bottom-36' : 'lg:bottom-20'} w-11 h-11 rounded-full border border-border bg-background text-foreground flex items-center justify-center cursor-pointer z-40 shadow-card transition-colors duration-150 hover:bg-muted right-[calc(max(env(safe-area-inset-right,0px),(100vw-var(--app-max-width))/2)+20px)] lg:right-[calc(max(0px,(100vw-var(--app-max-width))/2)+72px)]"
-          onclick={scrollToTop}
-          aria-label="Scroll to top"
-        >
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-            <polyline points="18 15 12 9 6 15"/>
-          </svg>
-        </button>
-      {/if}
-      {#if !(router.current.kind === 'entries' && entriesSelectMode)}
-        <div class="hidden lg:block"><Fab onclick={openAdd} /></div>
-      {/if}
-    {/if}
-
     <Toast
-      class="toast fixed bottom-[calc(var(--mobile-controls)+env(safe-area-inset-bottom,0px)+56px)] {entriesSelectMode && router.current.kind === 'entries' ? 'lg:bottom-[200px]' : 'lg:bottom-[calc(92px+env(safe-area-inset-bottom,0px))]'} left-[calc(16px+env(safe-area-inset-left,0px))] right-[calc(16px+env(safe-area-inset-right,0px))] mx-auto max-w-[420px]"
+      class="toast fixed bottom-[calc(var(--mobile-controls)+var(--mobile-dock-bottom)+64px)] {selectingEntries ? 'lg:bottom-[200px]' : 'lg:bottom-[calc(92px+env(safe-area-inset-bottom,0px))]'} left-[calc(16px+env(safe-area-inset-left,0px))] right-[calc(16px+env(safe-area-inset-right,0px))] mx-auto max-w-[420px]"
       message={toast.msg}
       exiting={toast.exiting}
       presentation={toast.presentation}
@@ -377,12 +362,37 @@
       onResume={toast.resume}
     />
 
-    <TabBar active={routeTab(router.current)} onchange={navigateTab} onadd={openAdd} bind:height={dockHeight}
-      selecting={router.current.kind === 'entries' && entriesSelectMode}
-      addAvailable={!store.loading && !store.error}
-      onadddown={addDown} onaddmove={addMove} onaddend={addEnd} onaddcancel={addCancel}
-      oncancel={(event) => entriesView?.cancelSelection(event)}
-      oncancelpointerdown={(event) => entriesView?.dockCancelPointerDown(event)} />
+    <TabBar active={routeTab(router.current)} onchange={navigateTab} bind:height={dockHeight} />
+    {#if !selectingEntries || showScrollToTop}
+      <div class="fixed right-[var(--mobile-control-edge)] bottom-[calc(var(--mobile-controls)+var(--mobile-dock-bottom))] z-[80] flex items-center gap-2 {selectingEntries ? 'lg:bottom-36 lg:right-[calc(max(0px,(100vw-var(--app-max-width))/2)+72px)]' : 'lg:bottom-20 lg:right-[calc(max(0px,(100vw-var(--app-max-width))/2)+20px)]'}">
+        {#if showScrollToTop}
+          <FloatingButton class="touch-manipulation" onclick={scrollToTop} aria-label="Scroll to top">
+            <svg class="size-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="18 15 12 9 6 15"/>
+            </svg>
+          </FloatingButton>
+        {/if}
+        {#if !selectingEntries}
+          <FloatingButton
+            class="touch-pan-x touch-pinch-zoom lg:disabled:hidden lg:border-fab-edge lg:bg-fab-fill lg:text-fab-foreground lg:shadow-[var(--shadow-fab)] lg:touch-manipulation lg:focus-visible:outline-accent motion-safe:lg:transition-transform motion-safe:lg:duration-150 motion-safe:lg:hover:-translate-y-px motion-safe:lg:active:scale-[0.94] motion-safe:lg:active:opacity-100 motion-reduce:lg:transition-opacity motion-reduce:lg:duration-[80ms] motion-reduce:lg:ease-[var(--ease-out)] [@media(prefers-reduced-transparency:reduce)]:lg:bg-fab-opaque"
+            aria-label="Add entry"
+            data-add-fab
+            disabled={store.loading || !!store.error}
+            onclick={openAdd}
+            onpointerdown={addDown}
+            onpointermove={addMove}
+            onpointerup={addEnd}
+            onpointercancel={addCancel}
+            onlostpointercapture={addCancel}
+          >
+            <svg class="size-4 lg:size-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true">
+              <line x1="12" y1="5" x2="12" y2="19"/>
+              <line x1="5" y1="12" x2="19" y2="12"/>
+            </svg>
+          </FloatingButton>
+        {/if}
+      </div>
+    {/if}
 
     <CommandMenu open={commandOpen} {commands} opener={commandSession?.opener ?? null} onclose={() => (commandOpen = false)} onselect={runCommand} />
 
@@ -394,7 +404,7 @@
       categories={store.categories}
       entry={sheetEntry}
       focusAmountOnOpen={focusEntryAmount}
-      returnFocus={dockSheetOpener}
+      returnFocus={addSheetOpener}
       animateOnOpen={animateEntryOpen}
       onclose={() => (sheetOpen = false)}
       onsave={handleSave}
@@ -404,12 +414,12 @@
     <!-- Settings overlay (shadcn Sheet, side=bottom) -->
     <Sheet.Root open={settingsOpen} onOpenChange={(v) => (settingsOpen = v)}>
       <div class="flex justify-center pt-[14px] pb-[10px]">
-        <div class="w-9 h-1 rounded-[2px] bg-border"></div>
+        <div class="w-9 h-1 rounded-[2px] bg-modal-divider"></div>
       </div>
       <Sheet.Header>
         <Sheet.Title>Settings</Sheet.Title>
         <button
-          class="min-h-11 min-w-11 flex items-center justify-center bg-transparent border-0 cursor-pointer font-sans text-[15px] p-0 text-muted-foreground lg:min-h-8 lg:min-w-0"
+          class="min-h-11 min-w-11 flex items-center justify-center bg-transparent border-0 cursor-pointer font-sans text-[15px] p-0 text-modal-dismiss lg:min-h-8 lg:min-w-0"
           onclick={() => (settingsOpen = false)}
         >Done</button>
       </Sheet.Header>

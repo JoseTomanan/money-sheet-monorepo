@@ -97,16 +97,19 @@ A runtime demo state in which the app runs entirely on in-memory fixture data (s
 The permanent opt-out from Mock Mode. Recorded as a truthy value under the `ms_mock_dismissed` key in localStorage. Once set, Mock Mode never activates again — even if the Connection is later cleared. Set explicitly when the user clicks "Exit" on the Mock Banner, or implicitly on first boot when a Connection is already present (migration path for existing users).
 
 ## Local Entry
-An Entry that is visible in the app's UI but has not yet been confirmed written to the spreadsheet. Holds a temporary negative integer ID until it syncs and receives a real Entry ID from GAS. Displayed with a visual indicator to distinguish it from confirmed entries. A Local Entry exists because its originating mutation was queued in the Offline Queue rather than successfully sent.
+An Entry that is visible in the app's UI but has not yet been confirmed written to the spreadsheet. Holds a temporary negative integer ID until it syncs and receives a real Entry ID from GAS. Displayed with standard Entry styling, with sync status available through the sync dot. A Local Entry exists because its originating mutation was queued in the Offline Queue rather than successfully sent.
 
 ## Background Sync
 
 An interaction finishes when the Offline Queue durably accepts its intent (ephemeral
 in Mock Mode), independently of HTTP delivery and financial reconciliation. Failed
-admission retains the draft or selection. Unconfirmed new saves keep the Local Entry
-marker and remain frozen; confirmed Entries become actionable before balance reads
-finish. ON HAND, Budgets, and statistics remain last confirmed sheet values, with
-“Balances awaiting sync” while stale. Unavailable values are not zero balances.
+admission retains the draft or selection. New saves remain frozen until confirmation.
+Confirmed Entries become actionable before balance reads finish.
+Home can show estimated ON HAND and Category Budgets by applying accepted
+local Entry changes to a confirmed MASTER snapshot. Home marks estimates until
+reconciliation and falls back to confirmed figures if inclusion is uncertain.
+Summary and Statistics display confirmed sheet values. Unavailable values
+stay explicitly unavailable.
 
 Usable destination-scoped snapshots stay visible through background read failures.
 The cache contains the confirmed server baseline; queued intent is overlaid during
@@ -191,7 +194,7 @@ A non-Entry row in INCOMING/OUTGOING that visually divides one week's Entries fr
 A single summary row. Shows ON HAND plus the Budget for each Category. Entirely formula-driven; GAS only reads it, never writes to it.
 
 ### STATS sheet
-A formula-driven sheet mirroring MASTER's read-only pattern (ADR-0011): per-Category current-calendar-month net change, a spending-pace table (cumulative outgoing this month vs. a trailing-months baseline), and rolling-window (30d/3mo/12mo) per-category spend totals. Created by `ensureStatsSheet` and read back via the `getStats` GAS action at fixed anchor rows, never `getLastRow()`. GAS never writes to it after creation. All derived/aggregated metrics — the numbers the Summary and Deeper Statistics frontend views render — are computed here or in MASTER, not in frontend code; the frontend renders sheet-sourced numbers, it does not compute them. A per-subcategory-level breakdown in STATS is a fast-follow (#128) — no client-side subcategory computation exists in the frontend to migrate as of #133.
+A formula-driven sheet mirroring MASTER's read-only pattern (ADR-0011): per-Category current-calendar-month net change, a spending-pace table (cumulative outgoing this month vs. a trailing-months baseline), and rolling-window (30d/3mo/12mo) per-category spend totals. Created by `ensureStatsSheet` and read back via the `getStats` GAS action at fixed anchor rows, never `getLastRow()`. GAS never writes to it after creation. Summary and Deeper Statistics render values computed in STATS or MASTER. A per-subcategory-level breakdown in STATS is a fast-follow (#128) — no client-side subcategory computation exists in the frontend to migrate as of #133.
 
 Financial reads share one read-only boundary in
 `clasp/src/lib/infrastructure/financialReads.ts`. MASTER requires ON HAND and all

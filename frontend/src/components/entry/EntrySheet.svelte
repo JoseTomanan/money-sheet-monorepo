@@ -251,6 +251,7 @@
   initialFocus={focusAmountOnOpen ? '[data-entry-amount]' : '[data-entry-cancel]'}
   fallbackFocus={() => [...document.querySelectorAll<HTMLElement>('[aria-label="Add entry"]')].find(element => element.getClientRects().length > 0 && !element.matches(':disabled')) ?? document.querySelector<HTMLElement>('[data-entry-row]')}
   class={mobileAdd ? `pb-0 ${mobileAddLayout}` : 'pb-0'}
+  overlayClass={mobileAdd ? 'touch-pinch-zoom' : undefined}
   onkeydown={(event) => {
   if (event.key === 'Enter' && primaryModifier(event) && !event.shiftKey && !event.isComposing && ownsKeyboard(event.currentTarget as HTMLElement)) {
     event.preventDefault();
@@ -283,10 +284,10 @@
 
   <Sheet.Header>
     <div class="grid w-full grid-cols-[1fr_auto_1fr] items-center gap-2">
-    <button data-entry-cancel class="header-btn cancel justify-self-start min-h-11 min-w-11 flex items-center justify-center bg-transparent border-0 cursor-pointer font-sans text-[15px] p-0 text-muted-foreground lg:min-h-8 lg:min-w-0" onclick={(event) => closeEntry(event.detail > 0)}>Cancel</button>
+    <button data-entry-cancel class="header-btn cancel justify-self-start min-h-11 min-w-11 flex items-center justify-center bg-transparent border-0 cursor-pointer font-sans text-[15px] p-0 text-modal-dismiss lg:min-h-8 lg:min-w-0" onclick={(event) => closeEntry(event.detail > 0)}>Cancel</button>
     <Sheet.Title>{form.title}</Sheet.Title>
     <button
-      class="press-feedback header-btn save justify-self-end min-h-11 min-w-11 flex items-center justify-center bg-transparent border-0 cursor-pointer font-sans text-[15px] p-0 text-accent font-semibold disabled:opacity-40 disabled:cursor-not-allowed lg:min-h-8 lg:min-w-0"
+      class="press-feedback header-btn save justify-self-end min-h-11 min-w-11 flex items-center justify-center bg-transparent border-0 cursor-pointer font-sans text-[15px] p-0 text-modal-action font-semibold disabled:opacity-40 disabled:cursor-not-allowed lg:min-h-8 lg:min-w-0"
       use:pressFeedback
       onclick={handleSave}
       disabled={form.saveDisabled || saving}
@@ -311,13 +312,13 @@
   <!-- direction toggle -->
   <div class="flex gap-2 px-4 pt-[10px] pb-1 lg:px-0 lg:pt-0">
     <button
-      class="press-feedback dir-btn flex-1 py-[10px] rounded-[var(--radius-md)] border border-border bg-muted text-muted-foreground font-sans text-sm font-medium cursor-pointer"
+      class="press-feedback dir-btn flex-1 py-[10px] rounded-[var(--radius-md)] border border-modal-divider bg-modal-control text-muted-foreground font-sans text-sm font-medium cursor-pointer"
       use:pressFeedback
       class:active-out={form.direction === 'O'}
       onclick={() => form.setDirection('O')}
     >Outgoing</button>
     <button
-      class="press-feedback dir-btn flex-1 py-[10px] rounded-[var(--radius-md)] border border-border bg-muted text-muted-foreground font-sans text-sm font-medium cursor-pointer"
+      class="press-feedback dir-btn flex-1 py-[10px] rounded-[var(--radius-md)] border border-modal-divider bg-modal-control text-muted-foreground font-sans text-sm font-medium cursor-pointer"
       use:pressFeedback
       class:active-in={form.direction === 'I'}
       onclick={() => form.setDirection('I')}
@@ -338,7 +339,7 @@
 
   </div>
   <div class="entry-sheet-details min-w-0">
-  <div class="entry-details-surface card mx-4 mt-[10px] overflow-hidden lg:mx-0 lg:mt-0">
+  <div class="entry-details-surface card bg-modal-field mx-4 mt-[10px] overflow-hidden lg:mx-0 lg:mt-0">
 
   <!-- Keep touch inputs at least 16px to avoid Safari zooming on focus. -->
   <!-- description -->
@@ -355,7 +356,7 @@
   <!-- date -->
   <!-- The label extends the native input's pointer target; keyboard interaction remains on the input. -->
   <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
-  <label onclick={openDatePicker} class="block py-3 px-[18px] border-t border-border cursor-pointer focus-within:ring-2 focus-within:ring-inset focus-within:ring-accent">
+  <label onclick={openDatePicker} class="block py-3 px-[18px] border-t border-modal-divider cursor-pointer focus-within:ring-2 focus-within:ring-inset focus-within:ring-accent">
     <span class="label-secondary block mb-1">Date</span>
     <input bind:this={dateInput} type="date" class="w-full text-[15px] any-pointer-coarse:text-[16px] text-foreground font-sans border-0 bg-transparent cursor-pointer outline-none min-w-0" bind:value={form.date} />
   </label>

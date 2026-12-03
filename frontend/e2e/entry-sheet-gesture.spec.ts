@@ -293,6 +293,57 @@ test('the Tag picker owns horizontal swipes at its edge and the rail still chang
   await expect(savedDay).toContainText('137.82');
 });
 
+test('a swipe on the Add Entry backdrop stays out of native page scrolling', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 520 });
+  const { sheet } = await openEntry(page);
+  const backdrop = page.locator('[data-dialog-overlay]');
+  const scrollArea = page.locator('.scroll-area');
+  const scrollTop = await scrollArea.evaluate(el => {
+    el.scrollTop = 80;
+    return el.scrollTop;
+  });
+  expect(scrollTop).toBeGreaterThan(0);
+  await backdrop.evaluate(el => {
+    el.addEventListener('pointerup', () => { el.setAttribute('data-test-swipe-ended', 'true'); }, { once: true });
+  });
+
+  const finger = await touch(page);
+  await finger.start(30, 25);
+  for (const y of [45, 65, 85]) await finger.move(30, y);
+  await finger.end();
+
+  // A native pan takes over the stream and sends pointercancel instead of pointerup.
+  await expect(backdrop).toHaveAttribute('data-test-swipe-ended', 'true', { timeout: 1000 });
+  expect(await scrollArea.evaluate(el => el.scrollTop)).toBe(scrollTop);
+  await expect(sheet).toBeVisible();
+});
+
+test('a viewport resize without keyboard focus does not lift Add Entry above the dock', async ({ page }) => {
+  const { sheet, opener } = await openEntry(page);
+  await expect(sheet.getByRole('button', { name: 'Cancel' })).toBeFocused();
+  const restingBottom = () => sheet.evaluate(el => el.getBoundingClientRect().bottom);
+  const bottom = await restingBottom();
+
+  // Model a transient iOS viewport discrepancy with no text field focused.
+  await page.evaluate(() => {
+    const viewport = window.visualViewport!;
+    Object.defineProperty(viewport, 'height', { configurable: true, value: viewport.height - 68 });
+    viewport.dispatchEvent(new Event('resize'));
+  });
+  // Let the sheet's viewport update run before measuring its new position.
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  expect(await restingBottom()).toBeCloseTo(bottom, 0);
+
+  const { x, y } = await center(sheet.getByRole('heading'));
+  const finger = await touch(page);
+  await finger.start(x, y);
+  await finger.move(x, y + 140);
+  await expect.poll(restingBottom).toBeCloseTo(bottom + 140, 0);
+  await finger.end();
+  await expect(sheet).toHaveCount(0);
+  await expect(opener).toBeFocused();
+});
+
 test('a smaller visual viewport keeps the focused field and header above the keyboard', async ({ page }) => {
   const { sheet, opener } = await openEntry(page);
   const description = sheet.getByPlaceholder('e.g. lunch at canteen');
@@ -324,23 +375,18 @@ test('a smaller visual viewport keeps the focused field and header above the key
   await expect(opener).toBeFocused();
 });
 
-test('reduced motion keeps direct tracking and lets a reversed pull settle open', async ({ page }) => {
+test('reversing a pull keeps the sheet attached to the bottom with reduced motion', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const { sheet } = await openEntry(page);
   const { x, y } = await center(sheet.getByRole('heading'));
   const finger = await touch(page);
-  await finger.start(x, y);
-  await finger.move(x, y - 60);
-  const resisted = await offset(sheet);
-  expect(resisted).toBeLessThan(0);
-  expect(resisted).toBeGreaterThan(-20);
-  await finger.end();
-  await expect.poll(() => offset(sheet)).toBe(0);
-
+  const bottom = () => sheet.evaluate(el => el.getBoundingClientRect().bottom);
+  const restingBottom = await bottom();
   await finger.start(x, y);
   await finger.move(x, y + 140);
   await expect.poll(() => offset(sheet)).toBeCloseTo(140, 0);
-  await finger.move(x, y + 38);
+  await finger.move(x, y - 60);
+  await expect.poll(bottom, { timeout: 1000 }).toBeCloseTo(restingBottom, 0);
   await finger.end();
-  await expect.poll(() => offset(sheet)).toBe(0);
+  await expect(sheet).toBeVisible();
 });

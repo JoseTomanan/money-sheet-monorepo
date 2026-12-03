@@ -47,18 +47,18 @@
   {#if admissionError}<p role="alert" class="mx-4 mt-4 text-sm text-destructive">{admissionError}</p>{/if}
   <!-- handle -->
   <div class="flex justify-center pt-[14px] pb-[10px]">
-    <div class="w-9 h-1 rounded-[2px] bg-border"></div>
+    <div class="w-9 h-1 rounded-[2px] bg-modal-divider"></div>
   </div>
 
   <!-- header -->
   <Sheet.Header>
     <button
-      class="cancel bg-transparent border-0 cursor-pointer font-sans text-[15px] p-0 text-muted-foreground"
+      class="cancel bg-transparent border-0 cursor-pointer font-sans text-[15px] p-0 text-modal-dismiss"
       onclick={onclose}
     >Cancel</button>
     <Sheet.Title>Redistribute Funds</Sheet.Title>
     <button
-      class="press-feedback bg-transparent border-0 cursor-pointer font-sans text-[15px] p-0 text-accent font-semibold disabled:opacity-40 disabled:cursor-not-allowed"
+      class="press-feedback bg-transparent border-0 cursor-pointer font-sans text-[15px] p-0 text-modal-action font-semibold disabled:opacity-40 disabled:cursor-not-allowed"
       use:pressFeedback
       onclick={handleSubmit}
       disabled={saving || form.submitDisabled}
@@ -95,7 +95,7 @@
 
     <div class="redistribution-pickers lg:grid lg:grid-cols-2 lg:gap-4 lg:mt-4">
       <!-- Source picker -->
-      <section class="redistribution-source min-w-0 lg:rounded-[var(--radius-lg)] lg:bg-card lg:py-3 lg:shadow-[var(--shadow-card)]">
+      <section class="redistribution-source min-w-0 lg:rounded-[var(--radius-lg)] lg:bg-modal-field lg:py-3 lg:shadow-[var(--shadow-card)]">
         <div class="label-secondary px-5 pt-[14px] pb-[6px] lg:pt-0">From (source)</div>
         {#key open}
           <CategoryTagPicker
@@ -108,7 +108,7 @@
       </section>
 
       <!-- Target picker -->
-      <section class="redistribution-target min-w-0 lg:rounded-[var(--radius-lg)] lg:bg-card lg:py-3 lg:shadow-[var(--shadow-card)]">
+      <section class="redistribution-target min-w-0 lg:rounded-[var(--radius-lg)] lg:bg-modal-field lg:py-3 lg:shadow-[var(--shadow-card)]">
         <div class="label-secondary px-5 pt-[14px] pb-[6px] lg:pt-0">To (target)</div>
         {#key open}
           <CategoryTagPicker

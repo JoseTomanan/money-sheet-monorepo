@@ -19,6 +19,8 @@ const mockStore = vi.hoisted(() => ({
   entries: [] as unknown[],
   categories: {},
   master: { onHand: 0, budgets: {} },
+  get homeMaster() { return this.master; },
+  homeBalancesEstimated: false,
   config: { currency: "₱" },
   stats: {
     categoryMonthChange: [] as Array<{ category: string; incoming: number; outgoing: number; netChange: number }>,

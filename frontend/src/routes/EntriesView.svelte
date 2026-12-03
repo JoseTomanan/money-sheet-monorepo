@@ -6,7 +6,6 @@
   import { CATEGORIES, CATEGORY_ORDER } from '../lib/theme';
   import { darkMode } from '../lib/darkMode.svelte';
   import { groupEntriesByDate, splitRunPositions } from '../lib/groupEntries';
-  import { fmtDateShort, dayOfWeek } from '../lib/format';
   import { createEntriesFilter, currentWeekKey } from '../lib/entriesFilter.svelte';
   import { createBulkSelect } from '../lib/bulkSelect.svelte';
   import { entryCountLabel, rowIntent } from '../lib/entrySelection';
@@ -54,6 +53,7 @@
   let entryList = $state<HTMLDivElement | null>(null);
   let selectAction = $state<HTMLButtonElement | null>(null);
   let cancelAction = $state<HTMLButtonElement | null>(null);
+  let mobileCancelAction = $state<HTMLButtonElement | null>(null);
   let barPresent = $state(selectMode);
   let barShown = $state(selectMode);
   let barMotion = $state(false);
@@ -66,8 +66,6 @@
   function pointerDown(event: PointerEvent) {
     pointerTarget = event.isTrusted ? event.currentTarget : null;
   }
-  export function dockCancelPointerDown(event: PointerEvent) { pointerDown(event); }
-  export function cancelSelection(event: MouseEvent) { void changeSelectionMode(false, event); }
   function pointerClick(event?: MouseEvent) {
     const result = !!event && event.isTrusted && event.detail > 0 && pointerTarget === event.currentTarget;
     pointerTarget = null;
@@ -97,7 +95,7 @@
     const animate = pointerClick(event) && window.innerWidth < 1024;
     const moveFocus = value
       ? event?.detail === 0 && document.activeElement === selectAction
-      : document.activeElement === cancelAction || !!document.activeElement?.closest('.select-bar, [data-dock-cancel]');
+      : document.activeElement === cancelAction || barElement?.contains(document.activeElement);
     clearTimeout(timer);
     const current = ++generation;
     knownMode = value;
@@ -125,7 +123,7 @@
     }
     if (moveFocus) {
       await tick();
-      if (selectMode === value) (value ? (window.innerWidth < 1024 ? document.querySelector<HTMLElement>('[data-dock-cancel]') : cancelAction) : selectAction ?? entryList?.querySelector<HTMLElement>('[data-entry-row]'))?.focus({ preventScroll: true });
+      if (selectMode === value) (value ? (window.innerWidth < 1024 ? mobileCancelAction : cancelAction) : selectAction ?? entryList?.querySelector<HTMLElement>('[data-entry-row]'))?.focus({ preventScroll: true });
     }
   }
   function handleKeyboard(event: KeyboardEvent) {
@@ -162,7 +160,13 @@
 <div class="entries-view p-0">
 <!-- Bulk-select action bar: sits above the TabBar when in select mode -->
 {#if barPresent}
-  <div bind:this={barElement} bind:offsetHeight={selectionBarHeight} inert={!selectMode} aria-hidden={!selectMode} data-shown={barShown} data-motion={barMotion} class="select-bar fixed bottom-[calc(var(--dock-footprint)+env(safe-area-inset-bottom,0px))] lg:bottom-[72px] left-[calc(16px+env(safe-area-inset-left,0px))] right-[calc(16px+env(safe-area-inset-right,0px))] lg:inset-x-0 z-10 flex items-center justify-between gap-3 px-4 py-[10px] bg-card border border-border rounded-xl shadow-[var(--shadow-tabbar)] max-w-[420px] lg:w-full lg:max-w-[var(--app-max-width)] lg:rounded-none mx-auto">
+  <div bind:this={barElement} bind:offsetHeight={selectionBarHeight} inert={!selectMode} aria-hidden={!selectMode} data-shown={barShown} data-motion={barMotion} class="select-bar fixed bottom-[calc(var(--dock-footprint)+var(--mobile-dock-bottom))] lg:bottom-[72px] left-[var(--mobile-dock-left)] right-[var(--mobile-dock-right)] lg:inset-x-0 z-10 flex items-center justify-between gap-3 px-4 py-[10px] bg-card border border-border rounded-xl shadow-[var(--shadow-tabbar)] max-w-[420px] lg:w-full lg:max-w-[var(--app-max-width)] lg:rounded-none mx-auto">
+    <button
+      bind:this={mobileCancelAction}
+      class="lg:hidden min-h-11 min-w-11 rounded-full px-2 text-[14px] font-semibold text-foreground cursor-pointer hover:bg-muted focus-visible:outline-2 focus-visible:outline-foreground"
+      onpointerdown={pointerDown}
+      onclick={(event) => changeSelectionMode(false, event)}
+    >Cancel</button>
     <span class="font-mono tabular-nums text-[14px] text-muted-foreground font-medium">
       {bulk.selectedIds.size} selected
     </span>
@@ -318,12 +322,10 @@
       {#each filter.weekGroups as group, wi (group.key)}
         {@const dateGroups = groupEntriesByDate(group.entries)}
         <div class="week-group flex flex-col gap-[8px] mb-4">
-          <div class="week-label font-display text-[11px] font-bold tracking-[0.8px] uppercase text-muted-foreground pt-1 pb-[2px] px-[2px]">{group.label}</div>
           {#each dateGroups as dateGroup, di (dateGroup[0].date)}
             {@const isLatestChunk = wi === filter.weekGroups.length - 1 && di === dateGroups.length - 1}
             {@const splitPos = splitRunPositions(dateGroup)}
             <div class="date-group rounded-[var(--radius-md)] shadow-[var(--shadow-card)] overflow-hidden space-y-0.5">
-              <h3 class="bg-card px-3 pt-3 pb-1 text-xs font-semibold text-muted-foreground">{dayOfWeek(dateGroup[0].date)}, {fmtDateShort(dateGroup[0].date)}</h3>
               {#each dateGroup as entry, j (entry.id)}
                 {@const local = store.localIds.has(entry.id)}
                 {@const pending = (store.busyIds ?? store.pendingIds).has(entry.id) || (local && entry.id < 0)}
@@ -337,8 +339,6 @@
                   class:pointer-events-none={pending || deletePending}
                   class:cursor-default={pending || deletePending}
                   class:border-border={j > 0}
-                  class:border-l-2={local}
-                  class:border-local={local}
                   class:bg-[var(--destructive-tint-select)]={selectMode && checked}
                   onclick={() => {
                     const intent = rowIntent(selectMode, selectable, pending, deletePending);
@@ -347,8 +347,7 @@
                   }}
                   role={selectMode ? 'checkbox' : 'button'}
                   aria-checked={selectMode ? checked : undefined}
-                  aria-disabled={pending || deletePending || (local && entry.id < 0)}
-                  title={local && entry.id < 0 ? 'This Local Entry must sync before it can be edited or deleted.' : pending || deletePending ? 'This entry is being saved. Other entries remain available.' : undefined}
+                  aria-disabled={pending || deletePending}
                   tabindex="0"
                   onkeydown={(e) => {
                     if (!pageKeyboardAvailable(e) || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
@@ -374,7 +373,7 @@
                       {/if}
                     </div>
                   {/if}
-                  <EntryRow {entry} splitPos={splitPos[j]} {local} />
+                  <EntryRow {entry} splitPos={splitPos[j]} />
                 </div>
               {/each}
             </div>
@@ -396,7 +395,7 @@
 <!-- Confirm-delete dialog -->
 <Sheet.Root open={bulk.confirmOpen} onOpenChange={(v) => { if (!v) bulk.confirmOpen = false; }} fallbackFocus={() => document.querySelector<HTMLElement>('[aria-label="Enter bulk-select mode"], [data-entry-row]')}>
   <div class="flex justify-center pt-[14px] pb-[10px]">
-    <div class="w-9 h-1 rounded-[2px] bg-border"></div>
+    <div class="w-9 h-1 rounded-[2px] bg-modal-divider"></div>
   </div>
   <Sheet.Header>
     <Sheet.Title>Delete {entryCountLabel(bulk.selectedIds.size)}?</Sheet.Title>
@@ -411,7 +410,7 @@
       onclick={(event) => bulk.confirmDelete(() => { void changeSelectionMode(false, event); })}
     >Delete {bulk.selectedIds.size === 1 ? 'entry' : `${bulk.selectedIds.size} entries`}</button>
     <button
-      class="w-full py-3 rounded-[var(--radius-md)] border border-border bg-transparent text-foreground font-sans text-[15px] font-medium cursor-pointer"
+      class="w-full py-3 rounded-[var(--radius-md)] border border-modal-divider bg-transparent text-[var(--modal-action,var(--foreground))] font-sans text-[15px] font-medium cursor-pointer"
       onclick={() => (bulk.confirmOpen = false)}
     >Cancel</button>
   </div>

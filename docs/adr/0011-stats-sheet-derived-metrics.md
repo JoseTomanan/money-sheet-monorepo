@@ -1,6 +1,6 @@
 # ADR-0011: Derived Metrics Live in Formula-Driven Sheets, Not in Code
 
-**Status:** Accepted
+**Status:** Accepted. Home presentation revised by issue #361.
 
 ## Context
 
@@ -24,7 +24,7 @@ Deeper Statistics slice (#132) will extend whichever one is chosen.
 
 ## Decision
 
-**All derived/computed metrics live in a formula-driven spreadsheet that GAS
+**All confirmed derived/computed metrics live in a formula-driven spreadsheet that GAS
 only reads — the MASTER pattern, not the per-subcategory-breakdown pattern.**
 
 A new **STATS** sheet is added to the maintained template. The retained
@@ -84,10 +84,11 @@ these types directly from `dispatch.ts`, so no additional copies need guarding.
   the other way around. If a future metric can't reasonably be expressed as a
   sheet formula, that is a signal to revisit this ADR, not to quietly add
   TypeScript aggregation.
-- Same accepted consequence as MASTER already has: **unsynced Local Entries
-  don't move STATS numbers until they sync** to the real sheet. A category's
-  month-change or the spending-pace line won't reflect an entry sitting in the
-  offline queue.
+- Unsynced Local Entries don't move STATS numbers until they sync to the
+  real sheet. Summary and Deeper Statistics render the confirmed values.
+- Home may temporarily estimate ON HAND and Category Budgets by applying
+  accepted Entry changes to a confirmed MASTER snapshot. This display-only
+  exception follows the reconciliation and fallback rules in ADR-0018.
 - Same known weak point as MASTER: `STATS_CATEGORIES` in `clasp/src/lib/stats.ts`
   is a hardcoded 7-category list (mirroring `3_master.ts`'s own hardcoded
   list) — a new Categories-sheet row won't get a STATS row without a code

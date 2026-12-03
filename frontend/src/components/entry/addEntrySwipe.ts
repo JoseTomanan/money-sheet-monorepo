@@ -1,5 +1,4 @@
 const INTENT_PX = 8;
-const UPWARD_RESISTANCE = 0.18;
 const VELOCITY_WINDOW_MS = 100;
 const MIN_FLICK_TRAVEL = 32;
 const FLICK_SPEED = 0.55; // CSS px per millisecond
@@ -98,8 +97,8 @@ export function createAddEntrySwipe(
     while (drag.samples.length > 2 && event.timeStamp - drag.samples[1].time > VELOCITY_WINDOW_MS) {
       drag.samples.shift();
     }
-    const y = drag.origin + dy;
-    paint(y < 0 ? y * UPWARD_RESISTANCE / (1 - y / 110) : Math.min(height, y));
+    // Moving above the resting position exposes the app below the sheet.
+    paint(Math.max(0, Math.min(height, drag.origin + dy)));
   }
 
   function release(event: PointerEvent) {

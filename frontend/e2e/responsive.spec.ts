@@ -544,11 +544,16 @@ test("mobile Entries keeps its final content and bulk controls clear of the dock
   await expect(page.locator('.entry-list .add-entry-card')).toBeHidden();
   await expectClearOfTabBar(page, '[data-entry-row] >> nth=-1');
   const dockBefore = (await page.locator('.tab-bar-pill').boundingBox())!;
-  await expect(page.locator('.tab-bar-pill').getByRole('button', { name: 'Add entry', exact: true })).toBeVisible();
+  const add = page.getByRole('button', { name: 'Add entry', exact: true });
+  await expect(add).toBeVisible();
   const top = page.getByRole('button', { name: 'Scroll to top' });
   await expect(top).toBeVisible();
   const topBox = (await top.boundingBox())!;
+  const addBox = (await add.boundingBox())!;
+  const lastRow = (await page.locator('[data-entry-row]').last().boundingBox())!;
   expect(topBox.y + topBox.height).toBeLessThanOrEqual(dockBefore.y);
+  expect(topBox.x + topBox.width).toBeLessThan(addBox.x);
+  expect(lastRow.y + lastRow.height).toBeLessThanOrEqual(addBox.y);
   await page.getByRole('button', { name: 'Enter bulk-select mode' }).click();
   const dock = (await page.locator('.tab-bar-pill').boundingBox())!;
   const bar = (await page.locator('.select-bar').boundingBox())!;
@@ -705,8 +710,8 @@ test.describe("desktop 1280×752 — fixed tab bar clearance", () => {
       canvas: "#080808",
       surface: "#080808",
       card: "#1c1c1e",
-      sheet: "#2c2c2e",
-      dock: "#242426",
+      sheet: "#202020",
+      dock: "#171717",
       border: "#38383a",
       text: "#e6e6e8",
       mutedText: "#aeaeb2",

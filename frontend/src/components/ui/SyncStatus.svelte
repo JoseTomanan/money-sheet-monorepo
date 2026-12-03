@@ -3,6 +3,7 @@
   import { store } from '../../lib/store.svelte';
 
   const status = $derived(store.syncStatus);
+  const lastUpdated = $derived(store.lastUpdated ? new Date(store.lastUpdated) : null);
   let open = $state(false);
   let pointerMotion = $state(false);
   let pendingPointer = false;
@@ -85,14 +86,14 @@
         // Dismiss from the completed backdrop click, which also supplies the motion origin.
         event.preventDefault();
       }}
-      class="sync-modal-content fixed left-1/2 top-1/2 z-[603] w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 -translate-y-1/2 max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-[var(--radius-lg)] border border-border bg-popover text-popover-foreground shadow-[var(--shadow-card)] p-5 font-sans"
+      class="sync-modal-content fixed left-1/2 top-1/2 z-[603] w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 -translate-y-1/2 max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-[var(--radius-lg)] border border-dock-edge bg-dialog text-popover-foreground shadow-[var(--shadow-card)] p-5 font-sans"
     >
       <div class="flex items-center justify-between gap-3">
         <Dialog.Title class="font-display text-lg font-semibold">Sync status</Dialog.Title>
         <Dialog.Close
           data-sync-activation
           aria-label="Close sync status"
-          class="-mr-2 flex size-11 shrink-0 items-center justify-center rounded-[var(--radius-sm)] border-0 bg-transparent text-muted-foreground cursor-pointer hover:text-foreground focus-visible:outline-2 focus-visible:outline-accent"
+          class="-mr-2 flex size-11 shrink-0 items-center justify-center rounded-[var(--radius-sm)] border-0 bg-transparent text-modal-dismiss cursor-pointer hover:text-foreground focus-visible:outline-2 focus-visible:outline-accent"
         >
           <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 6 12 12M6 18 18 6" /></svg>
         </Dialog.Close>
@@ -100,10 +101,15 @@
       <section aria-label="Sync details" role="status" class="mt-3 [overflow-wrap:anywhere]">
         <h3 class={['m-0 text-base font-semibold', color]}>{label}</h3>
         <Dialog.Description class="mt-2 mb-0 text-sm leading-relaxed">{status.detail}</Dialog.Description>
+        {#if lastUpdated}
+          <p class="mt-2 mb-0 text-xs text-muted-foreground">
+            Last updated <time datetime={lastUpdated.toISOString()}>{lastUpdated.toLocaleTimeString('en-PH', { hour: 'numeric', minute: '2-digit' })}</time>
+          </p>
+        {/if}
       </section>
       {#if status.action}
         <button
-          class="mt-5 min-h-11 rounded-[var(--radius-sm)] border border-border bg-muted px-4 text-sm text-foreground font-medium cursor-pointer hover:bg-border focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          class="mt-5 min-h-11 rounded-[var(--radius-sm)] border border-modal-divider bg-modal-control px-4 text-sm text-foreground font-medium cursor-pointer hover:bg-modal-divider focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           onclick={() => { void store.retrySync(); }}
         >{status.action}</button>
       {/if}

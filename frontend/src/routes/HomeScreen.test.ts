@@ -7,7 +7,8 @@ const mockStore = vi.hoisted(() => ({
   retrySync: vi.fn(),
   loading: true,
   entries: [],
-  master: { onHand: 0, budgets: {} as Record<string, number> },
+  homeMaster: { onHand: 0, budgets: {} as Record<string, number> },
+  homeBalancesEstimated: false,
   categories: {} as Record<string, string[]>,
   config: { currency: "₱" },
   masterLoading: false,
@@ -21,14 +22,14 @@ const baseProps = { onnavigate: vi.fn() };
 describe("HomeScreen hero card content", () => {
   it("renders a wide negative ON HAND balance in semibold tabular currency", () => {
     mockStore.loading = false;
-    mockStore.master.onHand = -12345678;
+    mockStore.homeMaster.onHand = -12345678;
     const { container } = render(HomeScreen, baseProps);
     const amount = container.querySelector('.hero-amount span') as HTMLElement;
     expect(amount).toHaveTextContent('-₱12,345,678.00');
-    expect(amount.style.fontFamily).toBe('var(--font-sans)');
+    expect(amount.style.fontFamily).toBe('var(--font-mono)');
     expect(amount.style.fontVariantNumeric).toBe('tabular-nums');
     expect(amount.style.fontWeight).toBe('600');
-    mockStore.master.onHand = 0;
+    mockStore.homeMaster.onHand = 0;
   });
   it("when not loading, renders the ON HAND label", () => {
     mockStore.loading = false;

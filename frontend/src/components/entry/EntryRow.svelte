@@ -10,24 +10,23 @@
   import type { SplitPosition } from '../../lib/groupEntries';
   import { resolveCategoryStyle } from '../../lib/theme';
   import { darkMode } from '../../lib/darkMode.svelte';
-  import { fmtDate, dayOfWeek } from '../../lib/format';
+  import { fmtDateShort } from '../../lib/format';
   import EntryDescBand from './EntryDescBand.svelte';
   import Money from '../ui/Money.svelte';
 
   interface Props {
     entry: Entry;
     splitPos: SplitPosition;
-    local?: boolean;
   }
 
-  let { entry, splitPos, local = false }: Props = $props();
+  let { entry, splitPos }: Props = $props();
 
   const catStyle = $derived(resolveCategoryStyle(entry.mainCategory));
   const resolvedColor = $derived(darkMode.current ? catStyle.darkColor : catStyle.color);
   const resolvedDot   = $derived(darkMode.current ? catStyle.darkDot   : catStyle.dot);
 </script>
 
-<span class="sr-only">{dayOfWeek(entry.date)}, {fmtDate(entry.date)} </span>
+<span class="entry-date-lead w-10 font-mono text-[11px] font-normal tabular-nums text-muted-foreground whitespace-nowrap shrink-0">{fmtDateShort(entry.date)}</span>
 
 {#if entry.direction === 'O'}
   <span
@@ -46,10 +45,7 @@
   {splitPos}
 />
 
-<div class="entry-amount-wrap shrink-0 ml-auto flex items-center gap-1">
-  {#if local}
-    <span class="text-[11px] text-muted-foreground leading-none" data-local-indicator aria-label="Not yet synced">↑</span>
-  {/if}
+<div class="entry-amount-wrap shrink-0 ml-auto">
   <Money
     value={entry.amount}
     size={14}

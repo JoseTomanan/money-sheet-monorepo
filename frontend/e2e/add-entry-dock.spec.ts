@@ -2,15 +2,10 @@ import { test, expect } from './fixtures';
 
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
-test('mobile Add entry is a labelled action inside the dock', async ({ page }) => {
+test('the floating plus has an accessible Add entry name and opens the sheet', async ({ page }) => {
   await page.goto('/');
   const add = page.getByRole('button', { name: 'Add entry', exact: true });
   await expect(add).toBeVisible();
-  await expect(add).toContainText('Add');
-  await expect(add.locator('xpath=ancestor::*[contains(@class,"tab-bar-pill")]')).toHaveCount(1);
-  const box = (await add.boundingBox())!;
-  expect(box.width).toBeGreaterThanOrEqual(44);
-  expect(box.height).toBeGreaterThanOrEqual(44);
   await add.click();
   await expect(page.getByRole('dialog')).toBeVisible();
 });
@@ -96,18 +91,19 @@ test('changing the breakpoint during a pull cancels the preview', async ({ page 
   await expect(page.getByRole('dialog')).toHaveCount(0);
 });
 
-for (const width of [320, 390, 430]) {
-  test(`dock Add stays within safe bounds at ${width}px`, async ({ page }) => {
+for (const width of [320, 390, 430, 768]) {
+  test(`circular Add stays above and aligned with the dock at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });
     await page.goto('/');
     const add = page.getByRole('button', { name: 'Add entry', exact: true });
     const box = (await add.boundingBox())!;
     const dock = (await page.locator('.tab-bar-pill').boundingBox())!;
     expect(box.width).toBeGreaterThanOrEqual(44);
-    expect(box.height).toBeGreaterThanOrEqual(44);
+    expect(box.height).toBe(box.width);
     expect(box.x).toBeGreaterThanOrEqual(dock.x);
-    expect(box.x + box.width).toBeLessThanOrEqual(dock.x + dock.width);
-    expect(box.y + box.height).toBeLessThanOrEqual(844 - 16);
+    expect(box.x + box.width).toBeCloseTo(dock.x + dock.width, 0);
+    expect(box.y + box.height).toBeLessThan(dock.y);
+    expect(await add.evaluate(el => parseFloat(getComputedStyle(el).borderTopLeftRadius))).toBeGreaterThanOrEqual(box.width / 2);
   });
 }
 
@@ -136,9 +132,11 @@ test('a quick upward flick commits after minimum travel', async ({ page }) => {
   const box = (await add.boundingBox())!;
   const x = box.x + box.width / 2, y = box.y + box.height / 2;
   const cdp = await page.context().newCDPSession(page);
-  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
-  await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y - 45 }] });
-  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  // Keep the flick velocity independent of the time spent on CDP round trips.
+  const start = Date.now() / 1000;
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }], timestamp: start });
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y - 45 }], timestamp: start + 0.02 });
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [], timestamp: start + 0.04 });
   await expect(page.getByRole('dialog')).toBeVisible();
 });
 

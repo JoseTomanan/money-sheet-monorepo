@@ -59,7 +59,7 @@
   <section class="settings-connection min-w-0">
   <h2 class="settings-title font-display text-base font-semibold text-foreground tracking-[-0.2px] mb-5">Connection Settings</h2>
 
-  <div class="rounded-[var(--radius-md)] bg-card shadow-[var(--shadow-card)]">
+  <div class="rounded-[var(--radius-md)] bg-modal-field shadow-[var(--shadow-card)]">
   <div class="min-w-0 px-[18px] py-3 focus-within:outline-2 focus-within:outline-accent focus-within:rounded-t-[var(--radius-md)]">
     <label
       for="settings-gas-url"
@@ -77,7 +77,7 @@
     />
   </div>
 
-  <div class="mx-[18px] border-t border-border"></div>
+  <div class="mx-[18px] border-t border-modal-divider"></div>
   <div class="flex min-w-0 items-center gap-2 px-[18px] py-3 focus-within:outline-2 focus-within:outline-accent focus-within:rounded-b-[var(--radius-md)]">
     <div class="flex-1 min-w-0">
       <label
@@ -116,7 +116,7 @@
   </div>
 
   <button
-    class="save-btn w-full mt-5 py-3 rounded-[var(--radius-md)] border-0 bg-accent-fill text-accent-foreground font-sans text-[15px] font-semibold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed transition-opacity duration-150"
+    class="save-btn w-full mt-5 py-3 rounded-[var(--radius-md)] border-0 bg-modal-primary text-modal-primary-text font-sans text-[15px] font-semibold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed transition-opacity duration-150"
     onclick={handleSave}
     disabled={saveDisabled}
   >{saving ? 'Checking…' : 'Save'}</button>
@@ -127,24 +127,24 @@
 
   {#if connection.current}
     <button
-      class="copy-link-btn mt-2 min-h-11 px-3 rounded-[var(--radius-md)] border-0 bg-transparent text-accent font-sans text-[14px] font-medium cursor-pointer hover:underline focus-visible:outline-2 focus-visible:outline-accent"
+      class="copy-link-btn mt-2 min-h-11 px-3 rounded-[var(--radius-md)] border-0 bg-transparent text-modal-action font-sans text-[14px] font-medium cursor-pointer hover:underline focus-visible:outline-2 focus-visible:outline-accent"
       onclick={handleCopySetupLink}
       type="button"
     >{copyLabel}</button>
   {/if}
 
   {#if legacyWork && connection.current}
-    <div class="mt-5 p-4 rounded-lg border border-border">
+    <div class="mt-5 p-4 rounded-lg border border-modal-divider">
       <p class="text-sm text-muted-foreground">Older pending saves are retained but have no known destination. Associate them only if this saved GAS URL is their original destination.</p>
       <p class="mt-2 text-xs break-all text-foreground">{connection.current.gasUrl}</p>
-      <button class="mt-3 text-sm font-semibold text-accent cursor-pointer" type="button" onclick={() => {
+      <button class="mt-3 text-sm font-semibold text-modal-action cursor-pointer" type="button" onclick={() => {
         if (window.confirm(`Confirm these older pending saves originally belonged to ${connection.current?.gasUrl}. They may be delivered there on the next sync.`)) onrecover();
       }}>Confirm original destination and recover</button>
     </div>
   {/if}
 
   </section>
-  <div class="settings-preferences min-w-0">
+  <div class="settings-preferences min-w-0 [--keyboard-card:var(--modal-field,var(--card))] [--keyboard-on:var(--settings-keyboard-on,var(--accent-fill))]">
   <section class="mb-6">
     <div class="flex items-center justify-between gap-3"><h2 class="font-display text-base font-semibold">Keyboard</h2><KeyboardHelp context="settings" /></div>
     <KeyboardPreference />
@@ -152,21 +152,21 @@
 
   <div class="appearance-section pt-8 lg:pt-0">
     <h2 class="font-display text-base font-semibold text-foreground tracking-[-0.2px] mb-3">Appearance</h2>
-    <div class="field-card">
+    <div class="field-card bg-modal-field">
       <p class="label-secondary mb-3">Theme</p>
-      <SegmentedControl label="Theme" options={themeOptions.map(({ value, label }) => [value, label] as const)} value={darkMode.preference} onchange={(value) => darkMode.setPreference(value)} />
+      <SegmentedControl class="[--segment-track:var(--modal-surface,var(--muted))] [--segment-selected:var(--modal-primary,var(--card))]" label="Theme" options={themeOptions.map(({ value, label }) => [value, label] as const)} value={darkMode.preference} onchange={(value) => darkMode.setPreference(value)} />
     </div>
   </div>
 
   <div class="spreadsheet-hints mt-8 space-y-3">
     <h2 class="font-display text-base font-semibold text-foreground tracking-[-0.2px]">Spreadsheet Settings</h2>
 
-    <div class="field-card">
+    <div class="field-card bg-modal-field">
       <p class="label-secondary mb-1">Currency symbol</p>
       <p class="font-sans text-[13px] text-muted-foreground leading-snug">Set in the <strong class="text-foreground font-semibold">Config</strong> sheet of your spreadsheet — change the value in the <em>currency</em> row. Picked up automatically on next load.</p>
     </div>
 
-    <div class="field-card">
+    <div class="field-card bg-modal-field">
       <p class="label-secondary mb-1">Subcategories</p>
       <p class="font-sans text-[13px] text-muted-foreground leading-snug">Add or remove subcategories by editing the <strong class="text-foreground font-semibold">Categories</strong> sheet directly. Changes are picked up automatically.</p>
     </div>

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, fireEvent, waitFor } from "@testing-library/svelte";
+import { render, fireEvent, waitFor, within } from "@testing-library/svelte";
 import type { Entry } from "../lib/types";
 import { currentWeekKey } from "../lib/entriesFilter.svelte";
 import EntriesView from "./EntriesView.svelte";
@@ -45,21 +45,21 @@ function getWeekTrigger(container: HTMLElement) {
   return container.querySelector("[data-week-trigger]") as HTMLElement;
 }
 
-it('labels each day group, including a single-entry day', () => {
+it('shows the date in each entry row', () => {
   mockStore.entries = [makeEntry(1, '2026-05-24'), makeEntry(2, '2026-05-24'), makeEntry(3, '2026-05-25')];
   const view = render(EntriesView, baseProps({ selectedWeek: '2026-05-24' }));
-  expect(view.getByRole('heading', { name: /May 24/ })).toBeInTheDocument();
-  expect(view.getByRole('heading', { name: /May 25/ })).toBeInTheDocument();
-  expect(view.getByRole('button', { name: /5\/25\/26.*Entry 3/ })).toBeInTheDocument();
+  expect(view.getByRole('button', { name: /May 24.*Entry 1/ })).toBeInTheDocument();
+  expect(view.getByRole('button', { name: /May 24.*Entry 2/ })).toBeInTheDocument();
+  expect(view.getByRole('button', { name: /May 25.*Entry 3/ })).toBeInTheDocument();
 });
 
-it('keeps keyboard focus on the selection action when entering and leaving selection', async () => {
+it('keeps keyboard focus on the desktop selection action when entering and leaving selection', async () => {
   mockStore.entries = [makeEntry(1, '2026-05-24')];
   const view = render(EntriesView, baseProps({ selectedWeek: '2026-05-24' }));
   const select = view.getByRole('button', { name: 'Enter bulk-select mode' });
   select.focus();
   await fireEvent.click(select, { detail: 0 });
-  const cancel = view.getByRole('button', { name: 'Cancel' });
+  const cancel = within(view.getByRole('banner')).getByRole('button', { name: 'Cancel' });
   await waitFor(() => expect(cancel).toHaveFocus());
   await fireEvent.click(cancel, { detail: 0 });
   await waitFor(() => expect(view.getByRole('button', { name: 'Enter bulk-select mode' })).toHaveFocus());
@@ -288,31 +288,27 @@ describe("EntriesView local entry state (offline queue)", () => {
   });
   afterEach(() => vi.useRealTimers());
 
-  it("local entry renders a cloud indicator and shows the amount", () => {
-    const entry = makeEntry(5, "2026-05-17", "Local entry");
-    mockStore.entries = [entry];
-    mockStore.localIds = new Set([5]);
-    const { container, queryByRole } = render(EntriesView, baseProps());
-    expect(container.querySelector("[data-local-indicator]")).toBeInTheDocument();
-    expect(queryByRole("button", { name: /retry/i })).not.toBeInTheDocument();
-    expect(queryByRole("button", { name: /dismiss/i })).not.toBeInTheDocument();
+  it("shows a queued entry with standard row styling and keeps it read-only", async () => {
+    mockStore.entries = [makeEntry(-5, "2026-05-17", "Queued entry")];
+    mockStore.localIds = new Set([-5]);
+    const props = baseProps();
+    const view = render(EntriesView, props);
+    const row = view.getByRole("button", { name: /Queued entry/ });
+    expect(row).toHaveTextContent("100");
+    expect(view.queryByLabelText("Not yet synced")).not.toBeInTheDocument();
+    expect(row).not.toHaveClass("border-local");
+    expect(row).not.toHaveAttribute("title");
+    expect(row).toHaveAttribute("aria-disabled", "true");
+    await fireEvent.click(row);
+    expect(props.onopenedit).not.toHaveBeenCalled();
   });
 
-  it("local entry card has a distinguishing border class (border-local)", () => {
-    const entry = makeEntry(5, "2026-05-17", "Local entry");
-    mockStore.entries = [entry];
-    mockStore.localIds = new Set([5]);
-    const { container } = render(EntriesView, baseProps());
-    const card = container.querySelector(".entry-card:not(.add-entry-card)") as HTMLElement;
-    expect(card.classList.contains("border-local")).toBe(true);
-  });
-
-  it("non-local entry is unaffected: no cloud indicator, opens edit on click", async () => {
+  it("confirmed entry opens edit on click", async () => {
     const entry = makeEntry(7, "2026-05-17", "Normal entry");
     mockStore.entries = [entry];
     mockStore.localIds = new Set();
     const props = baseProps();
-    const { container, queryByTestId } = render(EntriesView, props);
+    const { container } = render(EntriesView, props);
     expect(container.querySelector("[data-local-indicator]")).not.toBeInTheDocument();
     const card = container.querySelector(".entry-card:not(.add-entry-card)") as HTMLElement;
     await fireEvent.click(card);

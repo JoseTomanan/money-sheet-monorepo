@@ -58,6 +58,7 @@ export function createFinancialWorkflow(env: FinancialEnvironment, makeState?: <
     metadata: emptyMetadata(),
     entries: ([]) as Entry[],
     master: ({ onHand: 0, budgets: {} }) as MasterRow,
+    homeProjection: null as MasterRow | null,
     categories: ({}) as CategoryMap,
     config: ({ currency: "₱" }) as Config,
     stats: ({ categoryMonthChange: [], spendingPace: [], windowTotals: [], windowCategorySpend: [] }) as StatsData,
@@ -120,6 +121,83 @@ export function createFinancialWorkflow(env: FinancialEnvironment, makeState?: <
 
   let lifetime = 0;
   let initialized = false;
+
+  type HomeChange = { id: number; before?: Entry; after?: Entry };
+  let homeBase: MasterRow | null = null;
+  const homeChanges = new Map<symbol, { changes: HomeChange[]; confirmed: boolean }>();
+  let homeUncertain = false;
+
+  function budgetCategory(entry: Entry): string {
+    return entry.direction === 'I' ? entry.tag : entry.mainCategory;
+  }
+
+  function resetHomeProjection(uncertain = false) {
+    homeUncertain = uncertain;
+    homeBase = null;
+    homeChanges.clear();
+    state.homeProjection = null;
+  }
+
+  function publishHomeProjection() {
+    if (!homeBase || homeChanges.size === 0) {
+      state.homeProjection = null;
+      return;
+    }
+    const result = { onHand: homeBase.onHand, budgets: { ...homeBase.budgets } };
+    const applyEntry = (entry: Entry | undefined, sign: number): boolean => {
+      if (!entry) return true;
+      const category = budgetCategory(entry);
+      if (!Object.prototype.hasOwnProperty.call(result.budgets, category)) return false;
+      const amount = sign * (entry.direction === 'I' ? entry.amount : -entry.amount);
+      result.onHand += amount;
+      result.budgets[category] += amount;
+      return Number.isFinite(result.onHand) && Number.isFinite(result.budgets[category]);
+    };
+    for (const group of homeChanges.values()) {
+      for (const change of group.changes) {
+        if (!applyEntry(change.before, -1) || !applyEntry(change.after, 1)) {
+          resetHomeProjection(true);
+          return;
+        }
+      }
+    }
+    state.homeProjection = [...homeChanges.values()].some(group => group.changes.length > 0) ? result : null;
+  }
+
+  function beginHomeChanges(changes: HomeChange[]) {
+    const generation = lifetime;
+    const key = Symbol('home change');
+    changes = changes.filter(({ before, after }) => !before || !after
+      || before.amount !== after.amount || before.direction !== after.direction
+      || budgetCategory(before) !== budgetCategory(after));
+    const cleanBaseline = state.localIds.size === 0 && !state.acknowledgmentsPending && state.activeOperations === 0;
+    if (!homeUncertain && state.hasSnapshot && (homeBase || cleanBaseline)) {
+      // A pending change with no balance effect can safely use a newer MASTER read.
+      if (!state.homeProjection) homeBase = { onHand: state.master.onHand, budgets: { ...state.master.budgets } };
+      homeChanges.set(key, { changes, confirmed: false });
+      publishHomeProjection();
+    }
+    return {
+      rollback(id: number) {
+        if (generation !== lifetime) return;
+        const group = homeChanges.get(key);
+        if (!group) return;
+        group.changes = group.changes.filter(change => change.id !== id);
+        if (!group.changes.length) homeChanges.delete(key);
+        if (!homeChanges.size) homeBase = null;
+        publishHomeProjection();
+      },
+      confirm() {
+        if (generation !== lifetime) return;
+        const group = homeChanges.get(key);
+        if (group) group.confirmed = true;
+      },
+      uncertain() {
+        if (generation === lifetime) resetHomeProjection(true);
+      },
+    };
+  }
+
   function activeScope() { return mockMode.current ? null : connection.current?.gasUrl ?? null; }
   function readQueue() { return queueFor(activeScope()).readQueue(); }
   function getLocalEntryIds() { return queueFor(activeScope()).getLocalEntryIds(); }
@@ -136,6 +214,7 @@ export function createFinancialWorkflow(env: FinancialEnvironment, makeState?: <
     mutationRevision++;
     baseline = []; acknowledgedEntries.clear(); acknowledgedDeletes.clear(); state.acknowledgmentsPending = false;
     state.entries = []; state.master = { onHand: 0, budgets: {} }; state.categories = {};
+    resetHomeProjection();
     state.config = { currency: '\u20b1' };
     state.stats = { categoryMonthChange: [], spendingPace: [], windowTotals: [], windowCategorySpend: [] };
     state.pendingIds = new Set(); state.deletePendingIds = new Set(); state.localIds = new Set(); state.queueCount = 0;
@@ -299,6 +378,15 @@ export function createFinancialWorkflow(env: FinancialEnvironment, makeState?: <
         if (record.phase !== 'reconciliation') for (const id of tracked) unmark(id);
         if (record.phase === 'delivery') state.operations.delete(key);
         publishOperations();
+        if (state.activeOperations === 0 && state.localIds.size === 0 && !state.acknowledgmentsPending && !homeBase) {
+          homeUncertain = false;
+        }
+        // A read during another in-flight write could not retire the pinned base.
+        // Once that write fails, request one fresh reconciliation for confirmed work.
+        const homeReadyToReconcile = homeBase && homeChanges.size > 0
+          && [...homeChanges.values()].every(group => group.confirmed)
+          && state.activeOperations === 0 && state.localIds.size === 0;
+        if (homeReadyToReconcile) void reconcile();
         if (state.activeOperations === 0 && state.localIds.size === 0 && !state.acknowledgmentsPending && !state.statsPending && !state.readFailed) state.financialDirty = false;
 
       },
@@ -343,6 +431,10 @@ export function createFinancialWorkflow(env: FinancialEnvironment, makeState?: <
     const hiddenIds = new Set([...state.operations.values()].filter(op => op.deletion).flatMap(op => [...op.ids]));
     const overlays = state.entries.filter(entry => overlayIds.has(entry.id));
     state.entries = snapshot.entries; state.master = snapshot.master;
+    if (queue.length === 0 && [...homeChanges.values()].every(group => group.confirmed)
+      && ![...state.operations.values()].some(operation => operation.phase !== 'reconciliation')) {
+      resetHomeProjection();
+    }
     injectQueue(queue);
     const byId = new Map(overlays.map(entry => [entry.id, entry]));
     state.entries = state.entries.map(entry => byId.get(entry.id) ?? entry);
@@ -512,7 +604,9 @@ export function createFinancialWorkflow(env: FinancialEnvironment, makeState?: <
       ? owner.api.addEntry(saved.payload, saved.mutationId)
       : owner.api.addEntries((saved as Extract<QueueItem, { op: 'addBatch' }>).payloads, (saved as Extract<QueueItem, { op: 'addBatch' }>).mutationId));
     if (!admission.accepted) return refused(admission.error);
-    state.entries = [...state.entries, ...legs.map((leg, index) => buildEntry(tempIds[index], leg, state.categories))];
+    const added = legs.map((leg, index) => buildEntry(tempIds[index], leg, state.categories));
+    state.entries = [...state.entries, ...added];
+    const home = beginHomeChanges(added.map(after => ({ id: after.id, after })));
     const operation = beginOperation(tempIds);
     syncLocalIds();
     const completion = (async () => {
@@ -521,14 +615,17 @@ export function createFinancialWorkflow(env: FinancialEnvironment, makeState?: <
         if (!owner.current()) return false;
         syncLocalIds();
         if (outcome.status === 'confirmed') {
+          home.confirm();
           operation.confirm(Array.isArray(outcome.value) ? outcome.value : [outcome.value]);
           await reconcile();
           void drainQueue(true);
         } else if (outcome.status === 'queued') {
+          home.uncertain();
           operation.wait(outcome.error);
           notifyQueuedError(outcome.error);
           if (!outcome.error) void drainQueue(true);
         } else {
+          for (const id of tempIds) home.rollback(id);
           state.entries = state.entries.filter(entry => !tempIds.includes(entry.id));
           toast.show(outcome.error, undefined, 'destructive');
           return false;
@@ -564,6 +661,11 @@ export function createFinancialWorkflow(env: FinancialEnvironment, makeState?: <
       const entry = previous.get(unique[0])!;
       replaceEntry(entry.id, { ...entry, ...patch, mainCategory: patch.tag ? getMainCategory(patch.tag, state.categories) : entry.mainCategory });
     } else state.entries = state.entries.filter(entry => !previous.has(entry.id));
+    const home = beginHomeChanges(unique.map(id => ({
+      id,
+      before: previous.get(id),
+      after: patch ? state.entries.find(entry => entry.id === id) : undefined,
+    })));
     const operation = beginOperation(unique, !patch);
     syncLocalIds();
     const completion = (async () => {
@@ -574,16 +676,27 @@ export function createFinancialWorkflow(env: FinancialEnvironment, makeState?: <
           const outcome = await completion;
           if (!owner.current()) return;
           if (outcome.status === 'failed') {
+            home.rollback(unique[index]);
             operation.rollback(previous.get(unique[index])!);
             failed++;
             if (!bulk) toast.show(outcome.error, undefined, 'destructive');
           } else if (outcome.status === 'confirmed') confirmed = true;
-          else { operation.wait(outcome.error); notifyQueuedError(outcome.error); if (!outcome.error) void drainQueue(true); }
+          else {
+            home.uncertain();
+            operation.wait(outcome.error);
+            notifyQueuedError(outcome.error);
+            if (!outcome.error) void drainQueue(true);
+          }
         }));
         if (!owner.current()) return false;
         syncLocalIds();
         if (failed && bulk) toast.show(`Failed to delete ${failed} entr${failed === 1 ? 'y' : 'ies'}.`, undefined, 'destructive');
-        if (confirmed) { operation.confirm(); await reconcile(); void drainQueue(true); }
+        if (confirmed) {
+          home.confirm();
+          operation.confirm();
+          await reconcile();
+          void drainQueue(true);
+        }
         return failed === 0;
       } finally { if (owner.current()) syncLocalIds(); operation.finish(); }
     })();
@@ -842,6 +955,8 @@ export function createFinancialWorkflow(env: FinancialEnvironment, makeState?: <
     recoverLegacyWork,
     get entries() { return state.entries; },
     get master() { return state.master; },
+    get homeMaster() { return state.homeProjection ?? state.master; },
+    get homeBalancesEstimated() { return state.homeProjection !== null; },
     get categories() { return state.categories; },
     get config() { return state.config; },
     get stats() { return state.stats; },
@@ -885,6 +1000,7 @@ export function createFinancialWorkflow(env: FinancialEnvironment, makeState?: <
       events.removeEventListener('offline', offlineHandler);
       initialized = false; initialization = null; activeRefresh = null; activeDrain = null;
       state.operations = new Map(); confirmedIds.clear(); state.activeOperations = 0;
+      resetHomeProjection(true);
       state.pendingIds = new Set(); state.deletePendingIds = new Set(); state.draining = false; state.syncing = false;
     },
     updateEntry,
