@@ -3,7 +3,8 @@ import { useEffect, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { Home, Settings, X } from "lucide-react";
 import Link from "next/link";
-import { FinancialProvider } from "../lib/financial";
+import { FinancialProvider, useConnectionEnvironment } from "../lib/financial";
+import { RealAdapter, userMessage } from "../../frontend/src/lib/adapter-real";
 import { ShellProvider, useShell } from "../lib/shell-contract";
 import { normalizeHomeHash } from "../lib/routing.mjs";
 import { FeatureWiring } from "./feature-wiring";
@@ -11,6 +12,19 @@ import { FeatureWiring } from "./feature-wiring";
 type Preference = "system" | "light" | "dark";
 function SettingsPanel() {
   const { setExternalOverlay } = useShell();
+  const env = useConnectionEnvironment();
+  const [gasUrl, setGasUrl] = useState("");
+  const [secret, setSecret] = useState("");
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
+  async function save() {
+    setSaving(true); setError("");
+    try {
+      const url = gasUrl.trim(), key = secret.trim();
+      await new RealAdapter(() => null).validateConnection(url, key);
+      env?.connections.setConnection({ gasUrl: url, apiSecret: key });
+    } catch (cause) { setError(userMessage(cause)); } finally { setSaving(false); }
+  }
   const [preference, setPreference] = useState<Preference>("system");
   useEffect(() => {
     const value = localStorage.getItem("theme-preference");
@@ -45,6 +59,13 @@ function SettingsPanel() {
           <Dialog.Description className="muted">
             Choose how Money Sheet looks on this device.
           </Dialog.Description>
+          <fieldset>
+            <legend>Connection</legend>
+            <label>GAS web app URL<input aria-label="GAS web app URL" value={gasUrl} onChange={event => setGasUrl(event.target.value)} /></label>
+            <label>API secret<input aria-label="API secret" type="password" value={secret} onChange={event => setSecret(event.target.value)} /></label>
+            {error && <p role="alert">{error}</p>}
+            <button disabled={saving} onClick={() => void save()}>Save Connection</button>
+          </fieldset>
           <fieldset>
             <legend>Appearance</legend>
             <div className="theme-options">

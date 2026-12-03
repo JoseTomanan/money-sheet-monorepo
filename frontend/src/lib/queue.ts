@@ -50,10 +50,11 @@ export function localEntryIdsFromQueue(queue: QueueItem[]): Set<number> {
   );
 }
 
+export function createQueueStorage(persistentStorage: Pick<Storage, 'getItem' | 'setItem'>) {
 function createQueue(scope: string | null) {
   const KEY = scopedKey('ms_queue', scope);
   const memory = new Map<string, string>();
-  const storage = scope === null ? { getItem: (key: string) => memory.get(key) ?? null, setItem: (key: string, value: string) => { memory.set(key, value); } } : localStorage;
+  const storage = scope === null ? { getItem: (key: string) => memory.get(key) ?? null, setItem: (key: string, value: string) => { memory.set(key, value); } } : persistentStorage;
 
 
   let staged: QueueItem[] | null = null;
@@ -378,7 +379,7 @@ function createQueue(scope: string | null) {
 }
 
 const owners = new Map<string | null, ReturnType<typeof createQueue>>();
-export function queueFor(scope: string | null = financialScope()) {
+function queueFor(scope: string | null = financialScope()) {
   let owner = owners.get(scope);
   if (!owner) { owner = createQueue(scope); owners.set(scope, owner); }
   return owner;
@@ -386,50 +387,57 @@ export function queueFor(scope: string | null = financialScope()) {
 
 const LEGACY_OWNER = 'ms_queue_legacy_owner';
 function readLegacyAssociation(): { scope: string; raw: string } | null {
-  const raw = localStorage.getItem(LEGACY_OWNER);
+  const raw = persistentStorage.getItem(LEGACY_OWNER);
   return raw ? JSON.parse(raw) : null;
 }
 
 /** One bounded quarantine: retain the original unscoped bytes, never auto-deliver. */
-export function hasLegacyWork(): boolean {
-  const raw = localStorage.getItem('ms_queue');
-  return raw !== null && raw !== '[]' && !localStorage.getItem(LEGACY_OWNER);
+function hasLegacyWork(): boolean {
+  const raw = persistentStorage.getItem('ms_queue');
+  return raw !== null && raw !== '[]' && !persistentStorage.getItem(LEGACY_OWNER);
 }
 
 /** Caller must explicitly confirm the original destination before association. */
-export function associateLegacyWork(scope: string): void {
+function associateLegacyWork(scope: string): void {
   if (!hasLegacyWork()) return;
   const owner = queueFor(scope);
   if (owner.readQueue().length > 0) throw new Error('Sync this Connection’s pending saves before recovering older work.');
-  const raw = localStorage.getItem('ms_queue')!;
+  const raw = persistentStorage.getItem('ms_queue')!;
   const items = JSON.parse(raw);
   if (!Array.isArray(items) || items.some(item => !item || !['add', 'addBatch', 'edit', 'delete'].includes(item.op))) {
     throw new Error('Older pending work is unreadable. Its original data is retained on this device.');
   }
   // The durable association is the recovery journal. A crash before the scoped
   // queue is written resumes from these exact bytes, including Mutation IDs.
-  localStorage.setItem(LEGACY_OWNER, JSON.stringify({ scope, raw }));
+  persistentStorage.setItem(LEGACY_OWNER, JSON.stringify({ scope, raw }));
   owner.readQueue();
 }
-export const readQueue: ReturnType<typeof createQueue>["readQueue"] = (...args) => queueFor().readQueue(...args);
-export const restoreQueueForRecovery: ReturnType<typeof createQueue>["restoreQueueForRecovery"] = (...args) => queueFor().restoreQueueForRecovery(...args);
-export const enqueue: ReturnType<typeof createQueue>["enqueue"] = (...args) => queueFor().enqueue(...args);
-export const isQueuedAddId: ReturnType<typeof createQueue>["isQueuedAddId"] = (...args) => queueFor().isQueuedAddId(...args);
-export const getLocalEntryIds: ReturnType<typeof createQueue>["getLocalEntryIds"] = (...args) => queueFor().getLocalEntryIds(...args);
-export const submitAdd: ReturnType<typeof createQueue>["submitAdd"] = async (...args) => {
+return { queueFor, hasLegacyWork, associateLegacyWork };
+}
+
+// Keep the Svelte default lazy so importing this module does not require a browser.
+const defaultStorage = { getItem: (key: string) => localStorage.getItem(key), setItem: (key: string, value: string) => localStorage.setItem(key, value) };
+const defaults = createQueueStorage(defaultStorage);
+export const { queueFor, hasLegacyWork, associateLegacyWork } = defaults;
+export const readQueue: ReturnType<ReturnType<typeof createQueueStorage>['queueFor']>["readQueue"] = (...args) => queueFor().readQueue(...args);
+export const restoreQueueForRecovery: ReturnType<ReturnType<typeof createQueueStorage>['queueFor']>["restoreQueueForRecovery"] = (...args) => queueFor().restoreQueueForRecovery(...args);
+export const enqueue: ReturnType<ReturnType<typeof createQueueStorage>['queueFor']>["enqueue"] = (...args) => queueFor().enqueue(...args);
+export const isQueuedAddId: ReturnType<ReturnType<typeof createQueueStorage>['queueFor']>["isQueuedAddId"] = (...args) => queueFor().isQueuedAddId(...args);
+export const getLocalEntryIds: ReturnType<ReturnType<typeof createQueueStorage>['queueFor']>["getLocalEntryIds"] = (...args) => queueFor().getLocalEntryIds(...args);
+export const submitAdd: ReturnType<ReturnType<typeof createQueueStorage>['queueFor']>["submitAdd"] = async (...args) => {
   try { return await queueFor().submitAdd(...args); }
   catch (error) { return { status: 'failed', error }; }
 };
-export const submitAddBatch: ReturnType<typeof createQueue>["submitAddBatch"] = async (...args) => {
+export const submitAddBatch: ReturnType<ReturnType<typeof createQueueStorage>['queueFor']>["submitAddBatch"] = async (...args) => {
   try { return await queueFor().submitAddBatch(...args); }
   catch (error) { return { status: 'failed', error }; }
 };
-export const submitEdit: ReturnType<typeof createQueue>["submitEdit"] = async (...args) => {
+export const submitEdit: ReturnType<ReturnType<typeof createQueueStorage>['queueFor']>["submitEdit"] = async (...args) => {
   try { return await queueFor().submitEdit(...args); }
   catch (error) { return { status: 'failed', error }; }
 };
-export const submitDelete: ReturnType<typeof createQueue>["submitDelete"] = async (...args) => {
+export const submitDelete: ReturnType<ReturnType<typeof createQueueStorage>['queueFor']>["submitDelete"] = async (...args) => {
   try { return await queueFor().submitDelete(...args); }
   catch (error) { return { status: 'failed', error }; }
 };
-export const drain: ReturnType<typeof createQueue>["drain"] = (...args) => queueFor().drain(...args);
+export const drain: ReturnType<ReturnType<typeof createQueueStorage>['queueFor']>["drain"] = (...args) => queueFor().drain(...args);
