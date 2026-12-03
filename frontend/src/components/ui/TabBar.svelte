@@ -18,16 +18,16 @@
 </script>
 
 <div class="tab-bar-outer fixed bottom-[var(--mobile-dock-bottom)] lg:bottom-0 left-0 right-0 z-[90] pointer-events-none flex justify-center pl-[var(--mobile-dock-left)] pr-[var(--mobile-dock-right)] lg:px-0">
-  <nav aria-label="Main navigation" bind:offsetHeight={height} class="tab-bar-pill flex items-center gap-1 w-full max-w-[420px] min-h-14 p-[3px] rounded-full border border-border bg-dock/95 backdrop-blur-[20px] shadow-[var(--shadow-tabbar)] pointer-events-auto lg:max-w-[var(--app-max-width)] lg:h-[52px] lg:min-h-0 lg:p-0 lg:px-6 lg:pb-[env(safe-area-inset-bottom,0px)] lg:rounded-none lg:border-0 lg:bg-dock/90 [@media(prefers-reduced-transparency:reduce)]:bg-dock [@media(prefers-reduced-transparency:reduce)]:backdrop-filter-none contrast-more:bg-dock contrast-more:border-foreground/40 contrast-more:backdrop-filter-none">
+  <nav aria-label="Main navigation" bind:offsetHeight={height} class="tab-bar-pill flex items-center gap-1 w-full max-w-[420px] min-h-14 p-[3px] rounded-full border border-dock-edge bg-dock/95 backdrop-blur-[20px] shadow-[var(--shadow-dock,var(--shadow-tabbar))] pointer-events-auto lg:max-w-[var(--app-max-width)] lg:h-[52px] lg:min-h-0 lg:p-0 lg:px-6 lg:pb-[env(safe-area-inset-bottom,0px)] lg:rounded-none lg:border-0 lg:bg-dock/90 [@media(prefers-reduced-transparency:reduce)]:bg-dock [@media(prefers-reduced-transparency:reduce)]:backdrop-filter-none contrast-more:bg-dock lg:contrast-more:bg-dock contrast-more:border-foreground/40 contrast-more:backdrop-filter-none">
     {#each tabs as tab}
       <button
         data-app-navigation={tab.id}
-        class="tab-btn group/tab flex-1 min-w-0 min-h-12 lg:min-h-11 flex flex-col items-center justify-center gap-[2px] py-1 lg:py-0 rounded-full border-0 cursor-pointer touch-manipulation font-sans text-muted-foreground aria-[current=page]:text-foreground max-lg:aria-[current=page]:bg-foreground/12 max-lg:active:inset-ring-2 max-lg:active:inset-ring-foreground/25 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground"
+        class="tab-btn group/tab flex-1 min-w-0 min-h-12 lg:min-h-11 flex flex-col items-center justify-center gap-[2px] py-1 lg:py-0 rounded-full border-0 cursor-pointer touch-manipulation font-sans text-muted-foreground aria-[current=page]:text-foreground max-lg:aria-[current=page]:bg-dock-selected max-lg:active:inset-ring-2 max-lg:active:inset-ring-foreground/25 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground"
         onclick={() => onchange(tab.id)}
         aria-current={active === tab.id ? 'page' : undefined}
       >
         <span
-          class="tab-icon max-lg:[&>svg]:size-[18px] lg:rounded-full lg:px-[14px] lg:py-1 lg:group-aria-[current=page]/tab:bg-foreground/12 lg:group-active/tab:inset-ring-2 lg:group-active/tab:inset-ring-foreground/25"
+          class="tab-icon max-lg:[&>svg]:size-[18px] lg:rounded-full lg:px-[14px] lg:py-1 lg:group-aria-[current=page]/tab:bg-dock-selected lg:group-active/tab:inset-ring-2 lg:group-active/tab:inset-ring-foreground/25"
           aria-hidden="true"
         >
           {#if tab.id === 'home'}

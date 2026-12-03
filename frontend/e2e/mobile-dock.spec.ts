@@ -112,15 +112,15 @@ for (const theme of ['light', 'dark'] as const) {
     const home = dock.getByRole('button', { name: 'Home' });
     const summary = dock.getByRole('button', { name: 'Summary' });
     const foreground = await dock.evaluate(el => getComputedStyle(el).getPropertyValue('--foreground').trim());
-    const neutralColors = await dock.evaluate((el, foreground) => {
+    const neutralColors = await dock.evaluate((el, { foreground, theme }) => {
       const sample = document.createElement('span');
       sample.style.color = foreground;
-      sample.style.backgroundColor = `color-mix(in oklab, ${foreground} 12%, transparent)`;
+      sample.style.backgroundColor = theme === 'dark' ? '#2f2f2f' : `color-mix(in oklab, ${foreground} 12%, transparent)`;
       el.append(sample);
       const { color, backgroundColor } = getComputedStyle(sample);
       sample.remove();
       return { color, backgroundColor };
-    }, foreground);
+    }, { foreground, theme });
 
     expect(await dock.evaluate(el => parseFloat(getComputedStyle(el).borderTopLeftRadius) >= el.clientHeight / 2)).toBe(true);
     await expect(home).toHaveCSS('color', neutralColors.color);
