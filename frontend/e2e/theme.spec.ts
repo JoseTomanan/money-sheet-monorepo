@@ -379,7 +379,7 @@ test('dark Latest entries share a charcoal group', async ({ page }) => {
   await expect(page.locator('.today-section')).toHaveCSS('background-color', 'rgb(28, 28, 30)');
 });
 
-test('Reduce Transparency makes the mobile dock and Entries filters opaque', async ({ page, browserName }) => {
+test('dock stays opaque with reduced transparency or increased contrast', async ({ page, browserName }) => {
   test.skip(browserName !== 'chromium', 'Media emulation uses Chromium DevTools');
   await page.setViewportSize({ width: 390, height: 700 });
   await boot(page, 'dark');

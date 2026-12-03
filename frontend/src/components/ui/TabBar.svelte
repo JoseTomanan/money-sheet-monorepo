@@ -18,7 +18,7 @@
 </script>
 
 <div class="tab-bar-outer fixed bottom-[var(--mobile-dock-bottom)] lg:bottom-0 left-0 right-0 z-[90] pointer-events-none flex justify-center pl-[var(--mobile-dock-left)] pr-[var(--mobile-dock-right)] lg:px-0">
-  <nav aria-label="Main navigation" bind:offsetHeight={height} class="tab-bar-pill flex items-center gap-1 w-full max-w-[420px] min-h-14 p-[3px] rounded-full border border-dock-edge bg-dock/95 backdrop-blur-[20px] shadow-[var(--shadow-dock,var(--shadow-tabbar))] pointer-events-auto lg:max-w-[var(--app-max-width)] lg:h-[52px] lg:min-h-0 lg:p-0 lg:px-6 lg:pb-[env(safe-area-inset-bottom,0px)] lg:rounded-none lg:border-0 lg:bg-dock/90 [@media(prefers-reduced-transparency:reduce)]:bg-dock [@media(prefers-reduced-transparency:reduce)]:backdrop-filter-none contrast-more:bg-dock contrast-more:border-foreground/40 contrast-more:backdrop-filter-none">
+  <nav aria-label="Main navigation" bind:offsetHeight={height} class="tab-bar-pill flex items-center gap-1 w-full max-w-[420px] min-h-14 p-[3px] rounded-full border border-dock-edge bg-dock/95 backdrop-blur-[20px] shadow-[var(--shadow-dock,var(--shadow-tabbar))] pointer-events-auto lg:max-w-[var(--app-max-width)] lg:h-[52px] lg:min-h-0 lg:p-0 lg:px-6 lg:pb-[env(safe-area-inset-bottom,0px)] lg:rounded-none lg:border-0 lg:bg-dock/90 [@media(prefers-reduced-transparency:reduce)]:bg-dock [@media(prefers-reduced-transparency:reduce)]:backdrop-filter-none contrast-more:bg-dock lg:contrast-more:bg-dock contrast-more:border-foreground/40 contrast-more:backdrop-filter-none">
     {#each tabs as tab}
       <button
         data-app-navigation={tab.id}
