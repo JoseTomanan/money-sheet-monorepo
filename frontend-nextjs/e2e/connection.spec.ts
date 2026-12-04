@@ -451,7 +451,7 @@ test("a late old Connection read cannot overwrite the new destination", async ({
   await expect
     .poll(() => page.evaluate(() => localStorage.getItem("next_ms_connection")))
     .toContain("new.invalid");
-  await page.getByRole("button", { name: "Close settings" }).click();
+  await expect(page.getByRole("dialog", { name: "Settings" })).toBeHidden();
   await expect(page.getByText("New destination")).toBeVisible();
   const oldResponse = page.waitForResponse((response) =>
     response.url().includes("old.invalid/exec?action=getEntries"),
@@ -498,15 +498,76 @@ test("recovery refuses to replace an existing scoped queue and reports why", asy
   ).toBeNull();
 });
 
-test('cold read failure offers an in-page retry that loads data', async ({ page }) => {
+test("cold read failure offers an in-page retry that loads data", async ({
+  page,
+}) => {
   let fail = true;
   await interceptGas(page, async ({ action, route }) => {
-    if (action === 'getMaster' && fail) { await route.fulfill({ status: 503, body: 'unavailable' }); return true; }
+    if (action === "getMaster" && fail) {
+      await route.fulfill({ status: 503, body: "unavailable" });
+      return true;
+    }
   });
-  await page.goto('/?gasUrl=https%3A%2F%2Ffixture.invalid%2Fexec&apiSecret=fixture');
-  await expect(page.getByText('Could not load data')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Retry' })).toBeVisible();
+  await page.goto(
+    "/?gasUrl=https%3A%2F%2Ffixture.invalid%2Fexec&apiSecret=fixture",
+  );
+  await expect(page.getByText("Could not load data")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Retry" })).toBeVisible();
   fail = false;
-  await page.getByRole('button', { name: 'Retry' }).click();
-  await expect(page.getByText('On hand')).toBeVisible();
+  await page.getByRole("button", { name: "Retry" }).click();
+  await expect(page.getByText("On hand")).toBeVisible();
+});
+
+test("successful Connection save closes Settings", async ({ page }) => {
+  await interceptGas(page);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  await page.getByLabel("GAS web app URL").fill("https://fixture.invalid/exec");
+  await page.getByLabel("API secret").fill("fixture");
+  await page.getByRole("button", { name: "Save Connection" }).click();
+  await expect(page.getByRole("dialog")).toBeHidden();
+});
+
+test("Copy setup link uses the saved Connection", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await interceptGas(page);
+  await page.goto(
+    "/?gasUrl=https%3A%2F%2Ffixture.invalid%2Fexec&apiSecret=fixture",
+  );
+  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  await page.getByRole("button", { name: "Copy setup link" }).click();
+  const copied = new URL(
+    await page.evaluate(() => navigator.clipboard.readText()),
+  );
+  expect(copied.origin).toBe(new URL(page.url()).origin);
+  expect(copied.searchParams.get("gasUrl")).toBe(
+    "https://fixture.invalid/exec",
+  );
+  expect(copied.searchParams.get("apiSecret")).toBe("fixture");
+});
+
+test("failed refresh retains confirmed balances and marks them stale", async ({
+  page,
+}) => {
+  let fail = false;
+  await interceptGas(page, async ({ action, route }) => {
+    if (action === "getMaster") {
+      if (fail) await route.fulfill({ status: 503, body: "unavailable" });
+      else
+        await route.fulfill({
+          json: { master: { onHand: 1234, budgets: {} } },
+        });
+      return true;
+    }
+  });
+  await page.goto(
+    "/?gasUrl=https%3A%2F%2Ffixture.invalid%2Fexec&apiSecret=fixture",
+  );
+  await expect(page.getByText("1,234.00")).toBeVisible();
+  fail = true;
+  await page.getByRole("button", { name: "Sync status" }).click();
+  await page.getByRole("button", { name: "Refresh data" }).click();
+  await page.getByRole("button", { name: "Close sync status" }).click();
+  await expect(page.getByText("Balances may be out of date")).toBeVisible();
+  await expect(page.getByText("1,234.00")).toBeVisible();
 });
