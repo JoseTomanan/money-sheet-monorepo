@@ -4,7 +4,11 @@ import * as Dialog from "@radix-ui/react-dialog";
 import { Home, List, Settings, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { FinancialProvider, useConnectionEnvironment, useFinancial } from "../lib/financial";
+import {
+  FinancialProvider,
+  useConnectionEnvironment,
+  useFinancial,
+} from "../lib/financial";
 import { RealAdapter, userMessage } from "../../frontend/src/lib/adapter-real";
 import { ShellProvider, useShell } from "../lib/shell-contract";
 import { normalizeHomeHash, normalizeEntriesHash } from "../lib/routing.mjs";
@@ -26,6 +30,7 @@ function SettingsPanel() {
   const [secret, setSecret] = useState("");
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+  const [copied, setCopied] = useState(false);
   useEffect(() => {
     if (gate) setExternalOverlay("settings");
     else if (!open) setExternalOverlay(null);
@@ -70,6 +75,8 @@ function SettingsPanel() {
         key = secret.trim();
       await new RealAdapter(() => null).validateConnection(url, key);
       env?.connections.setConnection({ gasUrl: url, apiSecret: key });
+      setOpen(false);
+      setExternalOverlay(null);
     } catch (cause) {
       setError(userMessage(cause));
     } finally {
@@ -147,6 +154,31 @@ function SettingsPanel() {
             <button disabled={saving} onClick={() => void save()}>
               Save Connection
             </button>
+            {env?.connections.connection.current && (
+              <button
+                onClick={() => {
+                  const connection = env.connections.connection.current;
+                  if (!connection) return;
+                  const url = new URL(
+                    window.location.pathname,
+                    window.location.origin,
+                  );
+                  url.search = new URLSearchParams({
+                    gasUrl: connection.gasUrl,
+                    apiSecret: connection.apiSecret,
+                  }).toString();
+                  void navigator.clipboard
+                    .writeText(url.toString())
+                    .then(() => {
+                      setCopied(true);
+                      window.setTimeout(() => setCopied(false), 2000);
+                    })
+                    .catch(() => setError("Could not copy setup link."));
+                }}
+              >
+                {copied ? "Copied!" : "Copy setup link"}
+              </button>
+            )}
             {financial?.legacyWork && env?.connections.connection.current && (
               <div>
                 <p>

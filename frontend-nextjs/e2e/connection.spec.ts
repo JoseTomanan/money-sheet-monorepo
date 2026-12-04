@@ -451,7 +451,7 @@ test("a late old Connection read cannot overwrite the new destination", async ({
   await expect
     .poll(() => page.evaluate(() => localStorage.getItem("next_ms_connection")))
     .toContain("new.invalid");
-  await page.getByRole("button", { name: "Close settings" }).click();
+  await expect(page.getByRole("dialog", { name: "Settings" })).toBeHidden();
   await expect(page.getByText("New destination")).toBeVisible();
   const oldResponse = page.waitForResponse((response) =>
     response.url().includes("old.invalid/exec?action=getEntries"),
@@ -498,15 +498,170 @@ test("recovery refuses to replace an existing scoped queue and reports why", asy
   ).toBeNull();
 });
 
-test('cold read failure offers an in-page retry that loads data', async ({ page }) => {
+test("cold read failure offers an in-page retry that loads data", async ({
+  page,
+}) => {
   let fail = true;
   await interceptGas(page, async ({ action, route }) => {
-    if (action === 'getMaster' && fail) { await route.fulfill({ status: 503, body: 'unavailable' }); return true; }
+    if (action === "getMaster" && fail) {
+      await route.fulfill({ status: 503, body: "unavailable" });
+      return true;
+    }
   });
-  await page.goto('/?gasUrl=https%3A%2F%2Ffixture.invalid%2Fexec&apiSecret=fixture');
-  await expect(page.getByText('Could not load data')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Retry' })).toBeVisible();
+  await page.goto(
+    "/?gasUrl=https%3A%2F%2Ffixture.invalid%2Fexec&apiSecret=fixture",
+  );
+  await expect(page.getByText("Could not load data")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Retry" })).toBeVisible();
   fail = false;
-  await page.getByRole('button', { name: 'Retry' }).click();
-  await expect(page.getByText('On hand')).toBeVisible();
+  await page.getByRole("button", { name: "Retry" }).click();
+  await expect(page.getByText("On hand")).toBeVisible();
+});
+
+test("successful Connection save closes Settings", async ({ page }) => {
+  await interceptGas(page);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  await page.getByLabel("GAS web app URL").fill("https://fixture.invalid/exec");
+  await page.getByLabel("API secret").fill("fixture");
+  await page.getByRole("button", { name: "Save Connection" }).click();
+  await expect(page.getByRole("dialog")).toBeHidden();
+});
+
+test("Copy setup link uses the saved Connection", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await interceptGas(page);
+  await page.goto(
+    "/?gasUrl=https%3A%2F%2Ffixture.invalid%2Fexec&apiSecret=fixture",
+  );
+  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  await page.getByRole("button", { name: "Copy setup link" }).click();
+  const copied = new URL(
+    await page.evaluate(() => navigator.clipboard.readText()),
+  );
+  expect(copied.origin).toBe(new URL(page.url()).origin);
+  expect(copied.searchParams.get("gasUrl")).toBe(
+    "https://fixture.invalid/exec",
+  );
+  expect(copied.searchParams.get("apiSecret")).toBe("fixture");
+});
+
+test("failed refresh retains confirmed balances and marks them stale", async ({
+  page,
+}) => {
+  let fail = false;
+  await interceptGas(page, async ({ action, route }) => {
+    if (action === "getMaster") {
+      if (fail) await route.fulfill({ status: 503, body: "unavailable" });
+      else
+        await route.fulfill({
+          json: { master: { onHand: 1234, budgets: {} } },
+        });
+      return true;
+    }
+  });
+  await page.goto(
+    "/?gasUrl=https%3A%2F%2Ffixture.invalid%2Fexec&apiSecret=fixture",
+  );
+  await expect(page.getByText("1,234.00")).toBeVisible();
+  fail = true;
+  await page.getByRole("button", { name: "Sync status" }).click();
+  await page.getByRole("button", { name: "Refresh data" }).click();
+  await page.getByRole("button", { name: "Close sync status" }).click();
+  await expect(page.getByText("Balances may be out of date")).toBeVisible();
+  await expect(page.getByText("1,234.00")).toBeVisible();
+});
+
+test("secret rotation retains destination work and rejects the old read lifetime", async ({
+  page,
+}) => {
+  let release!: () => void;
+  let oldStarted!: () => void;
+  const blocked = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const started = new Promise<void>((resolve) => {
+    oldStarted = resolve;
+  });
+  let reads = 0;
+  await interceptGas(page, async ({ action, route }) => {
+    if (action === "getMaster") {
+      reads++;
+      const old = reads === 1;
+      if (old) {
+        oldStarted();
+        await blocked;
+      }
+      await route.fulfill({
+        json: { master: { onHand: old ? 111 : 222, budgets: {} } },
+      });
+      return true;
+    }
+  });
+  const queue = JSON.stringify([{ op: "delete", id: 42 }]);
+  await page.addInitScript((pending) => {
+    Object.defineProperty(navigator, "onLine", {
+      configurable: true,
+      get: () => false,
+    });
+    localStorage.setItem(
+      "next_ms_connection",
+      JSON.stringify({
+        gasUrl: "https://fixture.invalid/exec",
+        apiSecret: "old",
+      }),
+    );
+    localStorage.setItem(
+      'next_ms_queue:v2:"https://fixture.invalid/exec"',
+      pending,
+    );
+  }, queue);
+  await page.goto("/");
+  await started;
+  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  await page.getByLabel("API secret").fill("rotated");
+  await page.getByRole("button", { name: "Save Connection" }).click();
+  await expect(page.getByRole("dialog", { name: "Settings" })).toBeHidden();
+  await expect(page.getByText("222.00")).toBeVisible();
+  const oldResponse = page.waitForResponse((response) =>
+    response.url().includes("action=getMaster"),
+  );
+  release();
+  await oldResponse;
+  await expect.poll(() => reads).toBeGreaterThan(1);
+  await expect(page.getByText("222.00")).toBeVisible();
+  await expect(page.getByText("111.00")).toBeHidden();
+  expect(
+    await page.evaluate(() =>
+      localStorage.getItem('next_ms_queue:v2:"https://fixture.invalid/exec"'),
+    ),
+  ).toBe(queue);
+});
+
+test("legacy setup link enters Entries and navigation retains one financial lifetime", async ({
+  page,
+}) => {
+  const requests = await interceptGas(page);
+  await page.goto(
+    "/?keep=value&gasUrl=https%3A%2F%2Ffixture.invalid%2Fexec&apiSecret=fixture#/entries/2026-10-11",
+  );
+  await expect(page.getByRole("heading", { name: "Entries" })).toBeVisible();
+  await expect(page).not.toHaveURL(/apiSecret|gasUrl/);
+  await expect(page).toHaveURL(/keep=value.*week=2026-10-11/);
+  await expect
+    .poll(() => requests.filter((r) => r.action === "getEntries").length)
+    .toBeGreaterThan(0);
+  const initialReads = requests.filter((r) => r.action === "getEntries").length;
+  await page.getByRole("link", { name: "Home" }).click();
+  await expect(page.getByRole("heading", { name: "Hi!" })).toBeVisible();
+  await page.getByRole("link", { name: "Entries" }).click();
+  await expect(page.getByRole("heading", { name: "Entries" })).toBeVisible();
+  expect(requests.filter((r) => r.action === "getEntries")).toHaveLength(
+    initialReads,
+  );
+  await page.goBack();
+  await expect(page.getByRole("heading", { name: "Hi!" })).toBeVisible();
+  expect(requests.filter((r) => r.action === "getEntries")).toHaveLength(
+    initialReads,
+  );
 });
