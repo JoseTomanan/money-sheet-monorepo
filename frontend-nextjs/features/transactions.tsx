@@ -8,6 +8,8 @@ import { entryAmount } from "../../frontend/src/lib/amountField";
 import { isValidTag, getMainCategory } from "../../frontend/src/lib/domain";
 import { CATEGORY_ORDER } from "../../frontend/src/lib/theme";
 import type { Direction, Entry, CategoryMap } from "../../frontend/src/lib/types";
+import { createAddEntrySwipe } from "../../frontend/src/components/entry/addEntrySwipe";
+import { startDrag, moveDrag, endDrag, type DragState, type Snap } from "../../frontend/src/lib/dragGesture";
 
 function TagPicker({ label, direction, categories, tag, onChange }: { label: string; direction: Direction; categories: CategoryMap; tag: string; onChange: (tag: string) => void }) {
   const [active, setActive] = useState(() => direction === "O" && tag ? getMainCategory(tag, categories) : "");
@@ -34,6 +36,39 @@ function TagPicker({ label, direction, categories, tag, onChange }: { label: str
 function EntryForm({ close, payload }: { close: () => void; payload?: unknown }) {
   const entry = payload as Entry | undefined;
   const dateInput = useRef<HTMLInputElement>(null);
+  const sheet = useRef<HTMLDivElement>(null);
+  const backdrop = useRef<HTMLDivElement>(null);
+  const swipe = useRef<ReturnType<typeof createAddEntrySwipe> | null>(null);
+  const editDrag = useRef<{ id: number; state: DragState } | null>(null);
+  const [snap, setSnap] = useState<Snap>("default");
+  if (!swipe.current) swipe.current = createAddEntrySwipe(() => ({ sheet: sheet.current, backdrop: backdrop.current }), close);
+  useEffect(() => () => swipe.current?.stop(), []);
+  function editStart(event: React.PointerEvent<HTMLDivElement>) {
+    if (!event.isPrimary || event.button !== 0 || editDrag.current || !sheet.current) return;
+    event.preventDefault();
+    event.currentTarget.setPointerCapture(event.pointerId);
+    sheet.current.style.transition = "none";
+    editDrag.current = { id: event.pointerId, state: startDrag(event.clientY, snap, event.timeStamp) };
+  }
+  function editMove(event: React.PointerEvent<HTMLDivElement>) {
+    const drag = editDrag.current;
+    if (!drag || drag.id !== event.pointerId || !sheet.current) return;
+    drag.state = moveDrag(drag.state, event.clientY, event.timeStamp);
+    const offset = drag.state.offsetY;
+    sheet.current.style.transform = `translateY(${snap === "expanded" && offset < 0 ? offset * 0.2 : offset}px)`;
+    if (backdrop.current) backdrop.current.style.opacity = String(Math.max(0, 1 - Math.max(0, offset) / sheet.current.offsetHeight));
+  }
+  function editEnd(event: React.PointerEvent<HTMLDivElement>, cancelled = false) {
+    const drag = editDrag.current;
+    if (!drag || drag.id !== event.pointerId || !sheet.current) return;
+    editDrag.current = null;
+    const result = cancelled ? { action: "snap" as const, to: snap } : endDrag(drag.state);
+    if (result.action === "dismiss") { close(); return; }
+    setSnap(result.to);
+    sheet.current.style.transition = matchMedia("(prefers-reduced-motion: reduce)").matches ? "none" : "transform 200ms cubic-bezier(0.32, 0.72, 0, 1)";
+    sheet.current.style.transform = "";
+    if (backdrop.current) backdrop.current.style.opacity = "";
+  }
   const store = useFinancial();
   const [date, setDate] = useState(() => { if (entry) return entry.date; const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; });
   const [description, setDescription] = useState(entry?.description ?? "");
@@ -57,13 +92,15 @@ function EntryForm({ close, payload }: { close: () => void; payload?: unknown })
     const submission = entry ? store.submitUpdateEntry(entry.id, legs[0]) : store.submitAddEntry(splits.length ? legs : legs[0]);
     if (submission.accepted) close(); else setError(submission.error ?? "Could not save this entry.");
   }
-  return <Dialog.Root open onOpenChange={open => { if (!open) close(); }}><Dialog.Portal><Dialog.Overlay className="overlay" /><Dialog.Content className="settings" onCloseAutoFocus={event => event.preventDefault()} onKeyDown={event => { if (!confirmDelete && (event.ctrlKey || event.metaKey) && !event.shiftKey && !event.nativeEvent.isComposing && event.key === "Enter") { event.preventDefault(); save(); } }}>
+  return <Dialog.Root open onOpenChange={open => { if (!open) close(); }}><Dialog.Portal><Dialog.Overlay ref={backdrop} className="overlay" /><Dialog.Content ref={sheet} className={`settings entry-sheet ${entry ? `entry-edit ${snap}` : ""}`} onCloseAutoFocus={event => event.preventDefault()} onKeyDown={event => { if (!confirmDelete && (event.ctrlKey || event.metaKey) && !event.shiftKey && !event.nativeEvent.isComposing && event.key === "Enter") { event.preventDefault(); save(); } }}>
     {confirmDelete && entry ? <>
       <Dialog.Title>Delete entry</Dialog.Title><Dialog.Description>Delete this entry?</Dialog.Description>
       {error && <p role="alert">{error}</p>}
       <button type="button" onClick={() => setConfirmDelete(false)}>Cancel</button>
       <button type="button" onClick={() => { const result = store?.submitDeleteEntry(entry.id); if (result?.accepted) close(); else setError(result?.error ?? "Could not delete this entry."); }}>Delete</button>
     </> : <>
+    {!entry && <div className="entry-drag-handle" aria-label="Drag to dismiss" onPointerDown={event => swipe.current?.start(event as unknown as PointerEvent)} onPointerMove={event => swipe.current?.move(event as unknown as PointerEvent)} onPointerUp={event => swipe.current?.release(event as unknown as PointerEvent)} onPointerCancel={event => swipe.current?.cancel(event as unknown as PointerEvent)} onLostPointerCapture={event => swipe.current?.cancel(event as unknown as PointerEvent)}><span /></div>}
+    {entry && <div className="entry-drag-handle" aria-label="Drag to resize or dismiss" onPointerDown={editStart} onPointerMove={editMove} onPointerUp={event => editEnd(event)} onPointerCancel={event => editEnd(event, true)} onLostPointerCapture={event => editEnd(event, true)}><span /></div>}
     <Dialog.Title>{entry ? "Edit entry" : "Add entry"}</Dialog.Title><Dialog.Description className="muted">Record a transaction.</Dialog.Description>
     <label onClick={event => {
       const input = dateInput.current;

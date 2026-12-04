@@ -288,6 +288,67 @@ test.describe('touch and reduced motion', () => {
     await dialog.getByRole('button', { name: 'Dining', exact: true }).tap();
     await expect(dialog.getByRole('button', { name: 'Dining', exact: true })).toHaveAttribute('aria-pressed', 'true');
   });
+
+  test('dragging the Add sheet down dismisses it and restores launcher focus', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/');
+    const launcher = page.getByRole('button', { name: 'Add entry', exact: true });
+    await launcher.tap();
+    const dialog = page.getByRole('dialog', { name: 'Add entry' });
+    const handle = dialog.getByLabel('Drag to dismiss');
+    const box = (await handle.boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2 + 150, { steps: 5 });
+    await page.mouse.up();
+    await expect(dialog).toBeHidden();
+    await expect(launcher).toBeFocused();
+  });
+
+  test('Edit handle expands, collapses, and dismisses the sheet', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/entries/?week=2026-11-29');
+    const row = page.locator('[data-entry-row]').filter({ hasText: 'bon app' });
+    await row.tap();
+    const dialog = page.getByRole('dialog', { name: 'Edit entry' });
+    const handle = dialog.getByLabel('Drag to resize or dismiss');
+    const drag = async (dy: number) => {
+      const box = (await handle.boundingBox())!;
+      const x = box.x + box.width / 2, y = box.y + box.height / 2;
+      await page.mouse.move(x, y); await page.mouse.down();
+      await page.mouse.move(x, y + dy, { steps: 5 });
+      await page.waitForTimeout(150);
+      await page.mouse.move(x, y + dy + (dy > 0 ? 1 : -1));
+      await page.mouse.up();
+    };
+    const initialHeight = (await dialog.boundingBox())!.height;
+    await drag(-100);
+    await expect.poll(async () => (await dialog.boundingBox())!.height).toBeGreaterThan(initialHeight);
+    await drag(70);
+    await expect.poll(async () => (await dialog.boundingBox())!.height).toBeLessThan(initialHeight + 10);
+    await drag(150);
+    await expect(dialog).toBeHidden();
+    await expect(row).toBeFocused();
+  });
+
+  test('a short Add drag follows the pointer and returns without dismissing', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Add entry', exact: true }).tap();
+    const dialog = page.getByRole('dialog', { name: 'Add entry' });
+    const handle = dialog.getByLabel('Drag to dismiss');
+    const box = (await handle.boundingBox())!;
+    const x = box.x + box.width / 2, y = box.y + box.height / 2;
+    const start = (await dialog.boundingBox())!.y;
+    await page.mouse.move(x, y); await page.mouse.down();
+    await page.mouse.move(x, y + 40, { steps: 4 });
+    expect((await dialog.boundingBox())!.y - start).toBeCloseTo(40, 0);
+    await page.waitForTimeout(150);
+    await page.mouse.move(x, y + 40);
+    await page.mouse.up();
+    await expect(dialog).toBeVisible();
+    await expect.poll(async () => Math.abs((await dialog.boundingBox())!.y - start)).toBeLessThan(1);
+  });
 });
 
 test('Shift+N opens Add only when character shortcuts are enabled and context permits', async ({ page }) => {
