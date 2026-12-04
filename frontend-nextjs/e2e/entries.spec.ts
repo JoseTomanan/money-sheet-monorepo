@@ -1,9 +1,12 @@
 import { test, expect } from "@playwright/test";
 
+test.beforeEach(async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2026-12-03T12:00:00"));
+});
+
 test("Entries opens a selected week from the static export", async ({
   page,
 }) => {
-  await page.clock.setFixedTime(new Date("2026-12-03T12:00:00"));
   await page.goto("/entries/?week=2026-11-29");
   await expect(page.getByRole("heading", { name: "Entries" })).toBeVisible();
   await expect(page.getByLabel("Week", { exact: true })).toHaveValue(
@@ -12,7 +15,6 @@ test("Entries opens a selected week from the static export", async ({
 });
 
 test("missing week defaults to the current Sunday", async ({ page }) => {
-  await page.clock.setFixedTime(new Date("2026-12-03T12:00:00"));
   await page.goto("/entries/");
   await expect(page.getByLabel("Week", { exact: true })).toHaveValue(
     "2026-11-29",
@@ -22,7 +24,6 @@ test("missing week defaults to the current Sunday", async ({ page }) => {
 test("the selected week shows its fixture entries in sheet order", async ({
   page,
 }) => {
-  await page.clock.setFixedTime(new Date("2026-12-03T12:00:00"));
   await page.goto("/entries/?week=2026-11-29");
   const rows = page.locator("[data-entry-row]");
   await expect(rows.filter({ hasText: "bon app" })).toBeVisible();
@@ -57,7 +58,6 @@ test("legacy Entries bookmark opens the corresponding Sunday and preserves setup
 test("week changes normalize and participate in browser history", async ({
   page,
 }) => {
-  await page.clock.setFixedTime(new Date("2026-12-03T12:00:00"));
   await page.goto("/entries/?week=2026-12-03&view=compact");
   await expect(page.getByLabel("Week", { exact: true })).toHaveValue(
     "2026-11-29",
@@ -130,7 +130,6 @@ test("category filters constrain entries and toggle off", async ({ page }) => {
 });
 
 test("current week control returns to this Sunday", async ({ page }) => {
-  await page.clock.setFixedTime(new Date("2026-12-03T12:00:00"));
   await page.goto("/entries/?week=2026-11-01");
   await page.getByRole("button", { name: "Current week" }).click();
   await expect(page.getByLabel("Week", { exact: true })).toHaveValue(
@@ -220,7 +219,6 @@ for (const width of [390, 1280]) {
 }
 
 test("week picker lists current and available weeks", async ({ page }) => {
-  await page.clock.setFixedTime(new Date("2026-12-03T12:00:00"));
   await page.goto("/entries/?week=2026-11-01");
   await page.getByRole("button", { name: /Choose week/ }).click();
   await expect(page.getByText("This week", { exact: true })).toBeVisible();
@@ -242,7 +240,6 @@ test("browser Back to Home does not add a week parameter", async ({ page }) => {
 test("invalid week falls back to the current week and normalizes the URL", async ({
   page,
 }) => {
-  await page.clock.setFixedTime(new Date("2026-12-03T12:00:00"));
   await page.goto("/entries/?week=2026-02-30&view=compact");
   await expect(page.getByLabel("Week", { exact: true })).toHaveValue(
     "2026-11-29",
@@ -257,4 +254,12 @@ test("week picker restores focus after selection", async ({ page }) => {
   await page.keyboard.press("Enter");
   await page.locator('[data-week-key="2026-11-01"]').click();
   await expect(trigger).toBeFocused();
+});
+
+test("Cancel returns focus to the Select trigger", async ({ page }) => {
+  await page.goto("/entries/?week=2026-11-29");
+  const select = page.getByRole("button", { name: "Enter bulk-select mode" });
+  await select.click();
+  await page.getByRole("button", { name: "Cancel", exact: true }).click();
+  await expect(select).toBeFocused();
 });

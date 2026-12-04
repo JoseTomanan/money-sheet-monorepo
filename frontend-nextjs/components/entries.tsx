@@ -145,6 +145,7 @@ export function Entries() {
   const cancel = () => {
     setSelectMode(false);
     setSelected(new Set());
+    requestAnimationFrame(() => selectButton.current?.focus());
   };
   useEffect(() => {
     const keyboard = (event: KeyboardEvent) => {
@@ -168,7 +169,6 @@ export function Entries() {
       ) {
         event.preventDefault();
         cancel();
-        requestAnimationFrame(() => selectButton.current?.focus());
       } else if (
         !event.altKey &&
         !event.ctrlKey &&
@@ -225,7 +225,7 @@ export function Entries() {
           aria-label={`Choose week, ${week ? weekLabel(week) : ""}`}
           onClick={() => setWeekPickerOpen(!weekPickerOpen)}
         >
-          {week ? weekLabel(week) : "Choose week"} ?
+          {week ? weekLabel(week) : "Choose week"}
         </button>
         {weekPickerOpen && (
           <div className="week-options">
