@@ -4,14 +4,84 @@ import * as Dialog from "@radix-ui/react-dialog";
 import { Home, List, Settings, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { FinancialProvider } from "../lib/financial";
+import {
+  FinancialProvider,
+  useConnectionEnvironment,
+  useFinancial,
+} from "../lib/financial";
+import { RealAdapter, userMessage } from "../../frontend/src/lib/adapter-real";
 import { ShellProvider, useShell } from "../lib/shell-contract";
 import { normalizeHomeHash, normalizeEntriesHash } from "../lib/routing.mjs";
 import { FeatureWiring } from "./feature-wiring";
+import { SyncStatus } from "./sync-status";
 
 type Preference = "system" | "light" | "dark";
 function SettingsPanel() {
-  const { setExternalOverlay } = useShell();
+  const { setExternalOverlay, registerCommands } = useShell();
+  const env = useConnectionEnvironment();
+  const financial = useFinancial();
+  const [open, setOpen] = useState(false);
+  const gate =
+    !!env &&
+    !env.connections.connection.current &&
+    !env.connections.mockMode.current;
+  const [gasUrl, setGasUrl] = useState("");
+  const [secret, setSecret] = useState("");
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    if (gate) setExternalOverlay("settings");
+    else if (!open) setExternalOverlay(null);
+  }, [gate, open, setExternalOverlay]);
+  useEffect(
+    () =>
+      registerCommands("settings-sync", [
+        {
+          id: "settings",
+          label: "Settings",
+          run: () => {
+            setGasUrl(env?.connections.connection.current?.gasUrl ?? "");
+            setSecret(env?.connections.connection.current?.apiSecret ?? "");
+            setError("");
+            setOpen(true);
+            setExternalOverlay("settings");
+          },
+        },
+        {
+          id: "sync",
+          label: financial?.syncStatus.action || "Sync",
+          run: () => {
+            void financial?.retrySync();
+          },
+          available: !!financial?.syncStatus.action,
+          unavailableReason: "Connect a spreadsheet first.",
+        },
+      ]),
+    [
+      registerCommands,
+      setExternalOverlay,
+      env,
+      financial,
+      financial?.syncStatus.action,
+    ],
+  );
+  async function save() {
+    setSaving(true);
+    setError("");
+    try {
+      const url = gasUrl.trim(),
+        key = secret.trim();
+      await new RealAdapter(() => null).validateConnection(url, key);
+      env?.connections.setConnection({ gasUrl: url, apiSecret: key });
+      setOpen(false);
+      setExternalOverlay(null);
+    } catch (cause) {
+      setError(userMessage(cause));
+    } finally {
+      setSaving(false);
+    }
+  }
   const [preference, setPreference] = useState<Preference>("system");
   useEffect(() => {
     const value = localStorage.getItem("theme-preference");
@@ -25,7 +95,17 @@ function SettingsPanel() {
   }
   return (
     <Dialog.Root
-      onOpenChange={(open) => setExternalOverlay(open ? "settings" : null)}
+      open={gate || open}
+      onOpenChange={(open) => {
+        if (gate && !open) return;
+        setOpen(open);
+        setExternalOverlay(open ? "settings" : null);
+        if (open) {
+          setGasUrl(env?.connections.connection.current?.gasUrl ?? "");
+          setSecret(env?.connections.connection.current?.apiSecret ?? "");
+          setError("");
+        }
+      }}
     >
       <Dialog.Trigger asChild>
         <button className="icon-button" aria-label="Settings">
@@ -36,16 +116,90 @@ function SettingsPanel() {
         <Dialog.Overlay className="overlay" />
         <Dialog.Content className="settings">
           <div className="settings-heading">
-            <Dialog.Title>Settings</Dialog.Title>
-            <Dialog.Close asChild>
-              <button className="icon-button" aria-label="Close settings">
-                <X size={20} />
-              </button>
-            </Dialog.Close>
+            <Dialog.Title>
+              {gate ? "Connect your spreadsheet" : "Settings"}
+            </Dialog.Title>
+            {!gate && (
+              <Dialog.Close asChild>
+                <button className="icon-button" aria-label="Close settings">
+                  <X size={20} />
+                </button>
+              </Dialog.Close>
+            )}
           </div>
           <Dialog.Description className="muted">
             Choose how Money Sheet looks on this device.
           </Dialog.Description>
+          <fieldset>
+            <legend>Connection</legend>
+            <label>
+              GAS web app URL
+              <input
+                aria-label="GAS web app URL"
+                value={gasUrl}
+                onChange={(event) => setGasUrl(event.target.value)}
+              />
+            </label>
+            <label>
+              API secret
+              <input
+                aria-label="API secret"
+                type="password"
+                value={secret}
+                onChange={(event) => setSecret(event.target.value)}
+              />
+            </label>
+            {error && <p role="alert">{error}</p>}
+            <button disabled={saving} onClick={() => void save()}>
+              Save Connection
+            </button>
+            {env?.connections.connection.current && (
+              <button
+                onClick={() => {
+                  const connection = env.connections.connection.current;
+                  if (!connection) return;
+                  const url = new URL(
+                    window.location.pathname,
+                    window.location.origin,
+                  );
+                  url.search = new URLSearchParams({
+                    gasUrl: connection.gasUrl,
+                    apiSecret: connection.apiSecret,
+                  }).toString();
+                  void navigator.clipboard
+                    .writeText(url.toString())
+                    .then(() => {
+                      setCopied(true);
+                      window.setTimeout(() => setCopied(false), 2000);
+                    })
+                    .catch(() => setError("Could not copy setup link."));
+                }}
+              >
+                {copied ? "Copied!" : "Copy setup link"}
+              </button>
+            )}
+            {financial?.legacyWork && env?.connections.connection.current && (
+              <div>
+                <p>
+                  Older pending saves are retained without a known destination.
+                  Associate them only if this URL is their original destination.
+                </p>
+                <p>{env.connections.connection.current.gasUrl}</p>
+                <button
+                  onClick={() => {
+                    if (
+                      window.confirm(
+                        `Confirm these older pending saves originally belonged to ${env.connections.connection.current?.gasUrl}. They may be delivered there on the next sync.`,
+                      )
+                    )
+                      void financial.recoverLegacyWork();
+                  }}
+                >
+                  Confirm original destination and recover
+                </button>
+              </div>
+            )}
+          </fieldset>
           <fieldset>
             <legend>Appearance</legend>
             <div className="theme-options">
@@ -66,6 +220,28 @@ function SettingsPanel() {
       </Dialog.Portal>
     </Dialog.Root>
   );
+}
+function MockBanner() {
+  const env = useConnectionEnvironment();
+  useFinancial();
+  return env?.connections.mockMode.current ? (
+    <div className="banner">
+      You're viewing mock data{" "}
+      <button
+        onClick={() => {
+          const prefix =
+            process.env.NEXT_PUBLIC_STORAGE_MODE === "fixture-svelte"
+              ? ""
+              : "next_";
+          localStorage.setItem(prefix + "ms_mock_dismissed", "1");
+          window.location.reload();
+        }}
+        aria-label="Exit Mock Mode"
+      >
+        Exit
+      </button>
+    </div>
+  ) : null;
 }
 export function Shell({ children }: { children: React.ReactNode }) {
   const [month, setMonth] = useState("");
@@ -92,7 +268,8 @@ export function Shell({ children }: { children: React.ReactNode }) {
     <FinancialProvider>
       <ShellProvider>
         <FeatureWiring />
-        <div className="banner">You&apos;re viewing mock data</div>
+        <SyncStatus />
+        <MockBanner />
         <div className="app">
           <header className="topbar">
             <span className="brand">{month}</span>
