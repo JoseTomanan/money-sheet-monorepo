@@ -8,6 +8,7 @@ A personal finances tracker. Google Apps Script (GAS) backend exposing an HTTP A
 money-sheet-monorepo/
 ├── clasp/          # GAS TypeScript source — independent package
 ├── frontend/       # Svelte 5 + Vite + Tailwind v4 — independent package
+??? frontend-nextjs/ # Next.js staging sibling, independent package
 ├── CONTEXT.md      # Domain glossary — read this first
 └── docs/adr/       # Architecture decision records
 ```
@@ -99,6 +100,10 @@ selection; do not introduce SvelteKit or browser-path routing.
 - I/O selection determines Tag picker domain: Incoming → Categories only; Outgoing → Subcategories only (grouped by Category)
 - All data fetching is client-side via `fetch()` to the GAS web app URL
 - GAS URL and API secret stored as Vite env vars (`VITE_GAS_URL`, `VITE_API_SECRET`)
+
+## frontend-nextjs/ (staging-nextjs)
+
+The independently installed Next.js App Router sibling is an in-progress port. Read [its contributor guide](frontend-nextjs/README.md), [DESIGN.md](DESIGN.md), and the [money-sheet-nextjs skill](.agents/skills/money-sheet-nextjs/SKILL.md) before changing it. Use Node 24; `npm run dev` serves port 3111. Its export is served at `/` on port 3112 by the browser test server, independently of the Svelte reference at port 1111 and `/money-sheet-monorepo/`. For static checks, fixtures, storage isolation, and same-clock comparisons follow the guide. The existing Svelte deployment remains authoritative until a separate deployment decision.
 
 ## Deployment
 

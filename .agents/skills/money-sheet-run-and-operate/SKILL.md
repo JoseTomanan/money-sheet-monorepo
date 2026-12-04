@@ -5,7 +5,12 @@ description: Runbook for running, building, deploying, and operating money-sheet
 
 # Run and operate money-sheet-monorepo
 
-Two independent packages: `clasp/` (Google Apps Script backend, TypeScript, pushed with the `clasp` CLI) and `frontend/` (Svelte 5 + Vite SPA). No root workspace — always `cd` into the package first. All facts below verified 2026-07-10.
+The independently installed packages include `clasp/` (Google Apps Script backend), `frontend/` (Svelte 5 + Vite SPA), `frontend-nextjs/` (staging Next.js frontend), and `tests/` (integration tests). No root workspace — always `cd` into the package first. All facts below verified 2026-07-10.
+
+
+## Next.js staging sibling
+
+`frontend-nextjs/` is another independent package on `staging-nextjs`. Use Node 24, `npm ci`, `npm run typecheck`, `npm test`, `npm run build`, and `npm run test:e2e` from that package. Next dev uses 3111; browser tests serve the export at `/` on 3112 or `NEXT_TEST_PORT`. Svelte retains port 1111 and `/money-sheet-monorepo/`. See [the Next.js contributor guide](../../../frontend-nextjs/README.md) and [Next.js skill](../money-sheet-nextjs/SKILL.md) for Mock Mode, fixture-only storage compatibility and credential-free intercepted GAS checks. `.github/workflows/nextjs-ci.yml` is the Next CI source of truth.
 
 ## Dev server
 
