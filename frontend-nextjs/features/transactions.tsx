@@ -165,13 +165,22 @@ export function TransactionsFeature() {
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
       const target = event.target;
-      if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== "k" || event.altKey || activeOverlay || (target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)))) return;
-      event.preventDefault();
-      openOverlay("command-menu");
+      if (activeOverlay || event.isComposing || (target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)))) return;
+      if ((event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        openOverlay("command-menu");
+        return;
+      }
+      if (!event.ctrlKey && !event.metaKey && !event.altKey && event.shiftKey && event.key.toLowerCase() === "n" && store && !store.loading && !store.error && !selectionMode) {
+        const prefix = process.env.NEXT_PUBLIC_STORAGE_MODE === "fixture-svelte" ? "" : "next_";
+        try { if (localStorage.getItem(prefix + "ms_character_shortcuts") === "false") return; } catch { /* Default to enabled when storage is unavailable. */ }
+        event.preventDefault();
+        openOverlay("add-entry");
+      }
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [activeOverlay, openOverlay]);
+  }, [activeOverlay, openOverlay, store, selectionMode]);
   return null;
 }
 

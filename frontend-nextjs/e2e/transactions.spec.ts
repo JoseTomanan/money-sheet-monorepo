@@ -289,3 +289,26 @@ test.describe('touch and reduced motion', () => {
     await expect(dialog.getByRole('button', { name: 'Dining', exact: true })).toHaveAttribute('aria-pressed', 'true');
   });
 });
+
+test('Shift+N opens Add only when character shortcuts are enabled and context permits', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: 'Add entry', exact: true })).toBeEnabled();
+  await page.keyboard.press('Shift+N');
+  const dialog = page.getByRole('dialog', { name: 'Add entry' });
+  await expect(dialog).toBeVisible();
+  await dialog.getByLabel('Description').focus();
+  await page.keyboard.press('Shift+N');
+  await expect(dialog.getByLabel('Description')).toHaveValue('N');
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  await page.evaluate(() => localStorage.setItem('next_ms_character_shortcuts', 'false'));
+  await page.keyboard.press('Shift+N');
+  await expect(dialog).toHaveCount(0);
+});
+
+
+test('Shift+N respects bulk selection', async ({ page }) => {
+  await page.goto('/entries/?week=2026-11-29');
+  await page.getByRole('button', { name: 'Enter bulk-select mode' }).click();
+  await page.keyboard.press('Shift+N');
+  await expect(page.getByRole('dialog', { name: 'Add entry' })).toHaveCount(0);
+});
