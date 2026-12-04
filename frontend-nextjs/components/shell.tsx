@@ -1,13 +1,14 @@
-"use client";
+﻿"use client";
 import { useEffect, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { Home, Settings, X } from "lucide-react";
 import Link from "next/link";
-import { FinancialProvider, useConnectionEnvironment } from "../lib/financial";
+import { FinancialProvider, useConnectionEnvironment, useFinancial } from "../lib/financial";
 import { RealAdapter, userMessage } from "../../frontend/src/lib/adapter-real";
 import { ShellProvider, useShell } from "../lib/shell-contract";
 import { normalizeHomeHash } from "../lib/routing.mjs";
 import { FeatureWiring } from "./feature-wiring";
+import { SyncStatus } from "./sync-status";
 
 type Preference = "system" | "light" | "dark";
 function SettingsPanel() {
@@ -38,7 +39,7 @@ function SettingsPanel() {
   }
   return (
     <Dialog.Root
-      onOpenChange={(open) => setExternalOverlay(open ? "settings" : null)}
+      onOpenChange={(open) => { setExternalOverlay(open ? "settings" : null); if (open) { setGasUrl(env?.connections.connection.current?.gasUrl ?? ""); setSecret(env?.connections.connection.current?.apiSecret ?? ""); setError(""); } }}
     >
       <Dialog.Trigger asChild>
         <button className="icon-button" aria-label="Settings">
@@ -87,6 +88,11 @@ function SettingsPanel() {
     </Dialog.Root>
   );
 }
+function MockBanner() {
+  const env = useConnectionEnvironment();
+  useFinancial();
+  return env?.connections.mockMode.current ? <div className="banner">You're viewing mock data</div> : null;
+}
 export function Shell({ children }: { children: React.ReactNode }) {
   const [month, setMonth] = useState("");
   useEffect(() => {
@@ -104,7 +110,8 @@ export function Shell({ children }: { children: React.ReactNode }) {
     <FinancialProvider>
       <ShellProvider>
         <FeatureWiring />
-        <div className="banner">You&apos;re viewing mock data</div>
+        <SyncStatus />
+        <MockBanner />
         <div className="app">
           <header className="topbar">
             <span className="brand">{month}</span>
@@ -122,3 +129,5 @@ export function Shell({ children }: { children: React.ReactNode }) {
     </FinancialProvider>
   );
 }
+
+
