@@ -497,3 +497,16 @@ test("recovery refuses to replace an existing scoped queue and reports why", asy
     ),
   ).toBeNull();
 });
+
+test('cold read failure offers an in-page retry that loads data', async ({ page }) => {
+  let fail = true;
+  await interceptGas(page, async ({ action, route }) => {
+    if (action === 'getMaster' && fail) { await route.fulfill({ status: 503, body: 'unavailable' }); return true; }
+  });
+  await page.goto('/?gasUrl=https%3A%2F%2Ffixture.invalid%2Fexec&apiSecret=fixture');
+  await expect(page.getByText('Could not load data')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Retry' })).toBeVisible();
+  fail = false;
+  await page.getByRole('button', { name: 'Retry' }).click();
+  await expect(page.getByText('On hand')).toBeVisible();
+});
