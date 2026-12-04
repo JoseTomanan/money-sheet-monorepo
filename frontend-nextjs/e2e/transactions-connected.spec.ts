@@ -106,8 +106,12 @@ test('ambiguous save remains frozen and retries with the original Mutation ID', 
   const row = page.locator('[data-entry-row]').filter({ hasText: 'Retry meal' });
   await expect(row).toHaveAttribute('aria-disabled', 'true');
   await page.getByRole('button', { name: 'Sync status' }).click();
-  await page.getByRole('dialog', { name: 'Sync status' }).getByRole('button', { name: 'Sync now' }).click();
+  await expect(page.getByRole('dialog', { name: 'Sync status' }).getByRole('button', { name: 'Sync now' })).toBeVisible();
+  await page.getByRole('button', { name: 'Close sync status' }).click();
+  await page.getByRole('button', { name: 'Command menu' }).click();
+  await page.getByRole('dialog', { name: 'Command menu' }).getByRole('button', { name: 'Sync now' }).click();
   await expect.poll(() => attempts).toBe(2);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   const writes = requests.filter(r => r.action === 'addEntry');
   expect(writes[1].body!.mutationId).toBe(writes[0].body!.mutationId);
   expect(writes[1].body).toEqual(writes[0].body);
