@@ -1,5 +1,22 @@
 "use client";
-/** #344 owns Entries commands and overlays. Register via useShell in an effect. */
+import { useEffect } from "react";
+import { useRouter } from "next/navigation";
+import { useShell } from "../lib/shell-contract";
+
 export function EntriesFeature() {
+  const router = useRouter();
+  const { registerCommands } = useShell();
+  useEffect(
+    () =>
+      registerCommands("entries-navigation", [
+        {
+          id: "navigate-entries",
+          label: "Go to Entries",
+          keywords: ["transactions", "week"],
+          run: () => router.push("/entries/"),
+        },
+      ]),
+    [registerCommands, router],
+  );
   return null;
 }
