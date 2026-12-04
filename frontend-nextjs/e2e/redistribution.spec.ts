@@ -222,3 +222,45 @@ test("ambiguous delivery freezes both legs and replays identical payload", async
   expect(writes[1].body).toEqual(writes[0].body);
   expect(writes[0].body!.mutationId).toEqual(expect.any(String));
 });
+
+test.describe("touch", () => {
+  test.use({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+  });
+  test("selects Categories and cancels at phone width", async ({ page }) => {
+    await interceptGas(page, async ({ action, route }) => {
+      if (action === "getCategories") {
+        await route.fulfill({
+          json: { categories: { FOOD: [], FINANCE: [] } },
+        });
+        return true;
+      }
+    });
+    await seedConnection(page);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/entries/");
+    const trigger = page.getByRole("button", {
+      name: "Redistribute",
+      exact: true,
+    });
+    await trigger.tap();
+    const dialog = page.getByRole("dialog", { name: "Redistribute Funds" });
+    await dialog
+      .getByRole("group", { name: "From (source)" })
+      .getByRole("button", { name: "FOOD" })
+      .tap();
+    await dialog
+      .getByRole("group", { name: "To (target)" })
+      .getByRole("button", { name: "FINANCE" })
+      .tap();
+    await dialog.getByLabel("Amount to move").fill("25");
+    await expect(
+      dialog.getByRole("button", { name: "Redistribute" }),
+    ).toBeEnabled();
+    await dialog.getByRole("button", { name: "Cancel" }).tap();
+    await expect(dialog).toBeHidden();
+    await expect(trigger).toBeFocused();
+  });
+});
