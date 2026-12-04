@@ -55,6 +55,21 @@ test('saves split legs together with a ditto description', async ({ page }) => {
   await expect(page.getByText('^^', { exact: true })).toBeVisible();
 });
 
+test('changing Direction resets a valid Split Entry draft', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Add entry', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Add entry' });
+  await chooseTag(dialog, 'Tag', 'FOOD', 'Dining');
+  await dialog.getByLabel('Amount', { exact: true }).fill('50');
+  await dialog.getByRole('button', { name: 'Add split' }).click();
+  await chooseTag(dialog, 'Split tag 2', 'FOOD', 'Groceries');
+  await dialog.getByLabel('Split amount 2').fill('25');
+  await dialog.getByLabel('Direction').selectOption('I');
+  await expect(dialog.getByLabel('Split amount 2')).toHaveCount(0);
+  await expect(dialog.getByLabel('Amount', { exact: true })).toHaveValue('');
+  await expect(dialog.getByRole('button', { name: 'FOOD', exact: true })).toHaveAttribute('aria-pressed', 'false');
+});
+
 
 test('keyboard selects and dispatches a filtered command', async ({ page }) => {
   await page.goto('/');
