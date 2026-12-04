@@ -99,3 +99,53 @@ test("bulk selection can select and clear eligible rows", async ({ page }) => {
   await page.getByRole("button", { name: "Clear all" }).click();
   await expect(page.getByText("0 selected")).toBeVisible();
 });
+
+test("category filters constrain entries and toggle off", async ({ page }) => {
+  await page.goto("/entries/?week=2026-11-29");
+  await page.getByRole("button", { name: /Food/ }).click();
+  await expect(
+    page.locator("[data-entry-row]").filter({ hasText: "bon app" }),
+  ).toBeVisible();
+  await expect(
+    page.locator("[data-entry-row]").filter({ hasText: "safe travels" }),
+  ).toHaveCount(0);
+  await page.getByRole("button", { name: /Food/ }).click();
+  await expect(
+    page.locator("[data-entry-row]").filter({ hasText: "safe travels" }),
+  ).toBeVisible();
+});
+
+test("current week control returns to this Sunday", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2026-12-03T12:00:00"));
+  await page.goto("/entries/?week=2026-11-01");
+  await page.getByRole("button", { name: "Current week" }).click();
+  await expect(page.getByLabel("Week")).toHaveValue("2026-11-29");
+  await expect(page).toHaveURL(/week=2026-11-29/);
+});
+
+test("entries are grouped by date", async ({ page }) => {
+  await page.goto("/entries/?week=2026-11-29");
+  const groups = page.locator("[data-date-group]");
+  await expect(groups.first()).toBeVisible();
+  const dates = await groups.evaluateAll((nodes) =>
+    nodes.map((n) => n.getAttribute("data-date-group")),
+  );
+  expect(new Set(dates).size).toBe(dates.length);
+});
+
+test("empty week offers Add Entry", async ({ page }) => {
+  await page.goto("/entries/?week=2000-01-02");
+  await expect(page.getByRole("button", { name: /add entry/i })).toBeVisible();
+});
+
+test("navigation marks Entries as current", async ({ page }) => {
+  await page.goto("/entries/");
+  await expect(page.getByRole("link", { name: "Entries" })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  await expect(page.getByRole("link", { name: "Home" })).not.toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+});

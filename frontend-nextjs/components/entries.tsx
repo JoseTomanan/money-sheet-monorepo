@@ -4,7 +4,9 @@ import {
   weekStartOf,
   compareEntriesForDisplay,
   splitRunPositions,
+  groupEntriesByDate,
 } from "../../frontend/src/lib/groupEntries";
+import { CATEGORIES, CATEGORY_ORDER } from "../../frontend/src/lib/theme";
 import { today } from "../../frontend/src/lib/format";
 import { useFinancial } from "../lib/financial";
 import { EntryRow } from "./entry-row";
@@ -14,10 +16,14 @@ import { normalizeWeek } from "../lib/routing.mjs";
 export function Entries() {
   const [week, setWeek] = useState("");
   const [direction, setDirection] = useState<"all" | "I" | "O">("all");
-  const [selectMode, setSelectMode] = useState(false);
+  const [category, setCategory] = useState("");
+
   const [selected, setSelected] = useState<Set<number>>(new Set());
   const store = useFinancial();
   const shell = useShell();
+  const selectMode = shell.selectionMode;
+  const setSelectMode = shell.setSelectionMode;
+  useEffect(() => () => setSelectMode(false), [setSelectMode]);
   useEffect(() => {
     const navigate = (event: KeyboardEvent) => {
       if (
@@ -78,10 +84,18 @@ export function Entries() {
     .filter(
       (e) =>
         weekStartOf(e.date) === week &&
-        (direction === "all" || e.direction === direction),
+        (direction === "all" || e.direction === direction) &&
+        (!category || e.mainCategory === category),
     )
     .sort(compareEntriesForDisplay);
-  const positions = splitRunPositions(entries);
+  const changeWeek = (value: string) => {
+    const selected = normalizeWeek(value, weekStartOf(today()));
+    const url = new URL(window.location.href);
+    url.searchParams.set("week", selected);
+    window.history.pushState(window.history.state, "", url);
+    setWeek(selected);
+  };
+  const dateGroups = groupEntriesByDate(entries);
   const eligible = entries.filter(
     (entry) =>
       entry.id >= 0 &&
@@ -109,18 +123,12 @@ export function Entries() {
         <input
           type="date"
           value={week}
-          onChange={(e) => {
-            const selected = normalizeWeek(
-              e.target.value,
-              weekStartOf(today()),
-            );
-            const url = new URL(window.location.href);
-            url.searchParams.set("week", selected);
-            window.history.pushState(window.history.state, "", url);
-            setWeek(selected);
-          }}
+          onChange={(e) => changeWeek(e.target.value)}
         />
       </label>
+      <button onClick={() => changeWeek(weekStartOf(today()))}>
+        Current week
+      </button>
       {selectMode ? (
         <>
           <button onClick={cancel}>Cancel</button>
@@ -166,50 +174,94 @@ export function Entries() {
             key={value}
             type="button"
             aria-pressed={direction === value}
-            onClick={() => setDirection(value)}
+            onClick={() => {
+              setDirection(value);
+              setCategory("");
+            }}
           >
             {label}
           </button>
         ))}
       </div>
-      <div className="entries">
-        {entries.map((entry, i) => (
-          <div
-            data-entry-row={entry.id}
-            key={entry.id}
-            role={selectMode ? "checkbox" : "button"}
-            aria-checked={selectMode ? selected.has(entry.id) : undefined}
-            tabIndex={0}
-            aria-disabled={
-              entry.id < 0 ||
-              store?.busyIds.has(entry.id) ||
-              store?.deletePendingIds.has(entry.id)
-            }
-            onClick={(e) => {
-              if (
-                entry.id >= 0 &&
-                !store?.busyIds.has(entry.id) &&
-                !store?.deletePendingIds.has(entry.id)
-              )
-                selectMode
-                  ? toggle(entry.id)
-                  : shell.openOverlay("edit-entry", entry, e.currentTarget);
-            }}
-            onKeyDown={(e) => {
-              if (
-                (e.key === "Enter" || (selectMode && e.key === " ")) &&
-                !e.repeat
-              )
-                e.currentTarget.click();
-            }}
+      <div role="group" aria-label="Category">
+        {CATEGORY_ORDER.filter((key) =>
+          (store?.entries ?? []).some(
+            (e) =>
+              e.mainCategory === key &&
+              (direction === "all" || e.direction === direction),
+          ),
+        ).map((key) => (
+          <button
+            key={key}
+            aria-pressed={category === key}
+            onClick={() => setCategory(category === key ? "" : key)}
           >
-            <EntryRow
-              entry={entry}
-              position={positions[i]}
-              currency={store?.config.currency ?? "?"}
-            />
-          </div>
+            {CATEGORIES[key].label}
+          </button>
         ))}
+      </div>
+      {!entries.length && !selectMode && (
+        <button
+          onClick={(e) =>
+            shell.openOverlay("add-entry", undefined, e.currentTarget)
+          }
+        >
+          + ADD ENTRY
+        </button>
+      )}
+      <div className="entries">
+        {dateGroups.map((group) => {
+          const positions = splitRunPositions(group);
+          return (
+            <div
+              className="date-group"
+              data-date-group={group[0].date}
+              key={group[0].date}
+            >
+              {group.map((entry, i) => (
+                <div
+                  data-entry-row={entry.id}
+                  key={entry.id}
+                  role={selectMode ? "checkbox" : "button"}
+                  aria-checked={selectMode ? selected.has(entry.id) : undefined}
+                  tabIndex={0}
+                  aria-disabled={
+                    entry.id < 0 ||
+                    store?.busyIds.has(entry.id) ||
+                    store?.deletePendingIds.has(entry.id)
+                  }
+                  onClick={(e) => {
+                    if (
+                      entry.id >= 0 &&
+                      !store?.busyIds.has(entry.id) &&
+                      !store?.deletePendingIds.has(entry.id)
+                    )
+                      selectMode
+                        ? toggle(entry.id)
+                        : shell.openOverlay(
+                            "edit-entry",
+                            entry,
+                            e.currentTarget,
+                          );
+                  }}
+                  onKeyDown={(e) => {
+                    if (
+                      (e.key === "Enter" || (selectMode && e.key === " ")) &&
+                      !e.repeat
+                    )
+                      e.currentTarget.click();
+                  }}
+                >
+                  <EntryRow
+                    entry={entry}
+                    position={positions[i]}
+                    currency={store?.config.currency ?? "\u20b1"}
+                  />
+                </div>
+              ))}
+            </div>
+          );
+        })}
       </div>
     </div>
   );
