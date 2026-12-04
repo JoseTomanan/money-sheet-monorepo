@@ -151,7 +151,9 @@ test("entries are grouped by date", async ({ page }) => {
 
 test("empty week offers Add Entry", async ({ page }) => {
   await page.goto("/entries/?week=2000-01-02");
-  await expect(page.getByRole("button", { name: /add entry/i })).toBeVisible();
+  await expect(
+    page.locator(".entries-view").getByRole("button", { name: /add entry/i }),
+  ).toBeVisible();
 });
 
 test("navigation marks Entries as current", async ({ page }) => {
@@ -216,3 +218,14 @@ for (const width of [390, 1280]) {
     ).toBeVisible();
   });
 }
+
+test("week picker lists current and available weeks", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2026-12-03T12:00:00"));
+  await page.goto("/entries/?week=2026-11-01");
+  await page.getByRole("button", { name: /Choose week/ }).click();
+  await expect(page.getByText("This week", { exact: true })).toBeVisible();
+  await page.locator('[data-week-key="2026-11-29"]').click();
+  await expect(page.getByLabel("Week", { exact: true })).toHaveValue(
+    "2026-11-29",
+  );
+});

@@ -5,6 +5,7 @@ import {
   compareEntriesForDisplay,
   splitRunPositions,
   groupEntriesByDate,
+  weekLabel,
 } from "../../frontend/src/lib/groupEntries";
 import { CATEGORIES, CATEGORY_ORDER } from "../../frontend/src/lib/theme";
 import { today } from "../../frontend/src/lib/format";
@@ -15,6 +16,7 @@ import { normalizeWeek } from "../lib/routing.mjs";
 
 export function Entries() {
   const selectButton = useRef<HTMLButtonElement>(null);
+  const [weekPickerOpen, setWeekPickerOpen] = useState(false);
   const [week, setWeek] = useState("");
   const [direction, setDirection] = useState<"all" | "I" | "O">("all");
   const [category, setCategory] = useState("");
@@ -29,6 +31,7 @@ export function Entries() {
     const navigate = (event: KeyboardEvent) => {
       if (
         shell.activeOverlay ||
+        weekPickerOpen ||
         event.altKey ||
         event.ctrlKey ||
         event.metaKey ||
@@ -63,7 +66,7 @@ export function Entries() {
     };
     window.addEventListener("keydown", navigate);
     return () => window.removeEventListener("keydown", navigate);
-  }, [shell.activeOverlay]);
+  }, [shell.activeOverlay, weekPickerOpen]);
   useEffect(() => {
     const read = () => {
       const url = new URL(window.location.href);
@@ -101,6 +104,19 @@ export function Entries() {
     date.setUTCDate(date.getUTCDate() + days);
     changeWeek(date.toISOString().slice(0, 10));
   };
+  const currentWeek = weekStartOf(today());
+  const weeks = Array.from(
+    new Set([
+      currentWeek,
+      week,
+      ...(store?.entries ?? [])
+        .filter((e) => direction === "all" || e.direction === direction)
+        .map((e) => weekStartOf(e.date)),
+    ]),
+  )
+    .filter(Boolean)
+    .sort()
+    .reverse();
   const dateGroups = groupEntriesByDate(entries);
   const eligible = entries.filter(
     (entry) =>
@@ -175,6 +191,53 @@ export function Entries() {
       >
         Redistribute
       </button>
+      <div
+        className="week-picker"
+        onBlur={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget))
+            setWeekPickerOpen(false);
+        }}
+        onKeyDown={(e) => {
+          if (e.key === "Escape") {
+            e.stopPropagation();
+            setWeekPickerOpen(false);
+            (
+              e.currentTarget.querySelector(
+                "[data-week-trigger]",
+              ) as HTMLElement
+            )?.focus();
+          }
+        }}
+      >
+        <button
+          data-week-trigger
+          aria-expanded={weekPickerOpen}
+          aria-label={`Choose week, ${week ? weekLabel(week) : ""}`}
+          onClick={() => setWeekPickerOpen(!weekPickerOpen)}
+        >
+          {week ? weekLabel(week) : "Choose week"} ?
+        </button>
+        {weekPickerOpen && (
+          <div className="week-options">
+            <div>This week</div>
+            {[currentWeek, ...weeks.filter((w) => w !== currentWeek)].map(
+              (key) => (
+                <button
+                  key={key}
+                  data-week-key={key}
+                  aria-current={key === week ? "true" : undefined}
+                  onClick={() => {
+                    changeWeek(key);
+                    setWeekPickerOpen(false);
+                  }}
+                >
+                  {weekLabel(key)}
+                </button>
+              ),
+            )}
+          </div>
+        )}
+      </div>
       <button
         aria-label="Previous week"
         disabled={!week}
