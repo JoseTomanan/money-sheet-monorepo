@@ -24,6 +24,31 @@ test("Entries opens redistribution and Cancel restores focus", async ({
   await expect(trigger).toBeFocused();
 });
 
+test("Category arrows move focus without selecting; Enter commits", async ({
+  page,
+}) => {
+  await interceptGas(page, async ({ action, route }) => {
+    if (action === "getCategories") {
+      await route.fulfill({ json: { categories: { FOOD: [], FINANCE: [] } } });
+      return true;
+    }
+  });
+  await seedConnection(page);
+  await page.goto("/entries/");
+  await page.getByRole("button", { name: "Redistribute", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Redistribute Funds" });
+  const source = dialog.getByRole("group", { name: "From (source)" });
+  const food = source.getByRole("button", { name: "FOOD" });
+  const finance = source.getByRole("button", { name: "FINANCE" });
+  await food.focus();
+  await food.press("ArrowRight");
+  await expect(finance).toBeFocused();
+  await expect(finance).toHaveAttribute("aria-pressed", "false");
+  await finance.press("Enter");
+  await expect(finance).toHaveAttribute("aria-pressed", "true");
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+});
+
 test("command availability follows Entries and keyboard submits a rounded ordered pair", async ({
   page,
 }) => {

@@ -28,6 +28,20 @@ function RedistributionSheet({ close }: { close: () => void }) {
     if (result.accepted) close();
     else setError(result.error ?? "Could not save on this device. Try again.");
   }
+  function moveCategoryFocus(event: React.KeyboardEvent<HTMLDivElement>) {
+    if (
+      !["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key)
+    )
+      return;
+    const buttons = Array.from(
+      event.currentTarget.querySelectorAll<HTMLButtonElement>("button"),
+    );
+    const index = buttons.indexOf(document.activeElement as HTMLButtonElement);
+    if (index < 0 || !buttons.length) return;
+    event.preventDefault();
+    const delta = event.key === "ArrowLeft" || event.key === "ArrowUp" ? -1 : 1;
+    buttons[(index + delta + buttons.length) % buttons.length].focus();
+  }
   return (
     <Dialog.Root
       open
@@ -80,7 +94,7 @@ function RedistributionSheet({ close }: { close: () => void }) {
           ).map(([label, selected, select]) => (
             <fieldset className="tag-picker" key={label}>
               <legend>{label}</legend>
-              <div className="tag-choices">
+              <div className="tag-choices" onKeyDown={moveCategoryFocus}>
                 {ordered.map((category) => (
                   <button
                     type="button"
