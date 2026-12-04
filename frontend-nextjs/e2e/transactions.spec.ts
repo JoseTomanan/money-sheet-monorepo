@@ -8,7 +8,7 @@ async function chooseTag(dialog: Locator, label: string, category: string, sub?:
 
 test.beforeEach(async ({ page }) => { await page.clock.setFixedTime(new Date('2026-12-03T12:00:00')); });
 
-const entriesTest = process.env.NEXT_ENTRIES_TESTS === '1' ? test : test.skip;
+const entriesTest = test;
 
 test('keyboard command menu filters and restores focus', async ({ page }) => {
   await page.goto('/');
@@ -208,10 +208,84 @@ test('arrow keys traverse command results and dispatch the selected action', asy
   await page.goto('/');
   await page.keyboard.press('Control+k');
   const menu = page.getByRole('dialog', { name: 'Command menu' });
-  await menu.getByRole('textbox').focus();
+  const add = menu.getByRole('button', { name: 'Add entry' });
+  await expect(add).toBeEnabled();
+  await add.focus();
+  await page.keyboard.press('ArrowUp');
+  await expect(add).not.toBeFocused();
   await page.keyboard.press('ArrowDown');
-  await page.keyboard.press('ArrowDown');
-  await expect(menu.getByRole('button', { name: 'Add entry' })).toBeFocused();
+  await expect(add).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('dialog', { name: 'Add entry' })).toBeVisible();
+});
+
+
+test('Date row opens native picker and keyboard changes the visible value', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Add entry', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Add entry' });
+  const date = dialog.getByLabel('Date', { exact: true });
+  await date.evaluate((input: HTMLInputElement) => { input.showPicker = () => { input.dataset.pickerOpened = 'yes'; }; });
+  await dialog.getByText('Date', { exact: true }).click();
+  await expect(date).toHaveAttribute('data-picker-opened', 'yes');
+  await expect(date).toBeFocused();
+  await date.fill('2026-11-30');
+  await page.keyboard.press('ArrowUp');
+  await expect(date).not.toHaveValue('2026-11-30');
+});
+
+test('Tag drill-in retains keyboard focus and bare Category selection', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Add entry', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Add entry' });
+  const food = dialog.getByRole('button', { name: 'FOOD', exact: true });
+  await food.focus();
+  await page.keyboard.press('Enter');
+  await expect(food).toBeFocused();
+  await expect(food).toHaveAttribute('aria-pressed', 'true');
+  await page.keyboard.press('Enter');
+  await expect(food).toBeFocused();
+  await expect(food).toHaveAttribute('aria-pressed', 'true');
+});
+
+for (const [locale, timezoneId, width] of [
+  ['en-US', 'America/Los_Angeles', 390],
+  ['en-GB', 'Pacific/Kiritimati', 1440],
+] as const) {
+  test.describe(`${locale} ${timezoneId}`, () => {
+    test.use({ locale, timezoneId, viewport: { width, height: 844 } });
+    test('saves and edits the same calendar day', async ({ page }) => {
+      await page.clock.setFixedTime(new Date('2026-11-30T12:00:00Z'));
+      await page.goto('/entries/?week=2026-11-29');
+      await page.getByRole('button', { name: 'Add entry', exact: true }).click();
+      const dialog = page.getByRole('dialog', { name: 'Add entry' });
+      const date = dialog.getByLabel('Date', { exact: true });
+      await expect(date).toHaveValue(timezoneId === 'Pacific/Kiritimati' ? '2026-12-01' : '2026-11-30');
+      await date.fill('2026-12-01');
+      await dialog.getByLabel('Description').fill('Boundary date test');
+      await chooseTag(dialog, 'Tag', 'FOOD');
+      await dialog.getByLabel('Amount').fill('42');
+      await dialog.getByRole('button', { name: 'Save', exact: true }).click();
+      await page.locator('[data-entry-row]').filter({ hasText: 'Boundary date test' }).click();
+      await expect(page.getByRole('dialog', { name: 'Edit entry' }).getByLabel('Date', { exact: true })).toHaveValue('2026-12-01');
+    });
+  });
+}
+
+test.describe('touch and reduced motion', () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
+  test('Date row opens the picker and Tag choices remain usable', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Add entry', exact: true }).tap();
+    const dialog = page.getByRole('dialog', { name: 'Add entry' });
+    const date = dialog.getByLabel('Date', { exact: true });
+    await date.evaluate((input: HTMLInputElement) => { input.showPicker = () => { input.dataset.pickerOpened = 'yes'; }; });
+    await dialog.getByText('Date', { exact: true }).tap();
+    await expect(date).toHaveAttribute('data-picker-opened', 'yes');
+    await expect(date).toHaveCSS('font-size', '16px');
+    await dialog.getByRole('button', { name: 'FOOD', exact: true }).tap();
+    await dialog.getByRole('button', { name: 'Dining', exact: true }).tap();
+    await expect(dialog.getByRole('button', { name: 'Dining', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  });
 });

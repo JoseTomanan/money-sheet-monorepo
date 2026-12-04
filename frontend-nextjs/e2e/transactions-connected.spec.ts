@@ -9,7 +9,6 @@ async function chooseTag(dialog: Locator, label: string, category: string, sub?:
 test.beforeEach(async ({ page }) => { await page.clock.setFixedTime(new Date('2026-12-03T12:00:00')); });
 import type { Page, Route } from '@playwright/test';
 
-test.skip(process.env.NEXT_CONNECTED_TESTS !== '1', 'requires the #345 Connection provider integration');
 
 async function seedConnection(page: Page) {
   await page.addInitScript(() => localStorage.setItem('next_ms_connection', JSON.stringify({ gasUrl: 'https://fixture.invalid/exec', apiSecret: 'fixture-secret' })));

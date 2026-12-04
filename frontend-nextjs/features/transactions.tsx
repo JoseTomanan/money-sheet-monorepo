@@ -33,6 +33,7 @@ function TagPicker({ label, direction, categories, tag, onChange }: { label: str
 
 function EntryForm({ close, payload }: { close: () => void; payload?: unknown }) {
   const entry = payload as Entry | undefined;
+  const dateInput = useRef<HTMLInputElement>(null);
   const store = useFinancial();
   const [date, setDate] = useState(() => { if (entry) return entry.date; const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; });
   const [description, setDescription] = useState(entry?.description ?? "");
@@ -64,7 +65,13 @@ function EntryForm({ close, payload }: { close: () => void; payload?: unknown })
       <button type="button" onClick={() => { const result = store?.submitDeleteEntry(entry.id); if (result?.accepted) close(); else setError(result?.error ?? "Could not delete this entry."); }}>Delete</button>
     </> : <>
     <Dialog.Title>{entry ? "Edit entry" : "Add entry"}</Dialog.Title><Dialog.Description className="muted">Record a transaction.</Dialog.Description>
-    <label>Date <input type="date" value={date} onChange={event => setDate(event.target.value)} /></label>
+    <label onClick={event => {
+      const input = dateInput.current;
+      if (!input || event.detail === 0 || (event.target === input && typeof input.showPicker !== "function")) return;
+      event.preventDefault();
+      input.focus();
+      if (typeof input.showPicker === "function") input.showPicker(); else input.click();
+    }}>Date <input ref={dateInput} type="date" value={date} onChange={event => setDate(event.target.value)} /></label>
     <label>Description <input value={description} onChange={event => setDescription(event.target.value)} /></label>
     <label>Direction <select value={direction} onChange={event => { setDirection(event.target.value as Direction); setTag(""); }}><option value="O">Outgoing</option><option value="I">Incoming</option></select></label>
     <TagPicker label="Tag" direction={direction} categories={store?.categories ?? {}} tag={tag} onChange={setTag} />
