@@ -11,6 +11,8 @@ import { EntryRow } from "./entry-row";
 
 export function Home() {
   const store = useFinancial();
+  if (store?.error && !store.hasSnapshot)
+    return <LoadError message={store.error} retry={() => void store.retrySync()} />;
   if (!store?.hasSnapshot || store.loading)
     return (
       <div
@@ -57,6 +59,7 @@ export function Home() {
   const date = latestEntryDate(store.entries);
   return (
     <div className="home">
+      {store.error && <LoadError message={store.error} retry={() => void store.retrySync()} />}
       <div className="page-heading">
         <h1>
           {store.config.nickname ? `Hi, ${store.config.nickname}.` : "Hi!"}
@@ -129,4 +132,8 @@ export function Home() {
       </div>
     </div>
   );
+}
+
+function LoadError({ message, retry }: { message: string; retry: () => void }) {
+  return <div className="load-error" role="alert"><strong>Could not load data</strong><p>{message}</p><button onClick={retry}>Retry</button></div>;
 }

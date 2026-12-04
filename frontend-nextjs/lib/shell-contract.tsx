@@ -24,6 +24,8 @@ export type OverlayRenderer = ComponentType<{
 type Overlay = { id: string; payload?: unknown } | null;
 type Contract = {
   commands: ShellCommand[];
+  selectionMode: boolean;
+  setSelectionMode: (value: boolean) => void;
   activeOverlay: string | null;
   setExternalOverlay: (id: string | null) => void;
   registerCommands: (owner: string, commands: ShellCommand[]) => () => void;
@@ -47,6 +49,7 @@ export function ShellProvider({ children }: { children: React.ReactNode }) {
     {},
   );
   const [active, setActive] = useState<Overlay>(null);
+  const [selectionMode, setSelectionMode] = useState(false);
   const [external, setExternalOverlay] = useState<string | null>(null);
   const focus = useRef<HTMLElement | null>(null);
   const registerCommands = useCallback<Contract["registerCommands"]>(
@@ -95,6 +98,8 @@ export function ShellProvider({ children }: { children: React.ReactNode }) {
   const value = useMemo<Contract>(
     () => ({
       commands: Object.values(commands).flat(),
+      selectionMode,
+      setSelectionMode,
       activeOverlay: external ?? active?.id ?? null,
       setExternalOverlay,
       registerCommands,
@@ -104,6 +109,7 @@ export function ShellProvider({ children }: { children: React.ReactNode }) {
     }),
     [
       commands,
+      selectionMode,
       active,
       external,
       registerCommands,
