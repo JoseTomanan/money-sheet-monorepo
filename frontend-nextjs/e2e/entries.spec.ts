@@ -229,3 +229,12 @@ test("week picker lists current and available weeks", async ({ page }) => {
     "2026-11-29",
   );
 });
+
+test("browser Back to Home does not add a week parameter", async ({ page }) => {
+  await page.goto("/?view=compact");
+  await page.getByRole("link", { name: "Entries" }).click();
+  await expect(page.getByRole("heading", { name: "Entries" })).toBeVisible();
+  await page.goBack();
+  await expect(page.getByText("On hand")).toBeVisible();
+  await expect(page).toHaveURL(/\/\?view=compact$/);
+});

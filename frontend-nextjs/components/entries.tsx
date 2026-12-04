@@ -70,6 +70,7 @@ export function Entries() {
   useEffect(() => {
     const read = () => {
       const url = new URL(window.location.href);
+      if (!/^\/entries\/?$/.test(url.pathname)) return;
       const selected = normalizeWeek(
         url.searchParams.get("week"),
         weekStartOf(today()),
@@ -124,6 +125,13 @@ export function Entries() {
       !store?.busyIds.has(entry.id) &&
       !store?.deletePendingIds.has(entry.id),
   );
+  const selectedEntries = (store?.entries ?? []).filter(
+    (entry) =>
+      selected.has(entry.id) &&
+      entry.id >= 0 &&
+      !store?.busyIds.has(entry.id) &&
+      !store?.deletePendingIds.has(entry.id),
+  );
   const allSelected =
     eligible.length > 0 && eligible.every((entry) => selected.has(entry.id));
   const toggle = (id: number) =>
@@ -166,11 +174,11 @@ export function Entries() {
         !event.metaKey &&
         !event.shiftKey &&
         event.key === "Delete" &&
-        selected.size
+        selectedEntries.length
       ) {
         event.preventDefault();
         shell.openOverlay("delete-entries", {
-          entries: eligible.filter((e) => selected.has(e.id)),
+          entries: selectedEntries,
           onAccepted: cancel,
         });
       }
@@ -275,12 +283,12 @@ export function Entries() {
           >
             {allSelected ? "Clear all" : "Select all"}
           </button>
-          <span>{selected.size} selected</span>
+          <span>{selectedEntries.length} selected</span>
           <button
-            disabled={!selected.size}
+            disabled={!selectedEntries.length}
             onClick={() =>
               shell.openOverlay("delete-entries", {
-                entries: eligible.filter((e) => selected.has(e.id)),
+                entries: selectedEntries,
                 onAccepted: cancel,
               })
             }
@@ -383,8 +391,10 @@ export function Entries() {
                     if (
                       (e.key === "Enter" || (selectMode && e.key === " ")) &&
                       !e.repeat
-                    )
+                    ) {
+                      e.preventDefault();
                       e.currentTarget.click();
+                    }
                   }}
                 >
                   <EntryRow
