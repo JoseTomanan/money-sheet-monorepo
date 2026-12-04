@@ -540,3 +540,159 @@ input:focus-visible {
     width: 100%;
   }
 }
+
+.entries-view {
+  padding: 0 16px 110px;
+}
+.entries-view h1 {
+  font-size: 30px;
+  letter-spacing: -0.04em;
+  margin: 4px 0 12px;
+}
+.entries-count {
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 400;
+}
+.entries-view button {
+  min-height: 44px;
+  border: 0;
+  border-radius: 8px;
+  padding: 0 10px;
+  background: transparent;
+  cursor: pointer;
+}
+.entries-view button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.entries-view input {
+  min-height: 44px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0 8px;
+  background: var(--card);
+  color: var(--fg);
+}
+.entries-direction,
+.entries-categories {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+}
+.entries-direction {
+  margin-top: 12px;
+  background: var(--card);
+  border-radius: 12px;
+  padding: 3px;
+}
+.entries-direction button {
+  flex: 1;
+}
+.entries-view button[aria-pressed="true"] {
+  color: var(--accent);
+  background: var(--border);
+  font-weight: 600;
+}
+.entries-categories button {
+  flex: none;
+  color: var(--muted);
+}
+.entries-view .entries {
+  margin: 8px 0;
+  overflow: visible;
+}
+.entries-view .date-group {
+  overflow: hidden;
+  border-radius: 14px;
+  box-shadow: var(--shadow);
+  margin-bottom: 8px;
+}
+.entries-view [data-entry-row] {
+  position: relative;
+  cursor: pointer;
+}
+.entries-view [data-entry-row] + [data-entry-row] {
+  border-top: 1px solid var(--border);
+}
+.entries-view [aria-disabled="true"] {
+  opacity: 0.6;
+  cursor: default;
+}
+.entries-view [aria-checked="true"] .entry {
+  background: color-mix(in srgb, var(--accent) 12%, var(--card));
+}
+.entry-pending {
+  position: absolute;
+  right: 12px;
+  bottom: 1px;
+  color: var(--muted);
+  font-size: 10px;
+}
+@media (min-width: 1024px) {
+  .entries-view {
+    padding: 0 24px 100px;
+  }
+  .entries-view .entries {
+    max-width: 720px;
+  }
+}
+
+.entries-view [role="checkbox"] .entry {
+  padding-left: 38px;
+}
+.entries-view [role="checkbox"]::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  left: 12px;
+  top: 17px;
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--border);
+  border-radius: 5px;
+}
+.entries-view [role="checkbox"][aria-checked="true"]::before {
+  content: "?";
+  color: white;
+  background: var(--accent);
+  border-color: var(--accent);
+  font-size: 12px;
+  line-height: 12px;
+  text-align: center;
+}
+
+.week-picker {
+  position: relative;
+  display: inline-block;
+}
+.week-options {
+  position: absolute;
+  z-index: 5;
+  top: 100%;
+  left: 0;
+  min-width: 220px;
+  max-height: 280px;
+  overflow-y: auto;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: var(--shadow);
+  padding: 4px;
+}
+.week-options div {
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  padding: 6px 10px;
+}
+.week-options button {
+  display: block;
+  width: 100%;
+  text-align: left;
+}
+.week-options button[aria-current] {
+  color: var(--accent);
+  font-weight: 600;
+}
