@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   weekStartOf,
   compareEntriesForDisplay,
@@ -14,6 +14,7 @@ import { useShell } from "../lib/shell-contract";
 import { normalizeWeek } from "../lib/routing.mjs";
 
 export function Entries() {
+  const selectButton = useRef<HTMLButtonElement>(null);
   const [week, setWeek] = useState("");
   const [direction, setDirection] = useState<"all" | "I" | "O">("all");
   const [category, setCategory] = useState("");
@@ -95,6 +96,11 @@ export function Entries() {
     window.history.pushState(window.history.state, "", url);
     setWeek(selected);
   };
+  const shiftWeek = (days: number) => {
+    const date = new Date(week + "T00:00:00Z");
+    date.setUTCDate(date.getUTCDate() + days);
+    changeWeek(date.toISOString().slice(0, 10));
+  };
   const dateGroups = groupEntriesByDate(entries);
   const eligible = entries.filter(
     (entry) =>
@@ -115,9 +121,67 @@ export function Entries() {
     setSelectMode(false);
     setSelected(new Set());
   };
+  useEffect(() => {
+    const keyboard = (event: KeyboardEvent) => {
+      if (!selectMode || shell.activeOverlay || event.repeat) return;
+      const target = event.target as HTMLElement;
+      if (target.closest("input, textarea, select, [contenteditable=true]"))
+        return;
+      if (
+        (event.ctrlKey || event.metaKey) &&
+        !event.shiftKey &&
+        event.key.toLowerCase() === "a"
+      ) {
+        event.preventDefault();
+        setSelected(new Set(eligible.map((e) => e.id)));
+      } else if (
+        !event.altKey &&
+        !event.ctrlKey &&
+        !event.metaKey &&
+        !event.shiftKey &&
+        event.key === "Escape"
+      ) {
+        event.preventDefault();
+        cancel();
+        requestAnimationFrame(() => selectButton.current?.focus());
+      } else if (
+        !event.altKey &&
+        !event.ctrlKey &&
+        !event.metaKey &&
+        !event.shiftKey &&
+        event.key === "Delete" &&
+        selected.size
+      ) {
+        event.preventDefault();
+        shell.openOverlay("delete-entries", {
+          entries: eligible.filter((e) => selected.has(e.id)),
+          onAccepted: cancel,
+        });
+      }
+    };
+    window.addEventListener("keydown", keyboard);
+    return () => window.removeEventListener("keydown", keyboard);
+  });
   return (
-    <div className="home">
-      <h1>Entries</h1>
+    <div className="home entries-view">
+      <h1>
+        Entries <span className="entries-count">{entries.length}</span>
+      </h1>
+      <button
+        disabled={!store || store.loading || store.hasSnapshot === false}
+        onClick={(e) =>
+          shell.openOverlay("redistribute", undefined, e.currentTarget)
+        }
+      >
+        Redistribute
+      </button>
+      <button
+        aria-label="Previous week"
+        disabled={!week}
+        onClick={() => shiftWeek(-7)}
+      >
+        &lt;
+      </button>
       <label>
         Week{" "}
         <input
@@ -126,6 +190,13 @@ export function Entries() {
           onChange={(e) => changeWeek(e.target.value)}
         />
       </label>
+      <button
+        aria-label="Next week"
+        disabled={!week}
+        onClick={() => shiftWeek(7)}
+      >
+        &gt;
+      </button>
       <button onClick={() => changeWeek(weekStartOf(today()))}>
         Current week
       </button>
@@ -156,13 +227,14 @@ export function Entries() {
         </>
       ) : (
         <button
+          ref={selectButton}
           aria-label="Enter bulk-select mode"
           onClick={() => setSelectMode(true)}
         >
           Select
         </button>
       )}
-      <div role="group" aria-label="Direction">
+      <div className="entries-direction" role="group" aria-label="Direction">
         {(
           [
             ["all", "All"],
@@ -183,7 +255,7 @@ export function Entries() {
           </button>
         ))}
       </div>
-      <div role="group" aria-label="Category">
+      <div className="entries-categories" role="group" aria-label="Category">
         {CATEGORY_ORDER.filter((key) =>
           (store?.entries ?? []).some(
             (e) =>
@@ -257,6 +329,16 @@ export function Entries() {
                     position={positions[i]}
                     currency={store?.config.currency ?? "\u20b1"}
                   />
+                  {store?.localIds.has(entry.id) && (
+                    <span className="entry-pending">Pending sync</span>
+                  )}
+                  {store?.busyIds.has(entry.id) &&
+                    !store.localIds.has(entry.id) && (
+                      <span className="entry-pending">Saving</span>
+                    )}
+                  {store?.deletePendingIds.has(entry.id) && (
+                    <span className="entry-pending">Deleting</span>
+                  )}
                 </div>
               ))}
             </div>

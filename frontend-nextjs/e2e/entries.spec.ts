@@ -1,4 +1,4 @@
-﻿import { test, expect } from "@playwright/test";
+import { test, expect } from "@playwright/test";
 
 test("Entries opens a selected week from the static export", async ({
   page,
@@ -6,13 +6,17 @@ test("Entries opens a selected week from the static export", async ({
   await page.clock.setFixedTime(new Date("2026-12-03T12:00:00"));
   await page.goto("/entries/?week=2026-11-29");
   await expect(page.getByRole("heading", { name: "Entries" })).toBeVisible();
-  await expect(page.getByLabel("Week")).toHaveValue("2026-11-29");
+  await expect(page.getByLabel("Week", { exact: true })).toHaveValue(
+    "2026-11-29",
+  );
 });
 
 test("missing week defaults to the current Sunday", async ({ page }) => {
   await page.clock.setFixedTime(new Date("2026-12-03T12:00:00"));
   await page.goto("/entries/");
-  await expect(page.getByLabel("Week")).toHaveValue("2026-11-29");
+  await expect(page.getByLabel("Week", { exact: true })).toHaveValue(
+    "2026-11-29",
+  );
 });
 
 test("the selected week shows its fixture entries in sheet order", async ({
@@ -45,7 +49,9 @@ test("legacy Entries bookmark opens the corresponding Sunday and preserves setup
   await page.goto("/?setup=1#/entries/2026-12-03");
   await expect(page.getByRole("heading", { name: "Entries" })).toBeVisible();
   await expect(page).toHaveURL(/\/entries\/\?setup=1&week=2026-11-29$/);
-  await expect(page.getByLabel("Week")).toHaveValue("2026-11-29");
+  await expect(page.getByLabel("Week", { exact: true })).toHaveValue(
+    "2026-11-29",
+  );
 });
 
 test("week changes normalize and participate in browser history", async ({
@@ -53,14 +59,22 @@ test("week changes normalize and participate in browser history", async ({
 }) => {
   await page.clock.setFixedTime(new Date("2026-12-03T12:00:00"));
   await page.goto("/entries/?week=2026-12-03&view=compact");
-  await expect(page.getByLabel("Week")).toHaveValue("2026-11-29");
-  await page.getByLabel("Week").fill("2026-12-10");
-  await expect(page.getByLabel("Week")).toHaveValue("2026-12-06");
+  await expect(page.getByLabel("Week", { exact: true })).toHaveValue(
+    "2026-11-29",
+  );
+  await page.getByLabel("Week", { exact: true }).fill("2026-12-10");
+  await expect(page.getByLabel("Week", { exact: true })).toHaveValue(
+    "2026-12-06",
+  );
   await expect(page).toHaveURL(/week=2026-12-06.*view=compact/);
   await page.goBack();
-  await expect(page.getByLabel("Week")).toHaveValue("2026-11-29");
+  await expect(page.getByLabel("Week", { exact: true })).toHaveValue(
+    "2026-11-29",
+  );
   await page.goForward();
-  await expect(page.getByLabel("Week")).toHaveValue("2026-12-06");
+  await expect(page.getByLabel("Week", { exact: true })).toHaveValue(
+    "2026-12-06",
+  );
 });
 
 test("arrow keys traverse Entries rows", async ({ page }) => {
@@ -119,7 +133,9 @@ test("current week control returns to this Sunday", async ({ page }) => {
   await page.clock.setFixedTime(new Date("2026-12-03T12:00:00"));
   await page.goto("/entries/?week=2026-11-01");
   await page.getByRole("button", { name: "Current week" }).click();
-  await expect(page.getByLabel("Week")).toHaveValue("2026-11-29");
+  await expect(page.getByLabel("Week", { exact: true })).toHaveValue(
+    "2026-11-29",
+  );
   await expect(page).toHaveURL(/week=2026-11-29/);
 });
 
@@ -149,3 +165,54 @@ test("navigation marks Entries as current", async ({ page }) => {
     "page",
   );
 });
+
+test("Entries offers redistribution", async ({ page }) => {
+  await page.goto("/entries/");
+  await expect(
+    page.getByRole("button", { name: "Redistribute" }),
+  ).toBeVisible();
+});
+
+test("week arrows move by seven days", async ({ page }) => {
+  await page.goto("/entries/?week=2026-11-29");
+  await page.getByRole("button", { name: "Previous week" }).click();
+  await expect(page.getByLabel("Week", { exact: true })).toHaveValue(
+    "2026-11-22",
+  );
+  await page.getByRole("button", { name: "Next week" }).click();
+  await expect(page.getByLabel("Week", { exact: true })).toHaveValue(
+    "2026-11-29",
+  );
+});
+
+test("bulk selection supports keyboard select all and Escape", async ({
+  page,
+}) => {
+  await page.goto("/entries/?week=2026-11-29");
+  await page.getByRole("button", { name: "Enter bulk-select mode" }).click();
+  await page.keyboard.press("Control+a");
+  await expect(
+    page.getByRole("button", { name: "Delete", exact: true }),
+  ).toBeEnabled();
+  await page.keyboard.press("Escape");
+  await expect(
+    page.getByRole("button", { name: "Enter bulk-select mode" }),
+  ).toBeFocused();
+});
+
+for (const width of [390, 1280]) {
+  test(`Entries remains usable at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 850 });
+    await page.goto("/entries/?week=2026-11-29");
+    await expect(page.locator("[data-entry-row]").first()).toBeVisible();
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+    await page.getByRole("button", { name: "Enter bulk-select mode" }).click();
+    await expect(
+      page.getByRole("button", { name: "Select all" }),
+    ).toBeVisible();
+  });
+}
