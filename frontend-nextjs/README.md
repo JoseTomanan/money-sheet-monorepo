@@ -32,7 +32,7 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-`npm run build` creates `out/`. `npm run test:e2e` starts `node tests/static-server.mjs` against that export at `http://127.0.0.1:3112/` and stops it afterward. To inspect the export manually, build first, then run `node tests/static-server.mjs` and open that URL. Set `NEXT_TEST_PORT=3145` (PowerShell: `$env:NEXT_TEST_PORT = "3145"`) before both server and test invocation for another free port. Stop a manually started server before starting a Playwright run on that port. The server serves export `.txt` route parts as `text/x-component` for client navigation; do not substitute a generic server without checking that behavior. The static export is served at `/`. The Svelte base path is `/money-sheet-monorepo/`.
+`npm run build` creates `out/` and runs `postbuild` to normalize exported route segments for client navigation on Windows. Use the npm build command so that this step runs. `npm run test:e2e` starts `node tests/static-server.mjs` against that export at `http://127.0.0.1:3112/` and stops it afterward. To inspect the export manually, build first, then run `node tests/static-server.mjs` and open that URL. Set `NEXT_TEST_PORT=3145` (PowerShell: `$env:NEXT_TEST_PORT = "3145"`) before both server and test invocation for another free port. Stop a manually started server before starting a Playwright run on that port. The server serves export `.txt` route parts as `text/x-component` for client navigation; do not substitute a generic server without checking that behavior. The static export is served at `/`. The Svelte base path is `/money-sheet-monorepo/`.
 
 ## Storage and synthetic fixtures
 
