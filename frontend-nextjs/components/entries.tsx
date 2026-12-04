@@ -16,6 +16,7 @@ import { normalizeWeek } from "../lib/routing.mjs";
 
 export function Entries() {
   const selectButton = useRef<HTMLButtonElement>(null);
+  const weekTrigger = useRef<HTMLButtonElement>(null);
   const [weekPickerOpen, setWeekPickerOpen] = useState(false);
   const [week, setWeek] = useState("");
   const [direction, setDirection] = useState<"all" | "I" | "O">("all");
@@ -218,6 +219,7 @@ export function Entries() {
         }}
       >
         <button
+          ref={weekTrigger}
           data-week-trigger
           aria-expanded={weekPickerOpen}
           aria-label={`Choose week, ${week ? weekLabel(week) : ""}`}
@@ -237,6 +239,7 @@ export function Entries() {
                   onClick={() => {
                     changeWeek(key);
                     setWeekPickerOpen(false);
+                    requestAnimationFrame(() => weekTrigger.current?.focus());
                   }}
                 >
                   {weekLabel(key)}

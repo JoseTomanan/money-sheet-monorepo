@@ -238,3 +238,23 @@ test("browser Back to Home does not add a week parameter", async ({ page }) => {
   await expect(page.getByText("On hand")).toBeVisible();
   await expect(page).toHaveURL(/\/\?view=compact$/);
 });
+
+test("invalid week falls back to the current week and normalizes the URL", async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date("2026-12-03T12:00:00"));
+  await page.goto("/entries/?week=2026-02-30&view=compact");
+  await expect(page.getByLabel("Week", { exact: true })).toHaveValue(
+    "2026-11-29",
+  );
+  await expect(page).toHaveURL(/week=2026-11-29&view=compact$/);
+});
+
+test("week picker restores focus after selection", async ({ page }) => {
+  await page.goto("/entries/?week=2026-11-01");
+  const trigger = page.getByRole("button", { name: /Choose week/ });
+  await trigger.focus();
+  await page.keyboard.press("Enter");
+  await page.locator('[data-week-key="2026-11-01"]').click();
+  await expect(trigger).toBeFocused();
+});
