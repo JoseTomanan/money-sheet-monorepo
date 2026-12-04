@@ -263,3 +263,29 @@ test("Cancel returns focus to the Select trigger", async ({ page }) => {
   await page.getByRole("button", { name: "Cancel", exact: true }).click();
   await expect(select).toBeFocused();
 });
+
+test("keyboard entry into bulk selection focuses Cancel", async ({ page }) => {
+  await page.goto("/entries/?week=2026-11-29");
+  await page.getByRole("button", { name: "Enter bulk-select mode" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("button", { name: "Cancel", exact: true })).toBeFocused();
+});
+
+test("category All resets the filter and counts span weeks for the selected direction", async ({ page }) => {
+  await page.goto("/entries/?week=2026-11-29");
+  const categories = page.getByRole("group", { name: "Category" });
+  const all = categories.getByRole("button", { name: /^All\b/ });
+  const food = categories.getByRole("button", { name: /^Food\b/i });
+  await expect(all).toContainText(/\d+/);
+  await expect(food).toContainText(/\d+/);
+  const count = await food.innerText();
+  await food.click();
+  await expect(page.locator("[data-entry-row]").filter({ hasText: "safe travels" })).toHaveCount(0);
+  await all.click();
+  await expect(page.locator("[data-entry-row]").filter({ hasText: "safe travels" })).toBeVisible();
+  await page.getByRole("button", { name: "Previous week" }).click();
+  await expect(food).toHaveText(count);
+  await page.getByRole("button", { name: "Incoming", exact: true }).click();
+  await expect(all).toContainText(/\d+/);
+  await expect(all).toHaveAttribute("aria-pressed", "true");
+});
