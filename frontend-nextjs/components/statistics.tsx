@@ -54,9 +54,9 @@ export function Statistics() {
   return (
     <div className="summary-page">
       {header}
-      {(store.balancesStale || store.statisticsAwaitingSync) && (
+      {store.statsStale && (
         <p className="stats-status" role="status">
-          Balances awaiting sync
+          Statistics awaiting sync
         </p>
       )}
       <fieldset className="stats-windows">

@@ -852,3 +852,14 @@ input:focus-visible {
     background: var(--app);
   }
 }
+.summary-columns section .section-heading {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  align-items: center;
+}
+.summary-columns section .section-heading span {
+  font:
+    600 11px RobotoMono,
+    monospace;
+}

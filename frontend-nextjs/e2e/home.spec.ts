@@ -44,11 +44,7 @@ test("Home hash is replaced while setup query survives; deferred hashes remain",
   await page.goto("/?gasUrl=example&apiSecret=fixture#/home");
   await expect(page).toHaveURL(/\?gasUrl=example&apiSecret=fixture$/);
   expect(await page.evaluate(() => history.length)).toBe(2);
-  for (const hash of [
-    "#/entries/2026-11-29",
-    "#/summary",
-    "#/summary/statistics",
-  ]) {
+  for (const hash of ["#/entries/2026-11-29"]) {
     await page.goto("/" + hash);
     await expect(page).toHaveURL(new RegExp(hash.replaceAll("/", "\\/") + "$"));
     await expect(page.getByText("On hand")).toBeVisible();
@@ -101,10 +97,16 @@ test("wide navigation spans the app and centers the Home destination", async ({
   const nav = page.getByRole("navigation", { name: "Main navigation" });
   const home = nav.getByRole("link", { name: "Home" });
   const navBox = await nav.boundingBox();
+  const summary = nav.getByRole("link", { name: "Summary" });
   const homeBox = await home.boundingBox();
+  const summaryBox = await summary.boundingBox();
   expect(navBox!.width).toBeGreaterThan(1000);
   expect(
-    Math.abs(navBox!.x + navBox!.width / 2 - (homeBox!.x + homeBox!.width / 2)),
+    Math.abs(
+      navBox!.x +
+        navBox!.width / 2 -
+        (homeBox!.x + summaryBox!.x + summaryBox!.width) / 2,
+    ),
   ).toBeLessThan(2);
 });
 

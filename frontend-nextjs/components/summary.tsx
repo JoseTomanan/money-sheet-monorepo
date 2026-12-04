@@ -99,6 +99,15 @@ export function Summary() {
       </p>
     );
   const pace = store.stats.spendingPace;
+  const latest =
+    pace[Math.min(new Date().getDate(), pace.length || 1) - 1] ??
+    pace[pace.length - 1];
+  const delta =
+    latest && latest.cumulativeUsual > 0
+      ? ((latest.cumulativeThisMonth - latest.cumulativeUsual) /
+          latest.cumulativeUsual) *
+        100
+      : null;
   return (
     <div className="summary-page">
       <div className="page-heading summary-heading">
@@ -108,6 +117,11 @@ export function Summary() {
         </div>
         <Link href="/summary/statistics/">Deeper stats ›</Link>
       </div>
+      {store.hasStats && store.statsStale && (
+        <p className="stats-status" role="status">
+          Statistics awaiting sync
+        </p>
+      )}
       <div className="summary-columns">
         <div className="summary-card summary-list">
           {CATEGORY_ORDER.map((key) => {
@@ -149,6 +163,13 @@ export function Summary() {
         <section>
           <div className="section-heading">
             <h2>Spending pace</h2>
+            {store.hasStats && delta !== null && (
+              <span className={delta > 0 ? "negative" : "positive"}>
+                {delta >= 0
+                  ? `+${delta.toFixed(0)}% faster than usual`
+                  : `${Math.abs(delta).toFixed(0)}% slower than usual`}
+              </span>
+            )}
           </div>
           <div className="summary-card pace-card">
             {store.hasStats ? (
