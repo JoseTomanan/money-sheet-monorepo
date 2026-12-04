@@ -39,3 +39,26 @@ test("legacy Entries bookmark opens the corresponding Sunday and preserves setup
   await expect(page).toHaveURL(/\/entries\/\?setup=1&week=2026-11-29$/);
   await expect(page.getByLabel("Week")).toHaveValue("2026-11-29");
 });
+
+test("week changes normalize and participate in browser history", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2026-12-03T12:00:00"));
+  await page.goto("/entries/?week=2026-12-03&view=compact");
+  await expect(page.getByLabel("Week")).toHaveValue("2026-11-29");
+  await page.getByLabel("Week").fill("2026-12-10");
+  await expect(page.getByLabel("Week")).toHaveValue("2026-12-06");
+  await expect(page).toHaveURL(/week=2026-12-06.*view=compact/);
+  await page.goBack();
+  await expect(page.getByLabel("Week")).toHaveValue("2026-11-29");
+  await page.goForward();
+  await expect(page.getByLabel("Week")).toHaveValue("2026-12-06");
+});
+
+test("arrow keys traverse Entries rows", async ({ page }) => {
+  await page.goto("/entries/?week=2026-11-29");
+  const rows = page.locator("[data-entry-row]");
+  await expect(rows.first()).toBeVisible();
+  await page.keyboard.press("ArrowDown");
+  await expect(rows.first()).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  await expect(rows.nth(1)).toBeFocused();
+});
