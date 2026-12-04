@@ -16,6 +16,7 @@ import { normalizeWeek } from "../lib/routing.mjs";
 
 export function Entries() {
   const selectButton = useRef<HTMLButtonElement>(null);
+  const cancelButton = useRef<HTMLButtonElement>(null);
   const weekTrigger = useRef<HTMLButtonElement>(null);
   const [weekPickerOpen, setWeekPickerOpen] = useState(false);
   const [week, setWeek] = useState("");
@@ -107,6 +108,9 @@ export function Entries() {
     changeWeek(date.toISOString().slice(0, 10));
   };
   const currentWeek = weekStartOf(today());
+  const directionEntries = (store?.entries ?? []).filter(
+    (entry) => direction === "all" || entry.direction === direction,
+  );
   const weeks = Array.from(
     new Set([
       currentWeek,
@@ -276,7 +280,7 @@ export function Entries() {
       </button>
       {selectMode ? (
         <>
-          <button onClick={cancel}>Cancel</button>
+          <button ref={cancelButton} onClick={cancel}>Cancel</button>
           <button
             onClick={() =>
               setSelected(
@@ -303,7 +307,11 @@ export function Entries() {
         <button
           ref={selectButton}
           aria-label="Enter bulk-select mode"
-          onClick={() => setSelectMode(true)}
+          onClick={(event) => {
+            const moveFocus = event.detail === 0 && document.activeElement === event.currentTarget;
+            setSelectMode(true);
+            if (moveFocus) requestAnimationFrame(() => cancelButton.current?.focus());
+          }}
         >
           Select
         </button>
@@ -330,19 +338,18 @@ export function Entries() {
         ))}
       </div>
       <div className="entries-categories" role="group" aria-label="Category">
+        <button aria-pressed={!category} onClick={() => setCategory("")}>
+          All <span>{directionEntries.length}</span>
+        </button>
         {CATEGORY_ORDER.filter((key) =>
-          (store?.entries ?? []).some(
-            (e) =>
-              e.mainCategory === key &&
-              (direction === "all" || e.direction === direction),
-          ),
+          directionEntries.some((entry) => entry.mainCategory === key),
         ).map((key) => (
           <button
             key={key}
             aria-pressed={category === key}
             onClick={() => setCategory(category === key ? "" : key)}
           >
-            {CATEGORIES[key].label}
+            {CATEGORIES[key].label} <span>{directionEntries.filter((entry) => entry.mainCategory === key).length}</span>
           </button>
         ))}
       </div>
