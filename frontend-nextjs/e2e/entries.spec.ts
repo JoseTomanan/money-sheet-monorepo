@@ -1,0 +1,41 @@
+﻿import { test, expect } from "@playwright/test";
+
+test("Entries opens a selected week from the static export", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2026-12-03T12:00:00"));
+  await page.goto("/entries/?week=2026-11-29");
+  await expect(page.getByRole("heading", { name: "Entries" })).toBeVisible();
+  await expect(page.getByLabel("Week")).toHaveValue("2026-11-29");
+});
+
+test("missing week defaults to the current Sunday", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2026-12-03T12:00:00"));
+  await page.goto("/entries/");
+  await expect(page.getByLabel("Week")).toHaveValue("2026-11-29");
+});
+
+test("the selected week shows its fixture entries in sheet order", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2026-12-03T12:00:00"));
+  await page.goto("/entries/?week=2026-11-29");
+  const rows = page.locator("[data-entry-row]");
+  await expect(rows.filter({ hasText: "bon app" })).toBeVisible();
+  await expect(rows.filter({ hasText: "safe travels" })).toBeVisible();
+  const descriptions = await rows.allTextContents();
+  expect(descriptions.findIndex(s => s.includes("bon app"))).toBeLessThan(descriptions.findIndex(s => s.includes("safe travels")));
+});
+
+
+
+test("main navigation opens Entries and browser Back returns Home", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("link", { name: "Entries" }).click();
+  await expect(page.getByRole("heading", { name: "Entries" })).toBeVisible();
+  await page.goBack();
+  await expect(page.getByText("On hand")).toBeVisible();
+});
+
+test("legacy Entries bookmark opens the corresponding Sunday and preserves setup query", async ({ page }) => {
+  await page.goto("/?setup=1#/entries/2026-12-03");
+  await expect(page.getByRole("heading", { name: "Entries" })).toBeVisible();
+  await expect(page).toHaveURL(/\/entries\/\?setup=1&week=2026-11-29$/);
+  await expect(page.getByLabel("Week")).toHaveValue("2026-11-29");
+});
