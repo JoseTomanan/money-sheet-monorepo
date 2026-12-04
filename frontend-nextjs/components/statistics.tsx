@@ -130,10 +130,13 @@ export function Statistics() {
                     <div
                       key={cat.key}
                       title={`${cat.c.label}: ${money(cat.outgoing)}`}
-                      style={{
-                        flexGrow: cat.outgoing,
-                        background: cat.c.color,
-                      }}
+                      style={
+                        {
+                          flexGrow: cat.outgoing,
+                          "--category-light": cat.c.color,
+                          "--category-dark": cat.c.darkColor,
+                        } as React.CSSProperties
+                      }
                     />
                   ))
               ) : (
@@ -148,7 +151,12 @@ export function Statistics() {
                 <div className="stats-category-line">
                   <span
                     className="summary-dot"
-                    style={{ background: cat.c.dot }}
+                    style={
+                      {
+                        "--category-light": cat.c.dot,
+                        "--category-dark": cat.c.darkDot,
+                      } as React.CSSProperties
+                    }
                   />
                   <span>{cat.c.label}</span>
                   <small>
@@ -161,13 +169,21 @@ export function Statistics() {
                 </div>
                 <div
                   className="stats-track"
-                  style={{ background: cat.c.pastel }}
+                  style={
+                    {
+                      "--category-light": cat.c.pastel,
+                      "--category-dark": cat.c.darkSoft,
+                    } as React.CSSProperties
+                  }
                 >
                   <div
-                    style={{
-                      width: `${(cat.outgoing / max) * 100}%`,
-                      background: cat.c.color,
-                    }}
+                    style={
+                      {
+                        width: `${(cat.outgoing / max) * 100}%`,
+                        "--category-light": cat.c.color,
+                        "--category-dark": cat.c.darkColor,
+                      } as React.CSSProperties
+                    }
                   />
                 </div>
               </div>

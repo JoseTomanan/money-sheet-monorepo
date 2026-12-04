@@ -2,6 +2,7 @@ import { scopedKey } from './financialScope';
 import { describe, it, expect, beforeEach } from "vitest";
 import { readQueue, restoreQueueForRecovery, enqueue } from "./queue";
 import type { QueueItem } from "./queue";
+import { createQueueStorage } from './queue';
 
 const ADD_A: QueueItem = {
   op: "add",
@@ -41,6 +42,15 @@ describe("queue", () => {
   beforeEach(() => {
     localStorage.clear();
     localStorage.setItem('ms_connection', JSON.stringify({ gasUrl: 'https://unit.example', apiSecret: 'test' }));
+  });
+
+  it('isolates queue owners and recovery journals for separate storage adapters', () => {
+    const other = new Map<string, string>();
+    const storage = { getItem: (key: string) => other.get(key) ?? null, setItem: (key: string, value: string) => { other.set(key, value); } };
+    const queues = createQueueStorage(storage);
+    queues.queueFor('https://unit.example').enqueue(ADD_A);
+    expect(queues.queueFor('https://unit.example').readQueue()).toEqual([ADD_A]);
+    expect(readQueue()).toEqual([]);
   });
 
   it("readQueue returns [] when localStorage is empty", () => {

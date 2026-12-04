@@ -134,12 +134,22 @@ export function Summary() {
             return (
               <div className="summary-row" key={key}>
                 <div className="summary-name">
-                  <span className="summary-dot" style={{ background: c.dot }} />
+                  <span
+                    className="summary-dot"
+                    style={
+                      {
+                        "--category-light": c.dot,
+                        "--category-dark": c.darkDot,
+                      } as React.CSSProperties
+                    }
+                  />
                   {c.label}
                   {balance >= 0 && balance < 1000 && <small>Low</small>}
                 </div>
                 <div className="summary-value">
-                  <strong>{peso(balance, store.config.currency)}</strong>
+                  <strong className={balance < 0 ? "negative" : undefined}>
+                    {peso(balance, store.config.currency)}
+                  </strong>
                   {store.hasStats ? (
                     <div
                       className="summary-change"

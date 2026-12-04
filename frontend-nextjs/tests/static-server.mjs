@@ -7,6 +7,7 @@ const types = {
   ".js": "text/javascript",
   ".css": "text/css",
   ".json": "application/json",
+  ".txt": "text/x-component",
   ".svg": "image/svg+xml",
 };
 createServer(async (req, res) => {

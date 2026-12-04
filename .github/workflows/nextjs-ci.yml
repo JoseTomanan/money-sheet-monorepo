@@ -23,3 +23,9 @@ jobs:
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
+      - run: npm run build
+        env:
+          NEXT_PUBLIC_STORAGE_MODE: fixture-svelte
+      - run: npx playwright test e2e/connection.spec.ts -g 'fixture compatibility'
+        env:
+          NEXT_PUBLIC_STORAGE_MODE: fixture-svelte

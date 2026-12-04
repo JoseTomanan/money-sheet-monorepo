@@ -1,0 +1,314 @@
+import { test, expect, type Locator } from '@playwright/test';
+
+async function chooseTag(dialog: Locator, label: string, category: string, sub?: string) {
+  const picker = dialog.getByRole('group', { name: label, exact: true });
+  await picker.getByRole('button', { name: category, exact: true }).click();
+  if (sub) await picker.getByRole('button', { name: sub, exact: true }).click();
+}
+
+test.beforeEach(async ({ page }) => { await page.clock.setFixedTime(new Date('2026-12-03T12:00:00')); });
+
+const entriesTest = test;
+
+test('keyboard command menu filters and restores focus', async ({ page }) => {
+  await page.goto('/');
+  const focus = page.getByRole('link', { name: 'Home' });
+  await focus.focus();
+  await page.keyboard.press('Control+k');
+  const dialog = page.getByRole('dialog', { name: 'Command menu' });
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole('textbox').fill('add entry');
+  await expect(dialog.getByRole('button', { name: 'Add entry' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(focus).toBeFocused();
+});
+
+test('adds an entry with an unblurred amount expression', async ({ page }) => {
+  await page.goto('/');
+  await page.keyboard.press('Control+k');
+  await page.getByRole('button', { name: 'Add entry', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Add entry' });
+  await expect(dialog).toBeVisible();
+  await dialog.getByLabel('Description').fill('Test lunch');
+  await chooseTag(dialog, 'Tag', 'FOOD', 'Dining');
+  await dialog.getByLabel('Amount').fill('100-25');
+  await page.keyboard.press('Control+Enter');
+  await expect(dialog).toBeHidden();
+  await expect(page.getByText('Test lunch')).toBeVisible();
+  await expect(page.getByText(/75\.00/).first()).toBeVisible();
+});
+
+test('saves split legs together with a ditto description', async ({ page }) => {
+  await page.goto('/');
+  await page.keyboard.press('Control+k');
+  await page.getByRole('button', { name: 'Add entry', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Add entry' });
+  await dialog.getByLabel('Description').fill('Split meal');
+  await chooseTag(dialog, 'Tag', 'FOOD', 'Dining');
+  await dialog.getByLabel('Amount').fill('50');
+  await dialog.getByRole('button', { name: 'Add split' }).click();
+  await chooseTag(dialog, 'Split tag 2', 'FOOD', 'Groceries');
+  await dialog.getByLabel('Split amount 2').fill('25');
+  await dialog.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByText('Split meal')).toBeVisible();
+  await expect(page.getByText('^^', { exact: true })).toBeVisible();
+});
+
+
+test('keyboard selects and dispatches a filtered command', async ({ page }) => {
+  await page.goto('/');
+  await page.keyboard.press('Control+k');
+  const dialog = page.getByRole('dialog', { name: 'Command menu' });
+  await dialog.getByRole('textbox').fill('add entry');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('dialog', { name: 'Add entry' })).toBeVisible();
+});
+
+test('returns focus to the launcher after a command opens and closes a sheet', async ({ page }) => {
+  await page.goto('/');
+  const launcher = page.getByRole('link', { name: 'Home' });
+  await launcher.focus();
+  await page.keyboard.press('Control+k');
+  await page.getByRole('dialog', { name: 'Command menu' }).getByRole('button', { name: 'Add entry' }).click();
+  await page.getByRole('dialog', { name: 'Add entry' }).getByRole('button', { name: 'Cancel' }).click();
+  await expect(launcher).toBeFocused();
+});
+
+entriesTest('edits an existing entry and restores focus to its row', async ({ page }) => {
+  await page.goto('/entries/?week=2026-11-29');
+  const row = page.locator('[data-entry-row]').filter({ hasText: 'bon app' });
+  await row.click();
+  const dialog = page.getByRole('dialog', { name: 'Edit entry' });
+  await expect(dialog).toBeVisible();
+  await dialog.getByLabel('Description').fill('Updated lunch');
+  await dialog.getByLabel('Amount').fill('100-25');
+  await page.keyboard.press('Control+Enter');
+  await expect(dialog).toBeHidden();
+  await expect(page.locator('[data-entry-row]').filter({ hasText: 'Updated lunch' })).toBeFocused();
+});
+
+entriesTest('confirms and deletes an existing entry', async ({ page }) => {
+  await page.goto('/entries/?week=2026-11-29');
+  const row = page.locator('[data-entry-row]').filter({ hasText: 'bon app' });
+  await row.click();
+  await page.getByRole('dialog', { name: 'Edit entry' }).getByRole('button', { name: 'Delete entry' }).click();
+  const confirmation = page.getByRole('dialog', { name: 'Delete entry' });
+  await expect(confirmation).toBeVisible();
+  await confirmation.getByRole('button', { name: 'Delete', exact: true }).click();
+  await expect(confirmation).toBeHidden();
+  await expect(row).toHaveCount(0);
+});
+
+entriesTest('bulk deletes selected entries after confirmation', async ({ page }) => {
+  await page.goto('/entries/?week=2026-11-29');
+  await page.getByRole('button', { name: 'Enter bulk-select mode' }).click();
+  await page.getByRole('button', { name: 'Select all' }).click();
+  await page.getByRole('button', { name: 'Delete', exact: true }).click();
+  const confirmation = page.getByRole('dialog', { name: 'Delete entries' });
+  await expect(confirmation).toBeVisible();
+  await confirmation.getByRole('button', { name: 'Delete', exact: true }).click();
+  await expect(confirmation).toBeHidden();
+  await expect(page.locator('[data-entry-row]')).toHaveCount(0);
+});
+
+test('visible launchers open Command Menu and Add entry', async ({ page }) => {
+  await page.goto('/');
+  const command = page.getByRole('button', { name: 'Command menu' });
+  await command.click();
+  await expect(page.getByRole('dialog', { name: 'Command menu' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Add entry', exact: true }).click();
+  await expect(page.getByRole('dialog', { name: 'Add entry' })).toBeVisible();
+});
+
+entriesTest('Add is unavailable while selecting entries', async ({ page }) => {
+  await page.goto('/entries/?week=2026-11-29');
+  await page.getByRole('button', { name: 'Enter bulk-select mode' }).click();
+  await expect(page.getByRole('button', { name: 'Add entry', exact: true })).toBeDisabled();
+  await page.keyboard.press('Control+k');
+  const menu = page.getByRole('dialog', { name: 'Command menu' });
+  await expect(menu.getByRole('button', { name: 'Add entry' })).toBeDisabled();
+});
+
+test('Enter dispatches the first matching command directly from search', async ({ page }) => {
+  await page.goto('/');
+  await page.keyboard.press('Control+k');
+  const menu = page.getByRole('dialog', { name: 'Command menu' });
+  await menu.getByRole('textbox').fill('new');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('dialog', { name: 'Add entry' })).toBeVisible();
+});
+
+entriesTest('Ctrl+Enter cannot save the edit behind a delete confirmation', async ({ page }) => {
+  await page.goto('/entries/?week=2026-11-29');
+  await page.locator('[data-entry-row]').filter({ hasText: 'bon app' }).click();
+  const edit = page.getByRole('dialog', { name: 'Edit entry' });
+  await edit.getByLabel('Description').fill('Unsaved edit');
+  await edit.getByRole('button', { name: 'Delete entry' }).click();
+  await page.keyboard.press('Control+Enter');
+  await expect(page.getByRole('dialog', { name: 'Delete entry' })).toBeVisible();
+  await expect(page.getByText('Unsaved edit')).toHaveCount(0);
+});
+
+entriesTest('bulk confirmation retains selections across direction filters', async ({ page }) => {
+  await page.goto('/entries/?week=2026-11-29');
+  await page.getByRole('button', { name: 'Enter bulk-select mode' }).click();
+  const row = page.locator('[data-entry-row]').filter({ hasText: 'bon app' });
+  await row.click();
+  await page.getByRole('button', { name: 'Incoming', exact: true }).click();
+  await expect(row).toHaveCount(0);
+  await page.getByRole('button', { name: 'Delete', exact: true }).click();
+  const confirmation = page.getByRole('dialog', { name: 'Delete entries' });
+  await expect(confirmation).toContainText('1 selected entries');
+  await confirmation.getByRole('button', { name: 'Delete', exact: true }).click();
+  await page.getByRole('button', { name: 'All', exact: true }).click();
+  await expect(row).toHaveCount(0);
+});
+
+entriesTest('Split Entry legs display as one grouped run', async ({ page }) => {
+  await page.goto('/entries/?week=2026-11-29');
+  await page.getByRole('button', { name: 'Add entry', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Add entry' });
+  await dialog.getByLabel('Description').fill('Group meal');
+  await chooseTag(dialog, 'Tag', 'FOOD', 'Dining');
+  await dialog.getByLabel('Amount').fill('50');
+  await dialog.getByRole('button', { name: 'Add split' }).click();
+  await chooseTag(dialog, 'Split tag 2', 'FOOD', 'Groceries');
+  await dialog.getByLabel('Split amount 2').fill('25');
+  await dialog.getByRole('button', { name: 'Save', exact: true }).click();
+  const first = page.locator('[data-entry-row]').filter({ hasText: 'Group meal' });
+  const second = page.locator('[data-entry-row]').filter({ hasText: '^^' });
+  await expect(first.locator('[data-group]')).toHaveAttribute('data-first', 'true');
+  await expect(second.locator('[data-group]')).toHaveAttribute('data-last', 'true');
+});
+
+
+test('Tag picker arrows move focus without committing a Category', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Add entry', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Add entry' });
+  const choices = dialog.getByRole('group', { name: 'Category', exact: true });
+  const housing = choices.getByRole('button', { name: 'HOUSING' });
+  await housing.focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(choices.getByRole('button', { name: 'FOOD' })).toBeFocused();
+  await expect(choices.getByRole('button', { name: 'FOOD' })).toHaveAttribute('aria-pressed', 'false');
+});
+
+entriesTest('editing an Outgoing entry opens its existing Subcategory', async ({ page }) => {
+  await page.goto('/entries/?week=2026-11-29');
+  await page.locator('[data-entry-row]').filter({ hasText: 'bon app' }).click();
+  const picker = page.getByRole('dialog', { name: 'Edit entry' }).getByRole('group', { name: 'Tag', exact: true });
+  await expect(picker.getByRole('button', { name: 'Dining', exact: true })).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('arrow keys traverse command results and dispatch the selected action', async ({ page }) => {
+  await page.goto('/');
+  await page.keyboard.press('Control+k');
+  const menu = page.getByRole('dialog', { name: 'Command menu' });
+  const add = menu.getByRole('button', { name: 'Add entry' });
+  await expect(add).toBeEnabled();
+  await add.focus();
+  await page.keyboard.press('ArrowUp');
+  await expect(add).not.toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await expect(add).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('dialog', { name: 'Add entry' })).toBeVisible();
+});
+
+
+test('Date row opens native picker and keyboard changes the visible value', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Add entry', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Add entry' });
+  const date = dialog.getByLabel('Date', { exact: true });
+  await date.evaluate((input: HTMLInputElement) => { input.showPicker = () => { input.dataset.pickerOpened = 'yes'; }; });
+  await dialog.getByText('Date', { exact: true }).click();
+  await expect(date).toHaveAttribute('data-picker-opened', 'yes');
+  await expect(date).toBeFocused();
+  await date.fill('2026-11-30');
+  await page.keyboard.press('ArrowUp');
+  await expect(date).not.toHaveValue('2026-11-30');
+});
+
+test('Tag drill-in retains keyboard focus and bare Category selection', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Add entry', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Add entry' });
+  const food = dialog.getByRole('button', { name: 'FOOD', exact: true });
+  await food.focus();
+  await page.keyboard.press('Enter');
+  await expect(food).toBeFocused();
+  await expect(food).toHaveAttribute('aria-pressed', 'true');
+  await page.keyboard.press('Enter');
+  await expect(food).toBeFocused();
+  await expect(food).toHaveAttribute('aria-pressed', 'true');
+});
+
+for (const [locale, timezoneId, width] of [
+  ['en-US', 'America/Los_Angeles', 390],
+  ['en-GB', 'Pacific/Kiritimati', 1440],
+] as const) {
+  test.describe(`${locale} ${timezoneId}`, () => {
+    test.use({ locale, timezoneId, viewport: { width, height: 844 } });
+    test('saves and edits the same calendar day', async ({ page }) => {
+      await page.clock.setFixedTime(new Date('2026-11-30T12:00:00Z'));
+      await page.goto('/entries/?week=2026-11-29');
+      await page.getByRole('button', { name: 'Add entry', exact: true }).click();
+      const dialog = page.getByRole('dialog', { name: 'Add entry' });
+      const date = dialog.getByLabel('Date', { exact: true });
+      await expect(date).toHaveValue(timezoneId === 'Pacific/Kiritimati' ? '2026-12-01' : '2026-11-30');
+      await date.fill('2026-12-01');
+      await dialog.getByLabel('Description').fill('Boundary date test');
+      await chooseTag(dialog, 'Tag', 'FOOD');
+      await dialog.getByLabel('Amount').fill('42');
+      await dialog.getByRole('button', { name: 'Save', exact: true }).click();
+      await page.locator('[data-entry-row]').filter({ hasText: 'Boundary date test' }).click();
+      await expect(page.getByRole('dialog', { name: 'Edit entry' }).getByLabel('Date', { exact: true })).toHaveValue('2026-12-01');
+    });
+  });
+}
+
+test.describe('touch and reduced motion', () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
+  test('Date row opens the picker and Tag choices remain usable', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Add entry', exact: true }).tap();
+    const dialog = page.getByRole('dialog', { name: 'Add entry' });
+    const date = dialog.getByLabel('Date', { exact: true });
+    await date.evaluate((input: HTMLInputElement) => { input.showPicker = () => { input.dataset.pickerOpened = 'yes'; }; });
+    await dialog.getByText('Date', { exact: true }).tap();
+    await expect(date).toHaveAttribute('data-picker-opened', 'yes');
+    await expect(date).toHaveCSS('font-size', '16px');
+    await dialog.getByRole('button', { name: 'FOOD', exact: true }).tap();
+    await dialog.getByRole('button', { name: 'Dining', exact: true }).tap();
+    await expect(dialog.getByRole('button', { name: 'Dining', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  });
+});
+
+test('Shift+N opens Add only when character shortcuts are enabled and context permits', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: 'Add entry', exact: true })).toBeEnabled();
+  await page.keyboard.press('Shift+N');
+  const dialog = page.getByRole('dialog', { name: 'Add entry' });
+  await expect(dialog).toBeVisible();
+  await dialog.getByLabel('Description').focus();
+  await page.keyboard.press('Shift+N');
+  await expect(dialog.getByLabel('Description')).toHaveValue('N');
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  await page.evaluate(() => localStorage.setItem('next_ms_character_shortcuts', 'false'));
+  await page.keyboard.press('Shift+N');
+  await expect(dialog).toHaveCount(0);
+});
+
+
+test('Shift+N respects bulk selection', async ({ page }) => {
+  await page.goto('/entries/?week=2026-11-29');
+  await page.getByRole('button', { name: 'Enter bulk-select mode' }).click();
+  await page.keyboard.press('Shift+N');
+  await expect(page.getByRole('dialog', { name: 'Add entry' })).toHaveCount(0);
+});

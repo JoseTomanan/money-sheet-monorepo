@@ -1,4 +1,4 @@
-﻿import { test, expect } from "@playwright/test";
+import { test, expect } from "@playwright/test";
 
 test("Summary displays confirmed budgets and spending pace", async ({
   page,
@@ -88,3 +88,50 @@ for (const width of [390, 1280])
       ).toBeTruthy();
     });
   }
+
+test("Command Menu opens Summary through its registered command", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Command menu" }).click();
+  const menu = page.getByRole("dialog", { name: "Command menu" });
+  await menu.getByRole("textbox").fill("summary");
+  await menu.getByRole("button", { name: "Go to Summary" }).click();
+  await expect(page).toHaveURL(/\/summary\/$/);
+  await expect(page.getByRole("heading", { name: "Summary" })).toBeVisible();
+});
+
+test("category charts use the pinned dark palette", async ({ page }) => {
+  await page.addInitScript(() =>
+    localStorage.setItem("theme-preference", "dark"),
+  );
+  await page.goto("/summary/statistics/");
+  const dot = page
+    .locator(".stats-category")
+    .filter({ hasText: "Housing" })
+    .locator(".summary-dot");
+  await expect(dot).toHaveCSS("background-color", "rgba(151, 181, 220, 0.65)");
+});
+
+test("export serves Next navigation segments from their requested URLs", async ({
+  request,
+}) => {
+  for (const path of [
+    "/summary/__next.summary.__PAGE__.txt",
+    "/summary/statistics/__next.summary.statistics.__PAGE__.txt",
+    "/entries/__next.entries.__PAGE__.txt",
+  ]) {
+    expect((await request.get(path)).status()).toBe(200);
+  }
+});
+
+test("negative Summary budgets retain the financial warning color", async ({
+  page,
+}) => {
+  await page.goto("/summary/");
+  const transit = page.locator(".summary-row").filter({ hasText: "Transit" });
+  await expect(transit.locator("strong")).toHaveCSS(
+    "color",
+    "rgb(189, 66, 66)",
+  );
+});

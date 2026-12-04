@@ -38,17 +38,12 @@ test("static Home loads shared Mock fixtures without GAS and preserves Svelte da
   ]);
 });
 
-test("Home hash is replaced while setup query survives; deferred hashes remain", async ({
+test("Home hash is replaced while unrelated query survives", async ({
   page,
 }) => {
-  await page.goto("/?gasUrl=example&apiSecret=fixture#/home");
-  await expect(page).toHaveURL(/\?gasUrl=example&apiSecret=fixture$/);
+  await page.goto("/?view=compact#/home");
+  await expect(page).toHaveURL(/\?view=compact$/);
   expect(await page.evaluate(() => history.length)).toBe(2);
-  for (const hash of ["#/entries/2026-11-29"]) {
-    await page.goto("/" + hash);
-    await expect(page).toHaveURL(new RegExp(hash.replaceAll("/", "\\/") + "$"));
-    await expect(page.getByText("On hand")).toBeVisible();
-  }
 });
 
 test("settings supports keyboard dismissal, focus restoration, and persistent themes", async ({
@@ -89,13 +84,15 @@ test("month heading follows the browser clock instead of the export clock", asyn
   await expect(page.getByText("April 2030")).toBeVisible();
 });
 
-test("wide navigation spans the app and centers the Home destination", async ({
+test("wide navigation spans the app and centers its destinations", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 850 });
   await page.goto("/");
   const nav = page.getByRole("navigation", { name: "Main navigation" });
   const home = nav.getByRole("link", { name: "Home" });
+  const entries = nav.getByRole("link", { name: "Entries" });
+  const entriesBox = await entries.boundingBox();
   const navBox = await nav.boundingBox();
   const summary = nav.getByRole("link", { name: "Summary" });
   const homeBox = await home.boundingBox();

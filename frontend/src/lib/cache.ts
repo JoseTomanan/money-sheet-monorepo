@@ -18,19 +18,19 @@ export interface CachePayload {
   stats?: StatsData;
 }
 
-export function readCache(scope = financialScope()): CachePayload | null {
-  if (scope === null) return null;
-  try {
-    const raw = localStorage.getItem(scopedKey('ms_cache', scope));
-    return raw ? (JSON.parse(raw) as CachePayload) : null;
-  } catch {
-    return null;
+export function createCacheStorage(storage: Pick<Storage, 'getItem' | 'setItem'>) {
+  function readCache(scope = financialScope()): CachePayload | null {
+    if (scope === null) return null;
+    try {
+      const raw = storage.getItem(scopedKey('ms_cache', scope));
+      return raw ? (JSON.parse(raw) as CachePayload) : null;
+    } catch { return null; }
   }
+  function writeCache(data: CachePayload, scope = financialScope()): void {
+    if (scope === null) return;
+    try { storage.setItem(scopedKey('ms_cache', scope), JSON.stringify(data)); } catch {}
+  }
+  return { readCache, writeCache };
 }
-
-export function writeCache(data: CachePayload, scope = financialScope()): void {
-  if (scope === null) return;
-  try {
-    localStorage.setItem(scopedKey('ms_cache', scope), JSON.stringify(data));
-  } catch {}
-}
+const defaults = createCacheStorage({ getItem: key => localStorage.getItem(key), setItem: (key, value) => localStorage.setItem(key, value) });
+export const { readCache, writeCache } = defaults;
