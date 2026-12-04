@@ -1,8 +1,9 @@
 "use client";
 import { useEffect, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
-import { Home, Settings, X } from "lucide-react";
+import { Home, ChartPie, Settings, X } from "lucide-react";
 import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
 import { FinancialProvider } from "../lib/financial";
 import { ShellProvider, useShell } from "../lib/shell-contract";
 import { normalizeHomeHash } from "../lib/routing.mjs";
@@ -68,17 +69,35 @@ function SettingsPanel() {
 }
 export function Shell({ children }: { children: React.ReactNode }) {
   const [month, setMonth] = useState("");
+  const pathname = usePathname();
+  const router = useRouter();
   useEffect(() => {
     setMonth(
       new Date().toLocaleString("en-PH", { month: "long", year: "numeric" }),
     );
   }, []);
   useEffect(() => {
-    const normalize = () => normalizeHomeHash(window.location, window.history);
+    const normalize = () => {
+      const target =
+        window.location.hash === "#/summary"
+          ? "/summary/"
+          : window.location.hash === "#/summary/statistics"
+            ? "/summary/statistics/"
+            : null;
+      if (target) {
+        window.history.replaceState(
+          window.history.state,
+          "",
+          target + window.location.search,
+        );
+        router.replace(target + window.location.search);
+      }
+      normalizeHomeHash(window.location, window.history);
+    };
     normalize();
     window.addEventListener("hashchange", normalize);
     return () => window.removeEventListener("hashchange", normalize);
-  }, []);
+  }, [router]);
   return (
     <FinancialProvider>
       <ShellProvider>
@@ -91,9 +110,18 @@ export function Shell({ children }: { children: React.ReactNode }) {
           </header>
           <main>{children}</main>
           <nav className="dock" aria-label="Main navigation">
-            <Link href="/" aria-current="page">
+            <Link href="/" aria-current={pathname === "/" ? "page" : undefined}>
               <Home size={19} />
               <span>Home</span>
+            </Link>
+            <Link
+              href="/summary/"
+              aria-current={
+                pathname.startsWith("/summary") ? "page" : undefined
+              }
+            >
+              <ChartPie size={19} />
+              <span>Summary</span>
             </Link>
           </nav>
         </div>
