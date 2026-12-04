@@ -1,0 +1,137 @@
+"use client";
+import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
+import * as Dialog from "@radix-ui/react-dialog";
+import { useShell } from "../lib/shell-contract";
+import { useFinancial } from "../lib/financial";
+import { createRedistributionWorkflow } from "../../frontend/src/lib/redistributionWorkflow";
+import { redistributionAmount } from "../../frontend/src/lib/amountField";
+import { CATEGORY_ORDER } from "../../frontend/src/lib/theme";
+
+function RedistributionSheet({ close }: { close: () => void }) {
+  const store = useFinancial();
+  const [source, setSource] = useState("");
+  const [target, setTarget] = useState("");
+  const [amount, setAmount] = useState("");
+  const [error, setError] = useState("");
+  const form = createRedistributionWorkflow({ source, target, amount });
+  const categories = store?.categories ?? {};
+  const ordered = [
+    ...CATEGORY_ORDER.filter((key) => key in categories),
+    ...Object.keys(categories).filter(
+      (key) => !CATEGORY_ORDER.includes(key as (typeof CATEGORY_ORDER)[number]),
+    ),
+  ];
+  function submit() {
+    if (!store || form.submitDisabled) return;
+    const result = store.submitAddEntry(form.buildPayloads());
+    if (result.accepted) close();
+    else setError(result.error ?? "Could not save on this device. Try again.");
+  }
+  return (
+    <Dialog.Root
+      open
+      onOpenChange={(open) => {
+        if (!open) close();
+      }}
+    >
+      <Dialog.Portal>
+        <Dialog.Overlay className="overlay" />
+        <Dialog.Content
+          className="settings redistribution-sheet"
+          onCloseAutoFocus={(event) => event.preventDefault()}
+          onKeyDown={(event) => {
+            if (
+              (event.ctrlKey || event.metaKey) &&
+              !event.shiftKey &&
+              !event.nativeEvent.isComposing &&
+              event.key === "Enter"
+            ) {
+              event.preventDefault();
+              submit();
+            }
+          }}
+        >
+          <Dialog.Title>Redistribute Funds</Dialog.Title>
+          <Dialog.Description className="muted">
+            Move funds between Categories.
+          </Dialog.Description>
+          <label>
+            Amount to move{" "}
+            <input
+              autoFocus
+              inputMode="decimal"
+              placeholder="0.00"
+              value={amount}
+              onChange={(event) =>
+                setAmount(redistributionAmount.sanitize(event.target.value))
+              }
+              onBlur={() => {
+                const resolved = redistributionAmount.resolve(amount);
+                if (resolved.amount !== null) setAmount(resolved.amount);
+              }}
+            />
+          </label>
+          {(
+            [
+              ["From (source)", source, setSource],
+              ["To (target)", target, setTarget],
+            ] as const
+          ).map(([label, selected, select]) => (
+            <fieldset className="tag-picker" key={label}>
+              <legend>{label}</legend>
+              <div className="tag-choices">
+                {ordered.map((category) => (
+                  <button
+                    type="button"
+                    key={category}
+                    aria-pressed={selected === category}
+                    onClick={() => select(category)}
+                  >
+                    {category}
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+          ))}
+          {error && <p role="alert">{error}</p>}
+          <button type="button" onClick={close}>
+            Cancel
+          </button>
+          <button type="button" disabled={form.submitDisabled} onClick={submit}>
+            Redistribute
+          </button>
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
+  );
+}
+
+export function RedistributionFeature() {
+  const { registerOverlay, registerCommands, openOverlay } = useShell();
+  const store = useFinancial();
+  const pathname = usePathname();
+  const onEntries = pathname.startsWith("/entries");
+  const ready = !!store && !store.loading && store.hasSnapshot !== false;
+  useEffect(
+    () => registerOverlay("redistribute", RedistributionSheet),
+    [registerOverlay],
+  );
+  useEffect(
+    () =>
+      registerCommands("redistribution", [
+        {
+          id: "redistribute",
+          label: "Fund Redistribution",
+          keywords: ["redistribute", "move", "transfer", "budget"],
+          available: onEntries && ready,
+          unavailableReason: !onEntries
+            ? "Go to Entries to redistribute funds."
+            : "Wait for Entries to load.",
+          run: () => openOverlay("redistribute"),
+        },
+      ]),
+    [registerCommands, openOverlay, onEntries, ready],
+  );
+  return null;
+}
