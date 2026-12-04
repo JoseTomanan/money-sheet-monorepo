@@ -36,7 +36,6 @@ test("legacy Entries translates a date and preserves setup parameters", () => {
   assert.equal(calls[0][2], "/entries/?gasUrl=example&week=2026-11-29");
 });
 
-
 test("week links normalize valid dates and fall back on invalid dates", async () => {
   const { normalizeWeek } = await import("../lib/routing.mjs");
   assert.equal(normalizeWeek("2026-12-03", "2026-11-29"), "2026-11-29");
