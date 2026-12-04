@@ -38,17 +38,12 @@ test("static Home loads shared Mock fixtures without GAS and preserves Svelte da
   ]);
 });
 
-test("Home hash is replaced while unrelated query survives; deferred hashes remain", async ({
+test("Home hash is replaced while unrelated query survives", async ({
   page,
 }) => {
   await page.goto("/?view=compact#/home");
   await expect(page).toHaveURL(/\?view=compact$/);
   expect(await page.evaluate(() => history.length)).toBe(2);
-  for (const hash of ["#/summary", "#/summary/statistics"]) {
-    await page.goto("/" + hash);
-    await expect(page).toHaveURL(new RegExp(hash.replaceAll("/", "\\/") + "$"));
-    await expect(page.getByText("On hand")).toBeVisible();
-  }
 });
 
 test("settings supports keyboard dismissal, focus restoration, and persistent themes", async ({
@@ -99,13 +94,15 @@ test("wide navigation spans the app and centers its destinations", async ({
   const entries = nav.getByRole("link", { name: "Entries" });
   const entriesBox = await entries.boundingBox();
   const navBox = await nav.boundingBox();
+  const summary = nav.getByRole("link", { name: "Summary" });
   const homeBox = await home.boundingBox();
+  const summaryBox = await summary.boundingBox();
   expect(navBox!.width).toBeGreaterThan(1000);
   expect(
     Math.abs(
       navBox!.x +
         navBox!.width / 2 -
-        (homeBox!.x + entriesBox!.x + entriesBox!.width) / 2,
+        (homeBox!.x + summaryBox!.x + summaryBox!.width) / 2,
     ),
   ).toBeLessThan(2);
 });

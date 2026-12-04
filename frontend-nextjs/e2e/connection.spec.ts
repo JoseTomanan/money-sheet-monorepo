@@ -74,6 +74,30 @@ test("Sync status exposes a manual refresh for the active Connection", async ({
     .toBeGreaterThan(1);
 });
 
+test("Command Menu opens Settings and refreshes the active Connection", async ({ page }) => {
+  const requests = await interceptGas(page);
+  await page.goto("/?gasUrl=https%3A%2F%2Ffixture.invalid%2Fexec&apiSecret=fixture");
+  await expect.poll(() => requests.filter((request) => request.action === "getEntries").length).toBe(1);
+  await page.getByRole("button", { name: "Sync status" }).click();
+  await expect(page.getByRole("dialog", { name: "Sync status" }).getByRole("button", { name: "Refresh data" })).toBeVisible();
+  await page.getByRole("button", { name: "Close sync status" }).click();
+  const initial = requests.length;
+
+  await page.getByRole("button", { name: "Command menu" }).click();
+  await page.getByRole("dialog", { name: "Command menu" }).getByRole("button", { name: "Settings" }).click();
+  const settings = page.getByRole("dialog", { name: "Settings" });
+  await expect(settings).toBeVisible();
+  await expect(settings.getByLabel("GAS web app URL")).toHaveValue("https://fixture.invalid/exec");
+  expect(requests.length).toBe(initial);
+  await settings.getByRole("button", { name: "Close settings" }).click();
+
+  await page.getByRole("button", { name: "Command menu" }).click();
+  await page.getByRole("dialog", { name: "Command menu" }).getByRole("button", { name: "Refresh data" }).click();
+  await expect.poll(() => requests.filter((request) => request.action === "getEntries").length).toBe(2);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  expect(requests.slice(initial).every((request) => request.body === null)).toBe(true);
+});
+
 test("setup import preserves unrelated URL and history state", async ({
   page,
 }) => {
