@@ -7,6 +7,7 @@ import { FinancialProvider } from "../lib/financial";
 import { ShellProvider, useShell } from "../lib/shell-contract";
 import { normalizeHomeHash } from "../lib/routing.mjs";
 import { FeatureWiring } from "./feature-wiring";
+import { AddEntryButton, CommandMenuButton } from "../features/transactions";
 
 type Preference = "system" | "light" | "dark";
 function SettingsPanel() {
@@ -87,9 +88,11 @@ export function Shell({ children }: { children: React.ReactNode }) {
         <div className="app">
           <header className="topbar">
             <span className="brand">{month}</span>
+            <CommandMenuButton />
             <SettingsPanel />
           </header>
           <main>{children}</main>
+          <AddEntryButton />
           <nav className="dock" aria-label="Main navigation">
             <Link href="/" aria-current="page">
               <Home size={19} />
