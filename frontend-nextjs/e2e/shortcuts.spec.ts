@@ -102,10 +102,13 @@ test("Entry Help owns Ctrl+Enter and preserves the draft", async ({ page }) => {
   await page.getByRole("button", { name: "Add entry", exact: true }).click();
   const entry = page.getByRole("dialog", { name: "Add entry" });
   await entry.getByLabel("Description").fill("Draft retained");
-  await entry.getByRole("button", { name: "Keyboard shortcuts" }).click();
+  const launcher = entry.getByRole("button", { name: "Keyboard shortcuts" });
+  await launcher.click();
+  const help = page.getByRole("dialog", { name: "Keyboard shortcuts" });
   await page.keyboard.press("Control+Enter");
-  await expect(page.getByRole("dialog", { name: "Keyboard shortcuts" })).toBeVisible();
+  await expect(help).toBeVisible();
   await page.keyboard.press("Escape");
-  await expect(entry).toBeVisible();
+  await expect(help).toBeHidden();
+  await expect(launcher).toBeFocused();
   await expect(entry.getByLabel("Description")).toHaveValue("Draft retained");
 });

@@ -1,0 +1,115 @@
+import { test, expect } from "@playwright/test";
+import { interceptGas, seedConnection } from "./gas-fixture";
+
+test("Home empty latest card opens current Sunday week", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2026-12-03T04:00:00Z"));
+  await interceptGas(page);
+  await seedConnection(page);
+  await page.goto("/");
+  await page.getByRole("link", { name: /No entries yet/ }).click();
+  await expect(page).toHaveURL(/\/entries\/\?week=2026-11-29/);
+});
+
+test("Home links support keyboard navigation to current week and Summary", async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date("2026-12-03T04:00:00Z"));
+  await interceptGas(page);
+  await seedConnection(page);
+  await page.goto("/");
+  const all = page.getByRole("link", { name: "All entries" });
+  await all.focus();
+  await expect(all).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/entries\/\?week=2026-11-29/);
+  await page.goBack();
+  const see = page.getByRole("link", { name: "See all" });
+  await see.focus();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/summary\/$/);
+  await expect(page.getByText("Funds health").first()).toBeVisible();
+  await page.getByRole("link", { name: /Deeper stats/ }).click();
+  await expect(
+    page.getByRole("link", { name: "Back to Summary" }).first(),
+  ).toBeVisible();
+});
+
+for (const width of [390, 1280])
+  for (const theme of ["light", "dark"]) {
+    test(`dock and launcher align at ${width} in ${theme}`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 700 });
+      await page.addInitScript(
+        (value) => localStorage.setItem("theme-preference", value),
+        theme,
+      );
+      await page.goto("/");
+      const nav = page.getByRole("navigation", { name: "Main navigation" });
+      const links = nav.getByRole("link");
+      const boxes = await links.evaluateAll((items) =>
+        items.map((item) => item.getBoundingClientRect().toJSON()),
+      );
+      const dock = (await nav.boundingBox())!;
+      const add = (await page
+        .getByRole("button", { name: "Add entry" })
+        .boundingBox())!;
+      expect(
+        Math.max(...boxes.map((b) => b.width)) -
+          Math.min(...boxes.map((b) => b.width)),
+      ).toBeLessThan(2);
+      expect(add.x + add.width).toBeLessThanOrEqual(dock.x + dock.width + 1);
+      expect(add.y + add.height).toBeLessThan(dock.y);
+      expect(
+        await links
+          .first()
+          .evaluate((el) => getComputedStyle(el).flexDirection),
+      ).toBe("column");
+    });
+  }
+
+test("Scroll to top follows reduced motion and hides at the top", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 400 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/summary/statistics/");
+  await expect(
+    page.getByRole("heading", { name: "Where it went" }),
+  ).toBeVisible();
+  await page.evaluate(() => window.scrollTo(0, 350));
+  const button = page.getByRole("button", { name: "Scroll to top" });
+  await expect(button).toBeVisible();
+  await button.focus();
+  await page.keyboard.press("Enter");
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+  await expect(button).toBeHidden();
+});
+
+test("Back and Forward restore the prior route scroll position", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 400 });
+  await page.goto("/summary/statistics/");
+  await expect(
+    page.getByRole("heading", { name: "Where it went" }),
+  ).toBeVisible();
+  await page.evaluate(() => window.scrollTo(0, 350));
+  await expect
+    .poll(() => page.evaluate(() => window.scrollY))
+    .toBeGreaterThan(200);
+  const previous = await page.evaluate(() => window.scrollY);
+  await page
+    .getByRole("navigation", { name: "Main navigation" })
+    .getByRole("link", { name: "Summary" })
+    .click();
+  await expect(page).toHaveURL(/\/summary\/$/);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/summary\/statistics\/$/);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(previous);
+  await page.goForward();
+  await expect(page).toHaveURL(/\/summary\/$/);
+  await expect(
+    page.getByRole("link", { name: "Summary", exact: true }),
+  ).toHaveAttribute("aria-current", "page");
+});

@@ -13,7 +13,7 @@ import { useFinancial } from "../lib/financial";
 import { entryAmount } from "../../frontend/src/lib/amountField";
 import { getMainCategory } from "../../frontend/src/lib/domain";
 import { createEntryWorkflow } from "../../frontend/src/lib/entryWorkflow";
-import { CATEGORY_ORDER } from "../../frontend/src/lib/theme";
+import { CATEGORY_ORDER, resolveCategoryStyle } from "../../frontend/src/lib/theme";
 import type {
   Direction,
   Entry,
@@ -84,6 +84,7 @@ function TagPicker({
           <button
             type="button"
             key={category}
+            style={{ '--tag-color': resolveCategoryStyle(category).color, '--tag-soft': resolveCategoryStyle(category).soft, '--tag-dark-color': resolveCategoryStyle(category).darkColor, '--tag-dark-soft': resolveCategoryStyle(category).darkSoft } as React.CSSProperties}
             aria-pressed={tag === category}
             onClick={() => {
               if (direction === "O" && active === category) setActive("");
@@ -108,6 +109,7 @@ function TagPicker({
             <button
               type="button"
               key={sub}
+              style={{ '--tag-color': resolveCategoryStyle(active).color, '--tag-soft': resolveCategoryStyle(active).soft, '--tag-dark-color': resolveCategoryStyle(active).darkColor, '--tag-dark-soft': resolveCategoryStyle(active).darkSoft } as React.CSSProperties}
               aria-pressed={tag === sub}
               onClick={() => onChange(sub)}
             >
@@ -131,6 +133,7 @@ function EntryForm({
     !!payload && typeof payload === "object" && "keyboard" in payload;
   const entry = keyboard ? undefined : (payload as Entry | undefined);
   const dateInput = useRef<HTMLInputElement>(null);
+  const deleteButton = useRef<HTMLButtonElement>(null);
   const sheet = useRef<HTMLDivElement>(null);
   const backdrop = useRef<HTMLDivElement>(null);
   const swipe = useRef<ReturnType<typeof createAddEntrySwipe> | null>(null);
@@ -206,7 +209,15 @@ function EntryForm({
     render((value) => value + 1);
   }
   const { date, direction, description } = form;
-  const [main, ...splits] = form.split.legs;
+  const [activeLeg, setActiveLeg] = useState(0);
+  const rail = useRef<HTMLDivElement>(null);
+  const legControls = useRef<(HTMLButtonElement | null)[]>([]);
+  function selectLeg(index: number, focus = false) {
+    setActiveLeg(index);
+    const container = rail.current;
+    if (container) container.scrollTo({ left: index * container.clientWidth, behavior: "instant" });
+    if (focus) requestAnimationFrame(() => legControls.current[index]?.focus());
+  }
   const [error, setError] = useState("");
   const [confirmDelete, setConfirmDelete] = useState(false);
   function save() {
@@ -254,7 +265,7 @@ function EntryForm({
               <Dialog.Title>Delete entry</Dialog.Title>
               <Dialog.Description>Delete this entry?</Dialog.Description>
               {error && <p role="alert">{error}</p>}
-              <button type="button" onClick={() => setConfirmDelete(false)}>
+              <button type="button" onClick={() => { setConfirmDelete(false); requestAnimationFrame(() => deleteButton.current?.focus()); }}>
                 Cancel
               </button>
               <button
@@ -311,151 +322,68 @@ function EntryForm({
               <Dialog.Description className="muted">
                 Record a transaction.
               </Dialog.Description>
-              <label
-                onClick={(event) => {
-                  const input = dateInput.current;
-                  if (
-                    !input ||
-                    event.detail === 0 ||
-                    (event.target === input &&
-                      typeof input.showPicker !== "function")
-                  )
-                    return;
-                  event.preventDefault();
-                  input.focus();
-                  if (typeof input.showPicker === "function")
-                    input.showPicker();
-                  else input.click();
-                }}
-              >
-                Date{" "}
-                <input
-                  ref={dateInput}
-                  type="date"
-                  value={date}
-                  onChange={(event) =>
-                    update(() => {
-                      form.date = event.target.value;
-                    })
-                  }
-                />
-              </label>
-              <label>
-                Description{" "}
-                <input
-                  value={description}
-                  onChange={(event) =>
-                    update(() => {
-                      form.description = event.target.value;
-                    })
-                  }
-                />
-              </label>
-              <label>
-                Direction{" "}
-                <select
-                  value={direction}
-                  onChange={(event) =>
-                    update(() =>
-                      form.setDirection(event.target.value as Direction),
-                    )
-                  }
-                >
-                  <option value="O">Outgoing</option>
-                  <option value="I">Incoming</option>
-                </select>
-              </label>
-              <TagPicker
-                label="Tag"
-                direction={direction}
-                categories={categories.current}
-                tag={main.tag}
-                onChange={(tag) => update(() => form.updateLeg(0, { tag }))}
-              />
               <HelpButton context="Entry" />
-              <label>
-                Amount{" "}
-                <input
-                  inputMode="decimal"
-                  autoFocus={keyboard}
-                  value={main.amount}
-                  onChange={(event) =>
-                    update(() =>
-                      form.updateLeg(0, {
-                        amount: entryAmount.sanitize(event.target.value),
-                        error: undefined,
-                      }),
-                    )
-                  }
-                  onBlur={() => {
-                    const resolved = entryAmount.resolve(main.amount);
-                    if (resolved.amount != null)
-                      update(() =>
-                        form.updateLeg(0, { amount: resolved.amount }),
-                      );
-                  }}
-                />
-              </label>
-              {splits.map((split, index) => (
-                <div key={index}>
-                  <TagPicker
-                    label={`Split tag ${index + 2}`}
-                    direction={direction}
-                    categories={categories.current}
-                    tag={split.tag}
-                    onChange={(tag) =>
-                      update(() => form.updateLeg(index + 1, { tag }))
-                    }
-                  />
-                  <label>
-                    Split amount {index + 2}
-                    <input
-                      aria-label={`Split amount ${index + 2}`}
-                      value={split.amount}
-                      onChange={(event) =>
-                        update(() =>
-                          form.updateLeg(index + 1, {
-                            amount: entryAmount.sanitize(event.target.value),
-                            error: undefined,
-                          }),
-                        )
-                      }
-                      onBlur={() => {
-                        const resolved = entryAmount.resolve(split.amount);
-                        if (resolved.amount != null)
-                          update(() =>
-                            form.updateLeg(index + 1, {
-                              amount: resolved.amount,
-                            }),
-                          );
-                      }}
-                    />
+              <fieldset className="direction-segments">
+                <legend>Direction</legend>
+                {([['O', 'Outgoing'], ['I', 'Incoming']] as const).map(([value, label]) => (
+                  <button key={value} type="button" aria-pressed={direction === value}
+                    onClick={() => { update(() => form.setDirection(value)); selectLeg(0); }}>{label}</button>
+                ))}
+              </fieldset>
+              {form.split.legs.length > 1 && <nav className="leg-navigation" aria-label="Split legs">
+                {form.split.legs.map((_, index) => <button key={index} type="button"
+                  ref={(element) => { legControls.current[index] = element; }}
+                  aria-current={activeLeg === index ? 'true' : undefined}
+                  onClick={() => selectLeg(index)}>Leg {index + 1}</button>)}
+              </nav>}
+              <div className="leg-rail" ref={rail} onScroll={(event) => {
+                const element = event.currentTarget;
+                setActiveLeg(Math.round(element.scrollLeft / element.clientWidth));
+              }}>
+                {form.split.legs.map((leg, index) => <section className="leg-panel" key={index} aria-label={`Leg ${index + 1}`}>
+                  <label className="amount-field">
+                    <span>{index === 0 ? 'Amount' : `Split amount ${index + 1}`}</span>
+                    <span className="amount-value"><span aria-hidden="true">{store?.config.currency ?? '\u20b1'}</span>
+                    <input inputMode="decimal" autoFocus={keyboard && index === 0} aria-label={index === 0 ? 'Amount' : `Split amount ${index + 1}`}
+                      value={leg.amount} placeholder="0.00"
+                      onChange={(event) => update(() => form.updateLeg(index, { amount: entryAmount.sanitize(event.target.value), error: undefined }))}
+                      onBlur={() => { const resolved = entryAmount.resolve(leg.amount); if (resolved.amount != null) update(() => form.updateLeg(index, { amount: resolved.amount! })); }} />
+                    </span>
                   </label>
-                  <button
-                    type="button"
-                    onClick={() => update(() => form.removeLeg(index + 1))}
-                  >
-                    Remove split {index + 2}
-                  </button>
-                </div>
-              ))}
-              {!entry && (
-                <button
-                  type="button"
-                  onClick={() => update(() => form.addLeg())}
-                >
-                  Add split
-                </button>
-              )}
+                  <TagPicker label={index === 0 ? 'Tag' : `Split tag ${index + 1}`}
+                    direction={direction} categories={categories.current} tag={leg.tag}
+                    onChange={(tag) => update(() => form.updateLeg(index, { tag }))} />
+                  {index > 0 && <button type="button" onClick={() => {
+                    update(() => form.removeLeg(index)); selectLeg(index - 1, true);
+                  }}>Remove split {index + 1}</button>}
+                </section>)}
+              </div>
+              {!entry && <button type="button" onClick={() => {
+                const next = form.split.legs.length;
+                update(() => form.addLeg());
+                setActiveLeg(next);
+                requestAnimationFrame(() => selectLeg(next, true));
+              }}>Add split</button>}
+              <div className="entry-details">
+                <label>Description <input value={description} onChange={(event) => update(() => { form.description = event.target.value; })} /></label>
+                <label onClick={(event) => {
+                  const input = dateInput.current;
+                  if (!input || event.detail === 0 || (event.target === input && typeof input.showPicker !== 'function')) return;
+                  event.preventDefault(); input.focus();
+                  if (typeof input.showPicker === 'function') input.showPicker(); else input.click();
+                }}>Date <input ref={dateInput} type="date" value={date} onChange={(event) => update(() => { form.date = event.target.value; })} /></label>
+              </div>
               {error && <p role="alert">{error}</p>}
+              {(!date || form.saveDisabled) && <p id="entry-save-reason" className="muted">{!date ? "Choose a date." : form.saveDisabledReason}</p>}
               <button type="button" onClick={close}>
                 Cancel
               </button>
-              <button type="button" onClick={save}>
+              <button type="button" onClick={save} disabled={!date || form.saveDisabled} aria-describedby={!date || form.saveDisabled ? "entry-save-reason" : undefined}>
                 Save
               </button>
               {entry && (
                 <button
+                  ref={deleteButton}
                   type="button"
                   onClick={() => {
                     setError("");

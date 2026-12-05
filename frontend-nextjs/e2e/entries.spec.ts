@@ -38,7 +38,7 @@ test("main navigation opens Entries and browser Back returns Home", async ({
   page,
 }) => {
   await page.goto("/");
-  await page.getByRole("link", { name: "Entries" }).click();
+  await page.getByRole("link", { name: "Entries", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Entries" })).toBeVisible();
   await page.goBack();
   await expect(page.getByText("On hand")).toBeVisible();
@@ -157,7 +157,7 @@ test("empty week offers Add Entry", async ({ page }) => {
 
 test("navigation marks Entries as current", async ({ page }) => {
   await page.goto("/entries/");
-  await expect(page.getByRole("link", { name: "Entries" })).toHaveAttribute(
+  await expect(page.getByRole("link", { name: "Entries", exact: true })).toHaveAttribute(
     "aria-current",
     "page",
   );
@@ -230,7 +230,7 @@ test("week picker lists current and available weeks", async ({ page }) => {
 
 test("browser Back to Home does not add a week parameter", async ({ page }) => {
   await page.goto("/?view=compact");
-  await page.getByRole("link", { name: "Entries" }).click();
+  await page.getByRole("link", { name: "Entries", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Entries" })).toBeVisible();
   await page.goBack();
   await expect(page.getByText("On hand")).toBeVisible();

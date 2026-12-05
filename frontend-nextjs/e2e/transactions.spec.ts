@@ -64,7 +64,7 @@ test('changing Direction resets a valid Split Entry draft', async ({ page }) => 
   await dialog.getByRole('button', { name: 'Add split' }).click();
   await chooseTag(dialog, 'Split tag 2', 'FOOD', 'Groceries');
   await dialog.getByLabel('Split amount 2').fill('25');
-  await dialog.getByLabel('Direction').selectOption('I');
+  await dialog.getByRole('button', { name: 'Incoming', exact: true }).click();
   await expect(dialog.getByLabel('Split amount 2')).toHaveCount(0);
   await expect(dialog.getByLabel('Amount', { exact: true })).toHaveValue('');
   await expect(dialog.getByRole('button', { name: 'FOOD', exact: true })).toHaveAttribute('aria-pressed', 'false');
@@ -386,4 +386,51 @@ test('Shift+N respects bulk selection', async ({ page }) => {
   await page.getByRole('button', { name: 'Enter bulk-select mode' }).click();
   await page.keyboard.press('Shift+N');
   await expect(page.getByRole('dialog', { name: 'Add entry' })).toHaveCount(0);
+});
+
+test('incomplete Entry explains why Save is unavailable and accepts unblurred expressions', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Add entry', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Add entry' });
+  const save = dialog.getByRole('button', { name: 'Save', exact: true });
+  await expect(save).toBeDisabled();
+  await expect(dialog.getByText(/pick|choose|select|enter/i).first()).toBeVisible();
+  await chooseTag(dialog, 'Tag', 'FOOD');
+  await dialog.getByLabel('Amount', { exact: true }).fill('100-25');
+  await expect(save).toBeEnabled();
+  await page.keyboard.press('Control+Enter');
+  await expect(dialog).toBeHidden();
+});
+
+test('Direction exposes the selected segment and resets split drafts', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Add entry', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Add entry' });
+  const outgoing = dialog.getByRole('button', { name: 'Outgoing', exact: true });
+  const incoming = dialog.getByRole('button', { name: 'Incoming', exact: true });
+  await expect(outgoing).toHaveAttribute('aria-pressed', 'true');
+  await incoming.click();
+  await expect(incoming).toHaveAttribute('aria-pressed', 'true');
+  await expect(outgoing).toHaveAttribute('aria-pressed', 'false');
+});
+
+test('split legs have an active keyboard navigation control', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Add entry', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Add entry' });
+  await dialog.getByRole('button', { name: 'Add split' }).click();
+  const second = dialog.getByRole('button', { name: 'Leg 2', exact: true });
+  await expect(second).toHaveAttribute('aria-current', 'true');
+  await dialog.getByRole('button', { name: 'Leg 1', exact: true }).click();
+  await expect(dialog.getByRole('button', { name: 'Leg 1', exact: true })).toHaveAttribute('aria-current', 'true');
+});
+
+test('cancelling single-entry deletion returns focus to Edit', async ({ page }) => {
+  await page.goto('/entries/?week=2026-11-29');
+  await page.locator('[data-entry-row]').filter({ hasText: 'bon app' }).click();
+  const edit = page.getByRole('dialog', { name: 'Edit entry' });
+  await edit.getByRole('button', { name: 'Delete entry' }).click();
+  await page.getByRole('dialog', { name: 'Delete entry' }).getByRole('button', { name: 'Cancel' }).click();
+  await expect(edit.getByRole('button', { name: 'Delete entry' })).toBeFocused();
+  await expect(page.locator('[data-entry-row]').filter({ hasText: 'bon app' })).toHaveCount(1);
 });
