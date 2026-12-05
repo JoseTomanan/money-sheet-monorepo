@@ -2,6 +2,10 @@
 
 Use this guide before changing frontend UI. Match the existing surface, component, and interaction patterns in the view you are editing. For current token values and class definitions, consult [app.css](frontend/src/app.css). Styling and primitive policy live in [ADR-0006](docs/adr/0006-tailwind-css-usage-rules.md) and [ADR-0007](docs/adr/0007-prefer-shadcn-over-bespoke-components.md).
 
+## Next.js staging sibling
+
+The sections below describe the Svelte reference. For `frontend-nextjs/`, use the same visual and interaction intent while working with React and the primitives already in that package; Svelte components and Tailwind-specific examples are references, not drop-in implementations. Next styles live in [globals.css](frontend-nextjs/app/globals.css). See the [contributor guide](frontend-nextjs/README.md) for side-by-side Mock Mode and static export checks. [ADR-0020](docs/adr/0020-nextjs-staging-frontend.md) records the sibling architecture.
+
 ## Color and surfaces
 
 Use semantic Tailwind utilities mapped by `@theme inline` in `app.css`. The same utilities follow the Light, Dark, and System preferences. The two dark activation paths, System dark and explicit `.theme-dark`, share the `--dark-*` token values. Category colors that are resolved in Svelte follow `darkMode.current`. Browser chrome colors have corresponding startup definitions in [index.html](frontend/index.html) and are updated by the [theme preference store](frontend/src/lib/darkMode.svelte.ts).

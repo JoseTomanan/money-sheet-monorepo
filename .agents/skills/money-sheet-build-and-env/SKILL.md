@@ -7,15 +7,20 @@ description: Recreate the money-sheet-monorepo working environment from scratch 
 
 Recreate the working environment from a fresh clone to green checks. All paths relative to the repo root. Facts date-stamped (as of 2026-07-10).
 
+
+## Next.js staging sibling
+
+`frontend-nextjs/` is another independent package on `staging-nextjs`. Use Node 24, `npm ci`, `npm run typecheck`, `npm test`, `npm run build`, and `npm run test:e2e` from that package. Next dev uses 3111; browser tests serve the export at `/` on 3112 or `NEXT_TEST_PORT`. Svelte retains port 1111 and `/money-sheet-monorepo/`. See [the Next.js contributor guide](../../../frontend-nextjs/README.md) and [Next.js skill](../money-sheet-nextjs/SKILL.md) for Mock Mode, fixture-only storage compatibility and credential-free intercepted GAS checks. `.github/workflows/nextjs-ci.yml` is the Next CI source of truth.
+
 ## Prerequisites
 
 | Requirement | Why |
 |---|---|
-| Node 20 | All CI jobs pin `node-version: "20"` (`.github/workflows/ci.yml`) |
+| Node 20 / 24 | Existing CI uses Node 20; Next CI uses Node 24. |
 | npm | Lockfiles are `package-lock.json` in each package |
 | `npx @google/clasp login` | Only needed for `npm run push` from `clasp/` (writes `~/.clasprc.json`). CI uses the `CLASP_CREDENTIALS` repo secret instead. Not needed for typecheck/test/build. |
 
-## Install: three independent packages, no root workspace
+## Install: independent packages, no root workspace
 
 There is NO root `package.json`. Install each package separately:
 
@@ -23,7 +28,7 @@ There is NO root `package.json`. Install each package separately:
 cd clasp && npm install && cd ../frontend && npm install && cd ../tests && npm install
 ```
 
-## Per-package verification (run all three to confirm a healthy env)
+## Existing package verification
 
 | Package | cwd | Commands |
 |---|---|---|

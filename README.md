@@ -122,11 +122,12 @@ action explicitly to retry queued work or refresh through the existing sync owne
 money-sheet-monorepo/
 ├── clasp/      # GAS TypeScript source
 ├── frontend/   # Svelte 5 SPA
+├── frontend-nextjs/ # Next.js staging sibling, independent package
 ├── docs/adr/   # Architecture decision records
 └── CONTEXT.md  # Domain glossary
 ```
 
-Each package is independent with its own `package.json`. For development instructions, see [CLAUDE.md](CLAUDE.md).
+Each package is independent with its own `package.json`. On `staging-nextjs`, `frontend/` is the runnable Svelte reference and `frontend-nextjs/` is its in-progress Next.js sibling. For setup, independent ports, static export, synthetic fixtures and comparison, see the [Next.js contributor guide](frontend-nextjs/README.md). General agent instructions are in [CLAUDE.md](CLAUDE.md).
 
 From `frontend/`, run `npm run check`, `npm run test:run`, and `npm run build`.
 The PR browser gate runs `npm run test:e2e`, then
