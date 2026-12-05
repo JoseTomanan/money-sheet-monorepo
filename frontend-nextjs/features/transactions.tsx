@@ -665,6 +665,7 @@ export function AddEntryButton() {
   const { activeOverlay, openOverlay, selectionMode } =
     useShell() as ReturnType<typeof useShell> & { selectionMode?: boolean };
   const store = useFinancial();
+  if (selectionMode) return null;
   return (
     <button
       className="add-launcher"

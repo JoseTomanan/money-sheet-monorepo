@@ -1383,3 +1383,35 @@ main { padding-bottom: calc(120px + env(safe-area-inset-bottom)); }
 @media (min-width: 768px) { .add-launcher, .scroll-top { right: max(calc((100vw - 720px) / 2 + 16px), 16px); } }
 @media (min-width: 1024px) { .dock { width: min(100%, 960px); bottom: 0; } .add-launcher, .scroll-top { right: max(calc((100vw - 960px) / 2 + 24px), 24px); bottom: 80px; } }
 @media (min-width: 1280px) { .dock { width: min(100%, 1120px); } .add-launcher, .scroll-top { right: max(calc((100vw - 1120px) / 2 + 24px), 24px); } }
+
+/* Entries header, filters, and selection controls. */
+#entries-week-slot { display: flex; align-items: center; min-width: 0; }
+#entries-week-slot > button, #entries-week-slot .week-picker > button { min-height: 44px; border: 0; background: transparent; color: var(--muted-foreground); cursor: pointer; padding: 0 4px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+#entries-week-slot .week-options { font-size: 13px; font-weight: 400; }
+#entries-week-slot .week-options button { min-height: 40px; border: 0; background: transparent; color: var(--fg); cursor: pointer; }
+#entries-week-slot .week-options label { display: flex; align-items: center; gap: 8px; padding: 8px; }
+#entries-week-slot .week-options input { min-height: 40px; min-width: 0; color: var(--fg); background: var(--card); border: 1px solid var(--border); border-radius: 8px; }
+.entries-heading { display: flex; align-items: center; gap: 8px; }
+.entries-heading h1 { flex: 1; }
+.entries-heading button { color: var(--accent); font-size: 13px; font-weight: 600; }
+.entries-body { display: grid; grid-template-columns: minmax(0, 1fr); }
+.entries-filters { position: sticky; top: 0; z-index: 5; background: var(--app); }
+.entries-direction { margin-top: 0; }
+.entries-categories { padding: 3px 0; }
+.entries-list { min-width: 0; }
+.selection-bar { position: fixed; z-index: 4; bottom: calc(84px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); width: min(calc(100% - 32px), 448px); display: flex; align-items: center; justify-content: space-between; gap: 2px; padding: 4px 6px; border: 1px solid var(--border); border-radius: 14px; background: var(--card); box-shadow: var(--shadow); }
+.selection-bar span { white-space: nowrap; font-size: 12px; }
+.selection-bar button { font-size: 12px; padding: 0 7px; white-space: nowrap; }
+.entries-view:has(.selection-bar) { padding-bottom: 170px; }
+.entries-view [role="checkbox"][aria-checked="true"]::before { content: "\2713"; }
+@media (min-width: 1024px) {
+  .entries-body { grid-template-columns: 256px minmax(0, 1fr); align-items: start; gap: 16px; }
+  .entries-filters { padding: 12px; border-radius: 18px; background: var(--card); box-shadow: var(--shadow); }
+  .entries-categories { flex-direction: column; overflow: visible; }
+  .entries-categories button { text-align: left; }
+  .entries-view .entries { max-width: none; margin-top: 0; }
+  .selection-bar { width: min(100%, 960px); bottom: 64px; }
+}
+@media (min-width: 1280px) { .selection-bar { width: min(100%, 1120px); } }
+.topbar { position: relative; z-index: 6; }
+.selection-bar button:last-child { color: var(--destructive); background: var(--destructive-tint-strong); border: 1px solid var(--destructive-tint-border-strong); }
