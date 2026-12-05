@@ -1368,7 +1368,6 @@ input:focus-visible {
 
 /* Shell navigation and fixed controls share the content width. */
 .header-actions { display: flex; align-items: center; }
-.desktop-help-slot:empty { display: none; }
 @media (max-width: 1023px) { .desktop-help-slot { display: none; } }
 .sync-trigger { position: static; flex: none; }
 .section-heading { display: flex; justify-content: space-between; align-items: center; }
@@ -1383,3 +1382,9 @@ main { padding-bottom: calc(120px + env(safe-area-inset-bottom)); }
 @media (min-width: 768px) { .add-launcher, .scroll-top { right: max(calc((100vw - 720px) / 2 + 16px), 16px); } }
 @media (min-width: 1024px) { .dock { width: min(100%, 960px); bottom: 0; } .add-launcher, .scroll-top { right: max(calc((100vw - 960px) / 2 + 24px), 24px); bottom: 80px; } }
 @media (min-width: 1280px) { .dock { width: min(100%, 1120px); } .add-launcher, .scroll-top { right: max(calc((100vw - 1120px) / 2 + 24px), 24px); } }
+
+.shortcut-switch { display: flex; align-items: center; gap: 8px; margin: 12px 0; }
+[role="option"][aria-selected="true"] { outline: 2px solid var(--ring); outline-offset: 2px; }
+[role="option"] { padding: 10px 12px; border-radius: 8px; cursor: pointer; }
+[role="option"][aria-disabled="true"] { cursor: default; color: var(--muted-foreground); }
+[role="option"] p { margin: 4px 0 0; font-size: 0.875rem; }

@@ -96,14 +96,14 @@ test("command availability follows Entries and keyboard submits a rounded ordere
   await page.getByRole("button", { name: "Command menu" }).click();
   await page.getByLabel("Search commands").fill("redistribution");
   await expect(
-    page.getByRole("button", { name: "Fund Redistribution" }),
+    page.getByRole("option", { name: /Fund Redistribution/ }),
   ).toBeDisabled();
   await page.keyboard.press("Escape");
   await page.getByRole("link", { name: "Entries", exact: true }).click();
   await page.getByRole("button", { name: "Command menu" }).click();
   await page.getByLabel("Search commands").fill("redistribution");
   await expect(
-    page.getByRole("button", { name: "Fund Redistribution" }),
+    page.getByRole("option", { name: /Fund Redistribution/ }),
   ).toBeEnabled();
   await page.keyboard.press("Enter");
   const dialog = page.getByRole("dialog", { name: "Redistribute Funds" });
