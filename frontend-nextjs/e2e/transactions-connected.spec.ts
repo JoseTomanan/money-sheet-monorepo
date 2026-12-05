@@ -109,7 +109,7 @@ test('ambiguous save remains frozen and retries with the original Mutation ID', 
   await expect(page.getByRole('dialog', { name: 'Sync status' }).getByRole('button', { name: 'Sync now' })).toBeVisible();
   await page.getByRole('button', { name: 'Close sync status' }).click();
   await page.getByRole('button', { name: 'Command menu' }).click();
-  await page.getByRole('dialog', { name: 'Command menu' }).getByRole('button', { name: 'Sync now' }).click();
+  await page.getByRole('dialog', { name: 'Command menu' }).getByRole('option', { name: 'Sync now' }).click();
   await expect.poll(() => attempts).toBe(2);
   await expect(page.getByRole('dialog')).toHaveCount(0);
   const writes = requests.filter(r => r.action === 'addEntry');
