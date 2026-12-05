@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
-import { Home, List, Settings, X } from "lucide-react";
+import { Home, List, ChartPie, Settings, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -246,8 +246,8 @@ function MockBanner() {
 }
 export function Shell({ children }: { children: React.ReactNode }) {
   const [month, setMonth] = useState("");
-  const router = useRouter();
   const pathname = usePathname();
+  const router = useRouter();
   useEffect(() => {
     setMonth(
       new Date().toLocaleString("en-PH", { month: "long", year: "numeric" }),
@@ -255,10 +255,25 @@ export function Shell({ children }: { children: React.ReactNode }) {
   }, []);
   useEffect(() => {
     const normalize = () => {
+      const target =
+        window.location.hash === "#/summary"
+          ? "/summary/"
+          : window.location.hash === "#/summary/statistics"
+            ? "/summary/statistics/"
+            : null;
+      if (target) {
+        window.history.replaceState(
+          window.history.state,
+          "",
+          target + window.location.search,
+        );
+        router.replace(target + window.location.search);
+      }
       const before = window.location.hash;
       normalizeEntriesHash(window.location, window.history);
       if (before.startsWith("#/entries/") && !window.location.hash)
         router.replace(window.location.pathname + window.location.search);
+
       normalizeHomeHash(window.location, window.history);
     };
     normalize();
@@ -292,6 +307,15 @@ export function Shell({ children }: { children: React.ReactNode }) {
             >
               <List size={19} />
               <span>Entries</span>
+            </Link>
+            <Link
+              href="/summary/"
+              aria-current={
+                pathname.startsWith("/summary") ? "page" : undefined
+              }
+            >
+              <ChartPie size={19} />
+              <span>Summary</span>
             </Link>
           </nav>
         </div>

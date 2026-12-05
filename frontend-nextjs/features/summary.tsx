@@ -1,5 +1,21 @@
 "use client";
-/** #348 owns Summary commands and overlays. Register via useShell in an effect. */
+import { useEffect } from "react";
+import { useRouter } from "next/navigation";
+import { useShell } from "../lib/shell-contract";
 export function SummaryFeature() {
+  const router = useRouter();
+  const { registerCommands } = useShell();
+  useEffect(
+    () =>
+      registerCommands("summary", [
+        {
+          id: "summary",
+          label: "Go to Summary",
+          keywords: ["statistics", "budgets"],
+          run: () => router.push("/summary/"),
+        },
+      ]),
+    [registerCommands, router],
+  );
   return null;
 }
