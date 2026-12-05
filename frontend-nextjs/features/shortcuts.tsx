@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { usePathname } from "next/navigation";
 
@@ -109,6 +109,18 @@ export function HelpButton({
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   const [enabled] = useCharacterShortcuts();
+  useLayoutEffect(() => {
+    if (!open) return;
+    function closeHelp(event: KeyboardEvent) {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      // Run before the parent Radix dialog's document-level listener.
+      event.stopPropagation();
+      setOpen(false);
+    }
+    window.addEventListener("keydown", closeHelp, true);
+    return () => window.removeEventListener("keydown", closeHelp, true);
+  }, [open]);
   useEffect(() => {
     if (context !== "Entry" && context !== "Settings") return;
     function onKey(event: KeyboardEvent) {
