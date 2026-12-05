@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useFinancial } from "../lib/financial";
 import { CATEGORIES, CATEGORY_ORDER } from "../../frontend/src/lib/theme";
 import { peso } from "../../frontend/src/lib/format";
+import { FinancialLoading, LoadError } from "./financial-load-state";
 
 function PaceChart({
   current,
@@ -92,12 +93,20 @@ function PaceChart({
 }
 export function Summary() {
   const store = useFinancial();
-  if (!store?.hasSnapshot || store.loading)
+  if (!store?.hasSnapshot) {
+    if (!store?.error) return <FinancialLoading />;
     return (
-      <p className="loading" role="status">
-        Loading your money sheet
-      </p>
+      <>
+        <div className="page-heading">
+          <h1>Summary</h1>
+        </div>
+        <LoadError
+          message={store.error}
+          retry={() => void store.refreshAll()}
+        />
+      </>
     );
+  }
   const pace = store.stats.spendingPace;
   const latest =
     pace[Math.min(new Date().getDate(), pace.length || 1) - 1] ??

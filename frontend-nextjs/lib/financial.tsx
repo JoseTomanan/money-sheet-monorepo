@@ -7,6 +7,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import { createFinancialWorkflow } from "../../frontend/src/lib/financialWorkflow";
+import type { FinancialEnvironment } from "../../frontend/src/lib/financialWorkflow";
 import { createConnectionWorkflow } from "../../frontend/src/lib/connectionWorkflow";
 import { MockAdapter } from "../../frontend/src/lib/adapter-mock";
 import { RealAdapter, userMessage } from "../../frontend/src/lib/adapter-real";
@@ -20,10 +21,14 @@ type Environment = {
   connections: ReturnType<typeof createConnectionWorkflow>;
 };
 const Context = createContext<Environment | null>(null);
-function createWorkflow(
-  showError: (message: string) => void,
-  dismissError: () => void,
-) {
+type Toast = FinancialEnvironment["toast"];
+type Notice = {
+  message: string;
+  action: Parameters<Toast["show"]>[1];
+  heading?: string;
+};
+
+function createWorkflow(toast: Toast) {
   // Opt-in for synthetic Svelte fixtures only; ordinary builds remain isolated.
   const prefix =
     process.env.NEXT_PUBLIC_STORAGE_MODE === "fixture-svelte" ? "" : "next_";
@@ -72,13 +77,7 @@ function createWorkflow(
         : null;
       return connections.mockMode.current ? mock : new RealAdapter(() => saved);
     },
-    toast: {
-      show: (message) =>
-        showError(
-          message instanceof Error ? message.message : userMessage(message),
-        ),
-      dismiss: dismissError,
-    },
+    toast,
     online: () => navigator.onLine,
     events: window,
     ...queues,
@@ -88,9 +87,23 @@ function createWorkflow(
 }
 export function FinancialProvider({ children }: { children: React.ReactNode }) {
   const [workflow, setWorkflow] = useState<Environment | null>(null);
-  const [error, setError] = useState("");
+  const [notice, setNotice] = useState<Notice | null>(null);
   useEffect(() => {
-    const instance = createWorkflow(setError, () => setError(""));
+    const instance = createWorkflow({
+      show: (message, action, _variant, presentation) => {
+        setNotice({
+          message:
+            typeof message === "string"
+              ? message
+              : message instanceof Error
+                ? message.message
+                : userMessage(message),
+          action,
+          heading: presentation?.heading,
+        });
+      },
+      dismiss: () => setNotice(null),
+    });
     setWorkflow(instance);
     void instance.workflow.init();
     return () => instance.workflow.dispose();
@@ -98,10 +111,26 @@ export function FinancialProvider({ children }: { children: React.ReactNode }) {
   return (
     <Context.Provider value={workflow}>
       {children}
-      {error && (
+      {notice && (
         <div className="financial-error" role="alert">
-          {error}
-          <button onClick={() => setError("")} aria-label="Dismiss error">
+          <div>
+            {notice.heading && <strong>{notice.heading}</strong>}
+            <p>{notice.message}</p>
+            {notice.action && (
+              <button
+                className="financial-action"
+                type="button"
+                onClick={notice.action.run}
+              >
+                {notice.action.label}
+              </button>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={() => setNotice(null)}
+            aria-label="Dismiss error"
+          >
             ×
           </button>
         </div>

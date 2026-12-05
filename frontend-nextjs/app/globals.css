@@ -739,6 +739,15 @@ input:focus-visible {
   height: 60px;
   flex: none;
 }
+@keyframes shimmer {
+  0%, 100% { opacity: 0.4; }
+  50% { opacity: 0.8; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .financial-loading :is(.skeleton-title, .skeleton-label, .skeleton-row) {
+    animation: shimmer 1s ease-in-out infinite;
+  }
+}
 @media (prefers-color-scheme: dark) {
   :root:not(.theme-light):not(.theme-dark) .entry-stripe {
     background: var(--row-dark-dot);
@@ -1180,9 +1189,16 @@ input:focus-visible {
   background: var(--card);
   box-shadow: var(--shadow);
   overflow-wrap: anywhere;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
 }
-.financial-error button {
-  float: right;
+.financial-action {
+  min-height: 44px;
+  color: var(--accent);
+  font-weight: 600;
+  cursor: pointer;
 }
 
 .entries-view {

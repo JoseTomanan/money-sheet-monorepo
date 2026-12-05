@@ -879,7 +879,8 @@ export function createFinancialWorkflow(env: FinancialEnvironment, makeState?: <
       state.syncing = !!cache;
       state.masterLoading = !!cache;
 
-      const refreshing = refreshAll(!!cache);
+      // Metadata can be cached before the first confirmed financial snapshot.
+      const refreshing = refreshAll(state.hasSnapshot);
       if (state.localIds.size > 0 && online()) void drainQueue();
       if (cache) {
         void refreshing.finally(finish);

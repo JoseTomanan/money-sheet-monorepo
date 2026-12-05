@@ -13,8 +13,11 @@ export function SyncStatus() {
       onOpenChange={(open) => setExternalOverlay(open ? "sync" : null)}
     >
       <Dialog.Trigger asChild>
-        <button className="sync-trigger" aria-label="Sync status">
-          <span className={`sync-dot ${status.phase}`} />
+        <button
+          className="sync-trigger"
+          aria-label={`Sync status: ${status.phase}`}
+        >
+          <span className={`sync-dot ${status.phase}`} aria-hidden="true" />
         </button>
       </Dialog.Trigger>
       <Dialog.Portal>
