@@ -6,7 +6,7 @@ import { useShell } from "../lib/shell-contract";
 import { useFinancial } from "../lib/financial";
 import { createRedistributionWorkflow } from "../../frontend/src/lib/redistributionWorkflow";
 import { redistributionAmount } from "../../frontend/src/lib/amountField";
-import { CATEGORY_ORDER } from "../../frontend/src/lib/theme";
+import { CATEGORY_ORDER, resolveCategoryStyle } from "../../frontend/src/lib/theme";
 
 function RedistributionSheet({ close }: { close: () => void }) {
   const store = useFinancial();
@@ -23,6 +23,8 @@ function RedistributionSheet({ close }: { close: () => void }) {
       (key) => !CATEGORY_ORDER.includes(key as (typeof CATEGORY_ORDER)[number]),
     ),
   ];
+  const amountValidity = redistributionAmount.validate(amount);
+  const reason = !source ? 'Choose a source Category.' : !target ? 'Choose a target Category.' : source === target ? 'Choose different Categories.' : 'error' in amountValidity ? amountValidity.error : '';
   function submit() {
     if (!store || form.submitDisabled) return;
     const result = store.submitAddEntry(form.buildPayloads());
@@ -71,8 +73,8 @@ function RedistributionSheet({ close }: { close: () => void }) {
           <Dialog.Description className="muted">
             Move funds between Categories.
           </Dialog.Description>
-          <label>
-            Amount to move{" "}
+          <label className="amount-field">
+            <span>Amount to move</span><span className="amount-value"><span aria-hidden="true">{store?.config.currency ?? "\u20b1"}</span>
             <input
               autoFocus
               inputMode="decimal"
@@ -87,8 +89,10 @@ function RedistributionSheet({ close }: { close: () => void }) {
                 setAmountError(resolved.error ?? "");
               }}
             />
+            </span>
           </label>
-          {amountError && <p>{amountError}</p>}
+          <p className="amount-feedback" aria-live="polite">{amountError}</p>
+          <div className="redistribution-categories">
           {(
             [
               ["From (source)", source, setSource],
@@ -102,6 +106,7 @@ function RedistributionSheet({ close }: { close: () => void }) {
                   <button
                     type="button"
                     key={category}
+                    style={{ '--tag-color': resolveCategoryStyle(category).color, '--tag-soft': resolveCategoryStyle(category).soft, '--tag-dark-color': resolveCategoryStyle(category).darkColor, '--tag-dark-soft': resolveCategoryStyle(category).darkSoft } as React.CSSProperties}
                     aria-pressed={selected === category}
                     onClick={() => select(category)}
                   >
@@ -111,11 +116,13 @@ function RedistributionSheet({ close }: { close: () => void }) {
               </div>
             </fieldset>
           ))}
+          </div>
+          {reason && <p id="redistribution-reason" className="muted">{reason}</p>}
           {error && <p role="alert">{error}</p>}
           <button type="button" onClick={close}>
             Cancel
           </button>
-          <button type="button" disabled={form.submitDisabled} onClick={submit}>
+          <button type="button" disabled={form.submitDisabled} aria-describedby={reason ? "redistribution-reason" : undefined} onClick={submit}>
             Redistribute
           </button>
         </Dialog.Content>

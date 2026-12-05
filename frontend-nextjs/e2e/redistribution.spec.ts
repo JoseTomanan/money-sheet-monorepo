@@ -137,6 +137,7 @@ test("command availability follows Entries and keyboard submits a rounded ordere
     .getByRole("group", { name: "To (target)" })
     .getByRole("button", { name: "FINANCE" })
     .click();
+  await expect(dialog.getByRole("group", { name: "To (target)" }).getByRole("button", { name: "FINANCE" })).toHaveAttribute("aria-pressed", "true");
   await expect(
     dialog.getByRole("button", { name: "Redistribute" }),
   ).toBeDisabled();
@@ -304,4 +305,14 @@ test.describe("touch", () => {
     await expect(dialog).toBeHidden();
     await expect(trigger).toBeFocused();
   });
+});
+
+test('explains incomplete redistribution selections', async ({ page }) => {
+  await interceptGas(page);
+  await seedConnection(page);
+  await page.goto('/entries/');
+  await page.getByRole('button', { name: 'Redistribute', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Redistribute Funds' });
+  await expect(dialog.getByRole('button', { name: 'Redistribute', exact: true })).toBeDisabled();
+  await expect(dialog.getByText('Choose a source Category.')).toBeVisible();
 });
