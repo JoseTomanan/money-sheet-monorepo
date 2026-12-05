@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useFinancial } from "../lib/financial";
 import { CATEGORIES, CATEGORY_ORDER } from "../../frontend/src/lib/theme";
 import { peso, fmtDate, dayOfWeek } from "../../frontend/src/lib/format";
@@ -60,6 +61,7 @@ export function Home() {
   const recent = recentForDisplay(store.entries, 2);
   const positions = splitRunPositions(recent);
   const date = latestEntryDate(store.entries);
+  const entriesHref = "/entries/";
   return (
     <div className="home pb-24">
       {store.balancesStale && <p role="status">Balances may be out of date.</p>}
@@ -83,8 +85,9 @@ export function Home() {
             <h2>
               Latest · {date ? `${dayOfWeek(date)}, ${fmtDate(date)}` : "Today"}
             </h2>
+            <Link href={entriesHref}>All entries</Link>
           </div>
-          <div className="entries">
+          <Link href={entriesHref} className="entries latest-card">
             {recent.length ? (
               recent.map((entry, i) => (
                 <EntryRow
@@ -97,11 +100,12 @@ export function Home() {
             ) : (
               <p className="empty">No entries yet.</p>
             )}
-          </div>
+          </Link>
         </div>
         <section className="categories">
           <div className="section-heading">
             <h2>By category</h2>
+            <Link href="/summary/">See all</Link>
           </div>
           <div className="category-list">
             {CATEGORY_ORDER.map((key) => {

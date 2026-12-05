@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
-import { Home, List, ChartPie, Settings, X } from "lucide-react";
+import { Home, List, ChartPie, Settings, X, ArrowUp } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -11,11 +11,17 @@ import {
 } from "../lib/financial";
 import { RealAdapter, userMessage } from "../../frontend/src/lib/adapter-real";
 import { ShellProvider, useShell } from "../lib/shell-contract";
-import { normalizeHomeHash, normalizeEntriesHash } from "../lib/routing.mjs";
+import {
+  normalizeHomeHash,
+  normalizeEntriesHash,
+  normalizeWeek,
+} from "../lib/routing.mjs";
 import { FeatureWiring } from "./feature-wiring";
 import { AddEntryButton, CommandMenuButton } from "../features/transactions";
 import { SyncStatus } from "./sync-status";
 import { CharacterShortcutsSwitch, HelpButton } from "../features/shortcuts";
+import { today } from "../../frontend/src/lib/format";
+import { weekStartOf, weekLabel } from "../../frontend/src/lib/groupEntries";
 
 type Preference = "system" | "light" | "dark";
 function SettingsPanel() {
@@ -252,6 +258,66 @@ function MockBanner() {
     </div>
   ) : null;
 }
+function HeaderContext({
+  pathname,
+  month,
+}: {
+  pathname: string;
+  month: string;
+}) {
+  const [week, setWeek] = useState("");
+  useEffect(() => {
+    const read = () =>
+      setWeek(
+        normalizeWeek(
+          new URL(window.location.href).searchParams.get("week"),
+          weekStartOf(today()),
+        ),
+      );
+    read();
+    window.addEventListener("popstate", read);
+    window.addEventListener("entries-week-change", read);
+    return () => {
+      window.removeEventListener("popstate", read);
+      window.removeEventListener("entries-week-change", read);
+    };
+  }, [pathname]);
+  if (pathname.startsWith("/entries"))
+    return <span>{week ? weekLabel(week) : "Entries"}</span>;
+  if (pathname === "/") return <span>{month}</span>;
+  if (pathname === "/summary/" || pathname === "/summary")
+    return <span>Funds health</span>;
+  return <Link href="/summary/">Back to Summary</Link>;
+}
+function ScrollToTop({ pathname }: { pathname: string }) {
+  const store = useFinancial();
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const update = () => setScrolled(window.scrollY > 200);
+    update();
+    window.addEventListener("scroll", update, { passive: true });
+    return () => window.removeEventListener("scroll", update);
+  }, [pathname]);
+  if (!store?.hasSnapshot || store.loading || store.error || !scrolled)
+    return null;
+  return (
+    <button
+      className="scroll-top"
+      aria-label="Scroll to top"
+      onClick={() =>
+        window.scrollTo({
+          top: 0,
+          behavior: window.matchMedia("(prefers-reduced-motion: reduce)")
+            .matches
+            ? "instant"
+            : "smooth",
+        })
+      }
+    >
+      <ArrowUp size={20} />
+    </button>
+  );
+}
 export function Shell({ children }: { children: React.ReactNode }) {
   const [month, setMonth] = useState("");
   const pathname = usePathname();
@@ -292,16 +358,21 @@ export function Shell({ children }: { children: React.ReactNode }) {
     <FinancialProvider>
       <ShellProvider>
         <FeatureWiring />
-        <SyncStatus />
         <MockBanner />
         <div className="app">
           <header className="topbar flex items-center justify-between">
-            <span className="brand text-muted-foreground">{month}</span>
-            <CommandMenuButton />
-            <HelpButton className="icon-button desktop-help-slot" />
-            <SettingsPanel />
+            <span className="brand text-muted-foreground">
+              <HeaderContext pathname={pathname} month={month} />
+            </span>
+            <div className="header-actions">
+              <SyncStatus />
+              <CommandMenuButton />
+              <HelpButton className="icon-button desktop-help-slot" />
+              <SettingsPanel />
+            </div>
           </header>
           <main>{children}</main>
+          <ScrollToTop pathname={pathname} />
           <AddEntryButton />
           <nav className="dock" aria-label="Main navigation">
             <Link href="/" aria-current={pathname === "/" ? "page" : undefined}>

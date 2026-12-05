@@ -1,6 +1,5 @@
 ﻿"use client";
 import { useState } from "react";
-import Link from "next/link";
 import { useFinancial } from "../lib/financial";
 import { CATEGORIES, CATEGORY_ORDER } from "../../frontend/src/lib/theme";
 import { peso } from "../../frontend/src/lib/format";
@@ -11,9 +10,6 @@ export function Statistics() {
   const [selected, setSelected] = useState<StatsWindow>("30d");
   const header = (
     <div className="page-heading">
-      <Link className="stats-back" href="/summary/">
-        ‹ Summary
-      </Link>
       <h1>Deeper stats</h1>
     </div>
   );
