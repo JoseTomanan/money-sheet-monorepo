@@ -257,7 +257,6 @@ function HeaderContext({
   pathname: string;
   month: string;
 }) {
-  const store = useFinancial();
   const [week, setWeek] = useState("");
   useEffect(() => {
     const read = () =>
@@ -275,17 +274,8 @@ function HeaderContext({
       window.removeEventListener("entries-week-change", read);
     };
   }, [pathname]);
-  if (pathname.startsWith("/entries")) {
-    const count = (store?.entries ?? []).filter(
-      (entry) => weekStartOf(entry.date) === week,
-    ).length;
-    return (
-      <span>
-        {week ? weekLabel(week) : "Entries"} &middot; {count}{" "}
-        {count === 1 ? "entry" : "entries"}
-      </span>
-    );
-  }
+  if (pathname.startsWith("/entries"))
+    return <span>{week ? weekLabel(week) : "Entries"}</span>;
   if (pathname === "/") return <span>{month}</span>;
   if (pathname === "/summary/" || pathname === "/summary")
     return <span>Funds health</span>;
