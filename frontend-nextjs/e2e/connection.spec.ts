@@ -84,7 +84,7 @@ test("Command Menu opens Settings and refreshes the active Connection", async ({
   const initial = requests.length;
 
   await page.getByRole("button", { name: "Command menu" }).click();
-  await page.getByRole("dialog", { name: "Command menu" }).getByRole("button", { name: "Settings" }).click();
+  await page.getByRole("dialog", { name: "Command menu" }).getByRole("option", { name: "Settings" }).click();
   const settings = page.getByRole("dialog", { name: "Settings" });
   await expect(settings).toBeVisible();
   await expect(settings.getByLabel("GAS web app URL")).toHaveValue("https://fixture.invalid/exec");
@@ -92,7 +92,7 @@ test("Command Menu opens Settings and refreshes the active Connection", async ({
   await settings.getByRole("button", { name: "Close settings" }).click();
 
   await page.getByRole("button", { name: "Command menu" }).click();
-  await page.getByRole("dialog", { name: "Command menu" }).getByRole("button", { name: "Refresh data" }).click();
+  await page.getByRole("dialog", { name: "Command menu" }).getByRole("option", { name: "Refresh data" }).click();
   await expect.poll(() => requests.filter((request) => request.action === "getEntries").length).toBe(2);
   await expect(page.getByRole("dialog")).toHaveCount(0);
   expect(requests.slice(initial).every((request) => request.body === null)).toBe(true);
@@ -678,7 +678,7 @@ test("legacy setup link enters Entries and navigation retains one financial life
   const initialReads = requests.filter((r) => r.action === "getEntries").length;
   await page.getByRole("link", { name: "Home" }).click();
   await expect(page.getByRole("heading", { name: "Hi!" })).toBeVisible();
-  await page.getByRole("link", { name: "Entries" }).click();
+  await page.getByRole("link", { name: "Entries", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Entries" })).toBeVisible();
   expect(requests.filter((r) => r.action === "getEntries")).toHaveLength(
     initialReads,
