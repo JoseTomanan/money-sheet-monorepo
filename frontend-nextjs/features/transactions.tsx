@@ -681,6 +681,7 @@ export function AddEntryButton() {
   }
   useEffect(() => { if (disabled) { drag.current = null; cancelAnimationFrame(frame.current); paint(0); } }, [disabled]);
   useEffect(() => { const media = matchMedia('(min-width: 1024px)'); const cancel = () => { drag.current = null; cancelAnimationFrame(frame.current); paint(0); }; media.addEventListener('change', cancel); return () => { media.removeEventListener('change', cancel); cancelAnimationFrame(frame.current); }; }, []);
+  if (selectionMode) return null;
   return <>
     <div ref={shade} data-entry-preview-backdrop aria-hidden="true" inert className="overlay entry-preview-backdrop" />
     <div ref={preview} data-entry-preview aria-hidden="true" inert className="settings entry-sheet entry-preview">

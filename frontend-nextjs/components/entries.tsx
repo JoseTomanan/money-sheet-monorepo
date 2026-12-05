@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   weekStartOf,
   compareEntriesForDisplay,
@@ -20,6 +21,11 @@ export function Entries() {
   const cancelButton = useRef<HTMLButtonElement>(null);
   const weekTrigger = useRef<HTMLButtonElement>(null);
   const [weekPickerOpen, setWeekPickerOpen] = useState(false);
+  const [weekSlot, setWeekSlot] = useState<HTMLElement | null>(null);
+  useEffect(
+    () => setWeekSlot(document.getElementById("entries-week-slot")),
+    [],
+  );
   const [week, setWeek] = useState("");
   const [direction, setDirection] = useState<"all" | "I" | "O">("all");
   const [category, setCategory] = useState("");
@@ -102,7 +108,6 @@ export function Entries() {
     url.searchParams.set("week", selected);
     window.history.pushState(window.history.state, "", url);
     setWeek(selected);
-    window.dispatchEvent(new Event("entries-week-change"));
   };
   const shiftWeek = (days: number) => {
     const date = new Date(week + "T00:00:00Z");
@@ -197,101 +202,132 @@ export function Entries() {
     if (!store?.error) return <FinancialLoading />;
     return (
       <>
-        <div className="page-heading"><h1>Entries</h1></div>
-        <LoadError message={store.error} retry={() => void store.refreshAll()} />
+        <div className="page-heading">
+          <h1>Entries</h1>
+        </div>
+        <LoadError
+          message={store.error}
+          retry={() => void store.refreshAll()}
+        />
       </>
     );
   }
   return (
     <div className="home entries-view">
-      <h1>
-        Entries <span className="entries-count">{entries.length}</span>
-      </h1>
-      <button
-        disabled={store.loading}
-        onClick={(e) =>
-          shell.openOverlay("redistribute", undefined, e.currentTarget)
-        }
-      >
-        Redistribute
-      </button>
-      <div
-        className="week-picker"
-        onBlur={(e) => {
-          if (!e.currentTarget.contains(e.relatedTarget))
-            setWeekPickerOpen(false);
-        }}
-        onKeyDown={(e) => {
-          if (e.key === "Escape") {
-            e.stopPropagation();
-            setWeekPickerOpen(false);
-            (
-              e.currentTarget.querySelector(
-                "[data-week-trigger]",
-              ) as HTMLElement
-            )?.focus();
-          }
-        }}
-      >
-        <button
-          ref={weekTrigger}
-          data-week-trigger
-          aria-expanded={weekPickerOpen}
-          aria-label={`Choose week, ${week ? weekLabel(week) : ""}`}
-          onClick={() => setWeekPickerOpen(!weekPickerOpen)}
-        >
-          {week ? weekLabel(week) : "Choose week"}
-        </button>
-        {weekPickerOpen && (
-          <div className="week-options">
-            <div>This week</div>
-            {[currentWeek, ...weeks.filter((w) => w !== currentWeek)].map(
-              (key) => (
-                <button
-                  key={key}
-                  data-week-key={key}
-                  aria-current={key === week ? "true" : undefined}
-                  onClick={() => {
-                    changeWeek(key);
-                    setWeekPickerOpen(false);
-                    requestAnimationFrame(() => weekTrigger.current?.focus());
-                  }}
-                >
-                  {weekLabel(key)}
+      {weekSlot &&
+        createPortal(
+          <>
+            <div
+              className="week-picker"
+              onBlur={(e) => {
+                if (!e.currentTarget.contains(e.relatedTarget))
+                  setWeekPickerOpen(false);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Escape") {
+                  e.stopPropagation();
+                  setWeekPickerOpen(false);
+                  (
+                    e.currentTarget.querySelector(
+                      "[data-week-trigger]",
+                    ) as HTMLElement
+                  )?.focus();
+                }
+              }}
+            >
+              <button
+                ref={weekTrigger}
+                data-week-trigger
+                aria-expanded={weekPickerOpen}
+                aria-label={`Choose week, ${week ? weekLabel(week) : ""}`}
+                onClick={() => setWeekPickerOpen(!weekPickerOpen)}
+              >
+                {week ? weekLabel(week) : "Choose week"}
+              </button>
+              <div className="week-options" hidden={!weekPickerOpen}>
+                <div>This week</div>
+                {[currentWeek, ...weeks.filter((w) => w !== currentWeek)].map(
+                  (key) => (
+                    <button
+                      key={key}
+                      data-week-key={key}
+                      aria-current={key === week ? "true" : undefined}
+                      onClick={() => {
+                        changeWeek(key);
+                        setWeekPickerOpen(false);
+                        requestAnimationFrame(() =>
+                          weekTrigger.current?.focus(),
+                        );
+                      }}
+                    >
+                      {weekLabel(key)}
+                    </button>
+                  ),
+                )}
+                <label>
+                  Week{" "}
+                  <input
+                    type="date"
+                    value={week}
+                    onChange={(e) => changeWeek(e.target.value)}
+                  />
+                </label>
+                <button onClick={() => changeWeek(weekStartOf(today()))}>
+                  Current week
                 </button>
-              ),
-            )}
-          </div>
+              </div>
+            </div>
+            <button
+              aria-label="Previous week"
+              disabled={!week}
+              onClick={() => shiftWeek(-7)}
+            >
+              &lt;
+            </button>
+            <button
+              aria-label="Next week"
+              disabled={!week}
+              onClick={() => shiftWeek(7)}
+            >
+              &gt;
+            </button>
+          </>,
+          weekSlot,
+        )}
+      <div className="entries-heading">
+        <h1>
+          Entries <span className="entries-count">{entries.length}</span>
+        </h1>
+        <button
+          disabled={store.loading}
+          onClick={(e) =>
+            shell.openOverlay("redistribute", undefined, e.currentTarget)
+          }
+        >
+          Redistribute
+        </button>
+        {!selectMode && (
+          <button
+            ref={selectButton}
+            aria-label="Enter bulk-select mode"
+            onClick={(event) => {
+              const moveFocus =
+                event.detail === 0 &&
+                document.activeElement === event.currentTarget;
+              setSelectMode(true);
+              if (moveFocus)
+                requestAnimationFrame(() => cancelButton.current?.focus());
+            }}
+          >
+            Select
+          </button>
         )}
       </div>
-      <button
-        aria-label="Previous week"
-        disabled={!week}
-        onClick={() => shiftWeek(-7)}
-      >
-        &lt;
-      </button>
-      <label>
-        Week{" "}
-        <input
-          type="date"
-          value={week}
-          onChange={(e) => changeWeek(e.target.value)}
-        />
-      </label>
-      <button
-        aria-label="Next week"
-        disabled={!week}
-        onClick={() => shiftWeek(7)}
-      >
-        &gt;
-      </button>
-      <button onClick={() => changeWeek(weekStartOf(today()))}>
-        Current week
-      </button>
-      {selectMode ? (
-        <>
-          <button ref={cancelButton} onClick={cancel}>Cancel</button>
+      {selectMode && (
+        <div className="selection-bar">
+          <button ref={cancelButton} onClick={cancel}>
+            Cancel
+          </button>
           <button
             onClick={() =>
               setSelected(
@@ -313,131 +349,143 @@ export function Entries() {
           >
             Delete
           </button>
-        </>
-      ) : (
-        <button
-          ref={selectButton}
-          aria-label="Enter bulk-select mode"
-          onClick={(event) => {
-            const moveFocus = event.detail === 0 && document.activeElement === event.currentTarget;
-            setSelectMode(true);
-            if (moveFocus) requestAnimationFrame(() => cancelButton.current?.focus());
-          }}
-        >
-          Select
-        </button>
+        </div>
       )}
-      <div className="entries-direction" role="group" aria-label="Direction">
-        {(
-          [
-            ["all", "All"],
-            ["O", "Outgoing"],
-            ["I", "Incoming"],
-          ] as const
-        ).map(([value, label]) => (
-          <button
-            key={value}
-            type="button"
-            aria-pressed={direction === value}
-            onClick={() => {
-              setDirection(value);
-              setCategory("");
-            }}
+      <div className="entries-body">
+        <div className="entries-filters">
+          <div
+            className="entries-direction"
+            role="group"
+            aria-label="Direction"
           >
-            {label}
-          </button>
-        ))}
-      </div>
-      <div className="entries-categories" role="group" aria-label="Category">
-        <button aria-pressed={!category} onClick={() => setCategory("")}>
-          All <span>{directionEntries.length}</span>
-        </button>
-        {CATEGORY_ORDER.filter((key) =>
-          directionEntries.some((entry) => entry.mainCategory === key),
-        ).map((key) => (
-          <button
-            key={key}
-            aria-pressed={category === key}
-            onClick={() => setCategory(category === key ? "" : key)}
+            {(
+              [
+                ["all", "All"],
+                ["O", "Outgoing"],
+                ["I", "Incoming"],
+              ] as const
+            ).map(([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={direction === value}
+                onClick={() => {
+                  setDirection(value);
+                  setCategory("");
+                }}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <div
+            className="entries-categories"
+            role="group"
+            aria-label="Category"
           >
-            {CATEGORIES[key].label} <span>{directionEntries.filter((entry) => entry.mainCategory === key).length}</span>
-          </button>
-        ))}
-      </div>
-      {!entries.length && !selectMode && (
-        <button
-          onClick={(e) =>
-            shell.openOverlay("add-entry", undefined, e.currentTarget)
-          }
-        >
-          + ADD ENTRY
-        </button>
-      )}
-      <div className="entries">
-        {dateGroups.map((group) => {
-          const positions = splitRunPositions(group);
-          return (
-            <div
-              className="date-group"
-              data-date-group={group[0].date}
-              key={group[0].date}
-            >
-              {group.map((entry, i) => (
-                <div
-                  data-entry-row={entry.id}
-                  key={entry.id}
-                  role={selectMode ? "checkbox" : "button"}
-                  aria-checked={selectMode ? selected.has(entry.id) : undefined}
-                  tabIndex={0}
-                  aria-disabled={
-                    entry.id < 0 ||
-                    store?.busyIds.has(entry.id) ||
-                    store?.deletePendingIds.has(entry.id)
+            <button aria-pressed={!category} onClick={() => setCategory("")}>
+              All <span>{directionEntries.length}</span>
+            </button>
+            {CATEGORY_ORDER.filter((key) =>
+              directionEntries.some((entry) => entry.mainCategory === key),
+            ).map((key) => (
+              <button
+                key={key}
+                aria-pressed={category === key}
+                onClick={() => setCategory(category === key ? "" : key)}
+              >
+                {CATEGORIES[key].label}{" "}
+                <span>
+                  {
+                    directionEntries.filter(
+                      (entry) => entry.mainCategory === key,
+                    ).length
                   }
-                  onClick={(e) => {
-                    if (
-                      entry.id >= 0 &&
-                      !store?.busyIds.has(entry.id) &&
-                      !store?.deletePendingIds.has(entry.id)
-                    )
-                      selectMode
-                        ? toggle(entry.id)
-                        : shell.openOverlay(
-                            "edit-entry",
-                            entry,
-                            e.currentTarget,
-                          );
-                  }}
-                  onKeyDown={(e) => {
-                    if (
-                      (e.key === "Enter" || (selectMode && e.key === " ")) &&
-                      !e.repeat
-                    ) {
-                      e.preventDefault();
-                      e.currentTarget.click();
-                    }
-                  }}
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="entries-list">
+          {!entries.length && !selectMode && (
+            <button
+              onClick={(e) =>
+                shell.openOverlay("add-entry", undefined, e.currentTarget)
+              }
+            >
+              + ADD ENTRY
+            </button>
+          )}
+          <div className="entries">
+            {dateGroups.map((group) => {
+              const positions = splitRunPositions(group);
+              return (
+                <div
+                  className="date-group"
+                  data-date-group={group[0].date}
+                  key={group[0].date}
                 >
-                  <EntryRow
-                    entry={entry}
-                    position={positions[i]}
-                    currency={store?.config.currency ?? "\u20b1"}
-                  />
-                  {store?.localIds.has(entry.id) && (
-                    <span className="entry-pending">Pending sync</span>
-                  )}
-                  {store?.busyIds.has(entry.id) &&
-                    !store.localIds.has(entry.id) && (
-                      <span className="entry-pending">Saving</span>
-                    )}
-                  {store?.deletePendingIds.has(entry.id) && (
-                    <span className="entry-pending">Deleting</span>
-                  )}
+                  {group.map((entry, i) => (
+                    <div
+                      data-entry-row={entry.id}
+                      key={entry.id}
+                      role={selectMode ? "checkbox" : "button"}
+                      aria-checked={
+                        selectMode ? selected.has(entry.id) : undefined
+                      }
+                      tabIndex={0}
+                      aria-disabled={
+                        entry.id < 0 ||
+                        store?.busyIds.has(entry.id) ||
+                        store?.deletePendingIds.has(entry.id)
+                      }
+                      onClick={(e) => {
+                        if (
+                          entry.id >= 0 &&
+                          !store?.busyIds.has(entry.id) &&
+                          !store?.deletePendingIds.has(entry.id)
+                        )
+                          selectMode
+                            ? toggle(entry.id)
+                            : shell.openOverlay(
+                                "edit-entry",
+                                entry,
+                                e.currentTarget,
+                              );
+                      }}
+                      onKeyDown={(e) => {
+                        if (
+                          (e.key === "Enter" ||
+                            (selectMode && e.key === " ")) &&
+                          !e.repeat
+                        ) {
+                          e.preventDefault();
+                          e.currentTarget.click();
+                        }
+                      }}
+                    >
+                      <EntryRow
+                        entry={entry}
+                        position={positions[i]}
+                        currency={store?.config.currency ?? "\u20b1"}
+                      />
+                      {store?.localIds.has(entry.id) && (
+                        <span className="entry-pending">Pending sync</span>
+                      )}
+                      {store?.busyIds.has(entry.id) &&
+                        !store.localIds.has(entry.id) && (
+                          <span className="entry-pending">Saving</span>
+                        )}
+                      {store?.deletePendingIds.has(entry.id) && (
+                        <span className="entry-pending">Deleting</span>
+                      )}
+                    </div>
+                  ))}
                 </div>
-              ))}
-            </div>
-          );
-        })}
+              );
+            })}
+          </div>
+        </div>
       </div>
     </div>
   );

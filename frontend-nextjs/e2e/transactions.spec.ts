@@ -141,7 +141,7 @@ test('visible launchers open Command Menu and Add entry', async ({ page }) => {
 entriesTest('Add is unavailable while selecting entries', async ({ page }) => {
   await page.goto('/entries/?week=2026-11-29');
   await page.getByRole('button', { name: 'Enter bulk-select mode' }).click();
-  await expect(page.getByRole('button', { name: 'Add entry', exact: true })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Add entry', exact: true })).toHaveCount(0);
   await page.keyboard.press('Control+k');
   const menu = page.getByRole('dialog', { name: 'Command menu' });
   await expect(menu.getByRole('option', { name: /Add entry/ })).toBeDisabled();
