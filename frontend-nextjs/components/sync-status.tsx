@@ -1,4 +1,5 @@
 "use client";
+import { useEffect, useRef, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { useFinancial } from "../lib/financial";
 import { useShell } from "../lib/shell-contract";
@@ -7,13 +8,47 @@ export function SyncStatus() {
   const workflow = useFinancial();
   const { setExternalOverlay } = useShell();
   const status = workflow?.syncStatus;
+  const [open, setOpen] = useState(false);
+  const [motion, setMotion] = useState(false);
+  const interaction = useRef<'pointer' | 'keyboard'>('keyboard');
+  const content = useRef<HTMLDivElement>(null), overlay = useRef<HTMLDivElement>(null);
+  const timer = useRef<number | null>(null);
+  const baseTransform = useRef('');
+  useEffect(() => () => { if (timer.current !== null) clearTimeout(timer.current); }, []);
+  function finishClose() { setOpen(false); setExternalOverlay(null); timer.current = null; }
+  function changeOpen(next: boolean) {
+    if (next) { setMotion(interaction.current === 'pointer'); setOpen(true); setExternalOverlay('sync'); return; }
+    if (interaction.current !== 'pointer' || !content.current || !overlay.current) { finishClose(); return; }
+    if (timer.current !== null) return;
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches, duration = reduced ? 80 : 200;
+    if (!motion) { baseTransform.current = getComputedStyle(content.current).transform; if (baseTransform.current === 'none') baseTransform.current = ''; }
+    content.current.style.pointerEvents = 'none';
+    content.current.style.transition = reduced ? `opacity ${duration}ms cubic-bezier(.23,1,.32,1)` : `opacity ${duration}ms cubic-bezier(.23,1,.32,1), transform ${duration}ms cubic-bezier(.23,1,.32,1)`;
+    overlay.current.style.transition = `opacity ${duration}ms cubic-bezier(.23,1,.32,1)`;
+    content.current.style.opacity = '0'; if (!reduced) content.current.style.transform = `${baseTransform.current} scale(.97)`;
+    overlay.current.style.opacity = '0'; timer.current = window.setTimeout(finishClose, duration);
+  }
+  function enter() {
+    if (!motion || !content.current || !overlay.current) return;
+    const node = content.current, shade = overlay.current;
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches, duration = reduced ? 80 : 200;
+    baseTransform.current = getComputedStyle(node).transform;
+    if (baseTransform.current === 'none') baseTransform.current = '';
+    node.style.transition = 'none'; shade.style.transition = 'none'; node.style.opacity = '0'; shade.style.opacity = '0';
+    if (!reduced) node.style.transform = `${baseTransform.current} scale(.97)`;
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      node.style.transition = reduced ? `opacity ${duration}ms cubic-bezier(.23,1,.32,1)` : `opacity ${duration}ms cubic-bezier(.23,1,.32,1), transform ${duration}ms cubic-bezier(.23,1,.32,1)`;
+      shade.style.transition = `opacity ${duration}ms cubic-bezier(.23,1,.32,1)`;
+      node.style.opacity = '1'; node.style.transform = baseTransform.current; shade.style.opacity = '1';
+    }));
+  }
   if (!status) return null;
   return (
-    <Dialog.Root
-      onOpenChange={(open) => setExternalOverlay(open ? "sync" : null)}
-    >
+    <Dialog.Root open={open} onOpenChange={changeOpen}>
       <Dialog.Trigger asChild>
         <button
+          onPointerDown={() => { interaction.current = 'pointer'; }}
+          onKeyDown={() => { interaction.current = 'keyboard'; }}
           className="sync-trigger"
           aria-label={`Sync status: ${status.phase}`}
         >
@@ -21,8 +56,11 @@ export function SyncStatus() {
         </button>
       </Dialog.Trigger>
       <Dialog.Portal>
-        <Dialog.Overlay className="overlay" />
-        <Dialog.Content className="settings">
+        <Dialog.Overlay ref={overlay} className="overlay" onPointerDown={() => { interaction.current = 'pointer'; }} />
+        <Dialog.Content ref={content} className="settings" data-sync-motion={motion ? 'pointer' : undefined}
+          onOpenAutoFocus={enter}
+          onPointerDownCapture={() => { interaction.current = 'pointer'; }}
+          onKeyDownCapture={() => { interaction.current = 'keyboard'; if (timer.current !== null) { clearTimeout(timer.current); finishClose(); } }}>
           <div className="settings-heading">
             <Dialog.Title>Sync status</Dialog.Title>
             <Dialog.Close asChild>

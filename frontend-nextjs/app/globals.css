@@ -1457,3 +1457,6 @@ main { padding-bottom: calc(120px + env(safe-area-inset-bottom)); }
 .theme-dark .tag-choices button { color: var(--tag-dark-color, var(--foreground)); background: var(--tag-dark-soft, var(--muted)); }
 .theme-dark .tag-choices button[aria-pressed="true"] { border-color: var(--tag-dark-color, var(--accent)); }
 @media (prefers-color-scheme: dark) { :root:not(.theme-light):not(.theme-dark) .tag-choices button { color: var(--tag-dark-color, var(--foreground)); background: var(--tag-dark-soft, var(--muted)); } :root:not(.theme-light):not(.theme-dark) .tag-choices button[aria-pressed="true"] { border-color: var(--tag-dark-color, var(--accent)); } }
+.add-launcher { touch-action: pan-x; }
+.entry-preview, .entry-preview-backdrop { display: none; pointer-events: none; }
+.entry-preview { top: auto; bottom: 0; height: 90dvh; max-height: 90dvh; margin-block: 0; overflow: hidden; }
