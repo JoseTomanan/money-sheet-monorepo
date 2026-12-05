@@ -102,6 +102,7 @@ export function Entries() {
     url.searchParams.set("week", selected);
     window.history.pushState(window.history.state, "", url);
     setWeek(selected);
+    window.dispatchEvent(new Event("entries-week-change"));
   };
   const shiftWeek = (days: number) => {
     const date = new Date(week + "T00:00:00Z");

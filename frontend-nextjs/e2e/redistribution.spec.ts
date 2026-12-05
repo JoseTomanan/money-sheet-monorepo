@@ -99,7 +99,7 @@ test("command availability follows Entries and keyboard submits a rounded ordere
     page.getByRole("button", { name: "Fund Redistribution" }),
   ).toBeDisabled();
   await page.keyboard.press("Escape");
-  await page.getByRole("link", { name: "Entries" }).click();
+  await page.getByRole("link", { name: "Entries", exact: true }).click();
   await page.getByRole("button", { name: "Command menu" }).click();
   await page.getByLabel("Search commands").fill("redistribution");
   await expect(

@@ -678,7 +678,7 @@ test("legacy setup link enters Entries and navigation retains one financial life
   const initialReads = requests.filter((r) => r.action === "getEntries").length;
   await page.getByRole("link", { name: "Home" }).click();
   await expect(page.getByRole("heading", { name: "Hi!" })).toBeVisible();
-  await page.getByRole("link", { name: "Entries" }).click();
+  await page.getByRole("link", { name: "Entries", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Entries" })).toBeVisible();
   expect(requests.filter((r) => r.action === "getEntries")).toHaveLength(
     initialReads,
