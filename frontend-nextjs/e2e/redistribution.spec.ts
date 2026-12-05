@@ -49,6 +49,22 @@ test("Category arrows move focus without selecting; Enter commits", async ({
   await dialog.getByRole("button", { name: "Cancel" }).click();
 });
 
+test("amount blur shows the validation error and clears it after a valid expression", async ({ page }) => {
+  await interceptGas(page);
+  await seedConnection(page);
+  await page.goto("/entries/");
+  await page.getByRole("button", { name: "Redistribute", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Redistribute Funds" });
+  const amount = dialog.getByLabel("Amount to move");
+  await amount.fill("5*3");
+  await amount.blur();
+  await expect(dialog.getByText("Invalid formula")).toBeVisible();
+  await amount.fill("5+3");
+  await amount.blur();
+  await expect(amount).toHaveValue("8.00");
+  await expect(dialog.getByText("Invalid formula")).toBeHidden();
+});
+
 test("command availability follows Entries and keyboard submits a rounded ordered pair", async ({
   page,
 }) => {
