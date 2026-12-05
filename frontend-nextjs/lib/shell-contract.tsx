@@ -12,6 +12,7 @@ import {
 export type ShellCommand = {
   id: string;
   label: string;
+  group: "Actions" | "Navigation" | "Sync";
   run: () => void;
   keywords?: string[];
   available?: boolean;
@@ -93,6 +94,12 @@ export function ShellProvider({ children }: { children: React.ReactNode }) {
     focus.current = null;
     requestAnimationFrame(() => {
       if (target?.isConnected) target.focus();
+      else
+        document
+          .querySelector<HTMLElement>(
+            'nav[aria-label="Main navigation"] a[aria-current="page"]',
+          )
+          ?.focus();
     });
   }, []);
   const value = useMemo<Contract>(
