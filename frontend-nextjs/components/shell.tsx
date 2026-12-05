@@ -15,6 +15,7 @@ import { normalizeHomeHash, normalizeEntriesHash } from "../lib/routing.mjs";
 import { FeatureWiring } from "./feature-wiring";
 import { AddEntryButton, CommandMenuButton } from "../features/transactions";
 import { SyncStatus } from "./sync-status";
+import { CharacterShortcutsSwitch, HelpButton } from "../features/shortcuts";
 
 type Preference = "system" | "light" | "dark";
 function SettingsPanel() {
@@ -40,6 +41,7 @@ function SettingsPanel() {
       registerCommands("settings-sync", [
         {
           id: "settings",
+          group: "Navigation",
           label: "Settings",
           run: () => {
             setGasUrl(env?.connections.connection.current?.gasUrl ?? "");
@@ -51,6 +53,7 @@ function SettingsPanel() {
         },
         {
           id: "sync",
+          group: "Sync",
           label: financial?.syncStatus.action || "Sync",
           run: () => {
             void financial?.retrySync();
@@ -217,6 +220,11 @@ function SettingsPanel() {
               ))}
             </div>
           </fieldset>
+          <fieldset>
+            <legend>Keyboard</legend>
+            <CharacterShortcutsSwitch />
+            <HelpButton context="Settings" />
+          </fieldset>
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>
@@ -290,6 +298,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
           <header className="topbar flex items-center justify-between">
             <span className="brand text-muted-foreground">{month}</span>
             <CommandMenuButton />
+            <HelpButton className="icon-button desktop-help-slot" />
             <SettingsPanel />
           </header>
           <main>{children}</main>

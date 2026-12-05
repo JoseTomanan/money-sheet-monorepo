@@ -1365,3 +1365,10 @@ input:focus-visible {
 
 .summary-dot, .stats-distribution > div, .stats-track, .stats-track > div { background: var(--category-light, var(--muted-foreground)); }
 .theme-dark .summary-dot, .theme-dark .stats-distribution > div, .theme-dark .stats-track, .theme-dark .stats-track > div { background: var(--category-dark, var(--muted-foreground)); }
+.desktop-help-slot { display: none; }
+@media (min-width: 1024px) { .desktop-help-slot { display: inline-flex; } }
+.shortcut-switch { display: flex; align-items: center; gap: 8px; margin: 12px 0; }
+[role="option"][aria-selected="true"] { outline: 2px solid var(--ring); outline-offset: 2px; }
+[role="option"] { padding: 10px 12px; border-radius: 8px; cursor: pointer; }
+[role="option"][aria-disabled="true"] { cursor: default; color: var(--muted-foreground); }
+[role="option"] p { margin: 4px 0 0; font-size: 0.875rem; }

@@ -95,8 +95,8 @@ test("Command Menu opens Summary through its registered command", async ({
   await page.goto("/");
   await page.getByRole("button", { name: "Command menu" }).click();
   const menu = page.getByRole("dialog", { name: "Command menu" });
-  await menu.getByRole("textbox").fill("summary");
-  await menu.getByRole("button", { name: "Go to Summary" }).click();
+  await menu.getByRole("combobox", { name: "Search commands" }).fill("summary");
+  await menu.getByRole("option", { name: "Go to Summary" }).click();
   await expect(page).toHaveURL(/\/summary\/$/);
   await expect(page.getByRole("heading", { name: "Summary" })).toBeVisible();
 });
