@@ -20,7 +20,7 @@ npm run dev
 # http://localhost:3111/
 ```
 
-On PowerShell set `$env:VITE_MOCK = "true"` before the Svelte command. Use fresh browser contexts for first-run Mock Mode. Svelte dev credentials can otherwise auto-connect. Port 1111 belongs to Svelte and is strict. Reuse its existing server when occupied. Next dev uses 3111. To run another Next worktree while 3111 is occupied, run `npx next dev -p 3113` from that worktree?s `frontend-nextjs/` directory, choosing any free port. Start each server from the intended worktree and verify its origin before comparing. The Next static browser suite uses port 3112 by default. Set `NEXT_TEST_PORT` for independent test instances.
+On PowerShell, run `$env:VITE_MOCK = "true"; npm.cmd run dev -- --port 1111` for Svelte so the port argument reaches Vite. Use fresh browser contexts for first-run Mock Mode. Svelte dev credentials can otherwise auto-connect. Port 1111 belongs to Svelte and is strict. Reuse its existing server when occupied. Next dev uses 3111. To run another Next worktree while 3111 is occupied, run `npx next dev -p 3113` from that worktree's `frontend-nextjs/` directory, choosing any free port. Start each server from the intended worktree and verify its origin before comparing. The Next static browser suite uses port 3112 by default. Set `NEXT_TEST_PORT` for independent test instances.
 
 From `frontend-nextjs/`:
 
@@ -74,6 +74,6 @@ Browser-to-GAS transport and sheet-derived metrics remain shared architectural c
 
 ## Generated agent instructions
 
-The installed Next CLI can generate `frontend-nextjs/AGENTS.md` during `next dev`. In the independent scratch walkthrough it appeared as an untracked local file. Inspect `git status` after those commands and read any applicable generated instructions alongside the repository instructions. Follow the repository?s change process when deciding whether to include a generated file. The installed Next documentation is under `frontend-nextjs/node_modules/next/dist/docs/`.
+The installed Next CLI can generate `frontend-nextjs/AGENTS.md` during `next dev`. In the independent scratch walkthrough it appeared as an untracked local file. Inspect `git status` after those commands and read any applicable generated instructions alongside the repository instructions. Follow the repository's change process when deciding whether to include a generated file. The installed Next documentation is under `frontend-nextjs/node_modules/next/dist/docs/`.
 
 The [independent walkthrough record](../docs/verification/349-nextjs-contributor-walkthrough.md) lists its task, commands, and results.

@@ -8,7 +8,7 @@ A personal finances tracker. Google Apps Script (GAS) backend exposing an HTTP A
 money-sheet-monorepo/
 ├── clasp/          # GAS TypeScript source — independent package
 ├── frontend/       # Svelte 5 + Vite + Tailwind v4 — independent package
-??? frontend-nextjs/ # Next.js staging sibling, independent package
+├── frontend-nextjs/ # Next.js staging sibling, independent package
 ├── CONTEXT.md      # Domain glossary — read this first
 └── docs/adr/       # Architecture decision records
 ```

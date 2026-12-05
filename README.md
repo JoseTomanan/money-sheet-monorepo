@@ -122,7 +122,7 @@ action explicitly to retry queued work or refresh through the existing sync owne
 money-sheet-monorepo/
 ├── clasp/      # GAS TypeScript source
 ├── frontend/   # Svelte 5 SPA
-??? frontend-nextjs/ # Next.js staging sibling, independent package
+├── frontend-nextjs/ # Next.js staging sibling, independent package
 ├── docs/adr/   # Architecture decision records
 └── CONTEXT.md  # Domain glossary
 ```
