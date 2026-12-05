@@ -11,6 +11,7 @@ import { CATEGORIES, CATEGORY_ORDER } from "../../frontend/src/lib/theme";
 import { today } from "../../frontend/src/lib/format";
 import { useFinancial } from "../lib/financial";
 import { EntryRow } from "./entry-row";
+import { FinancialLoading, LoadError } from "./financial-load-state";
 import { useShell } from "../lib/shell-contract";
 import { normalizeWeek } from "../lib/routing.mjs";
 
@@ -191,13 +192,22 @@ export function Entries() {
     window.addEventListener("keydown", keyboard);
     return () => window.removeEventListener("keydown", keyboard);
   });
+  if (!store?.hasSnapshot) {
+    if (!store?.error) return <FinancialLoading />;
+    return (
+      <>
+        <div className="page-heading"><h1>Entries</h1></div>
+        <LoadError message={store.error} retry={() => void store.refreshAll()} />
+      </>
+    );
+  }
   return (
     <div className="home entries-view">
       <h1>
         Entries <span className="entries-count">{entries.length}</span>
       </h1>
       <button
-        disabled={!store || store.loading || store.hasSnapshot === false}
+        disabled={store.loading}
         onClick={(e) =>
           shell.openOverlay("redistribute", undefined, e.currentTarget)
         }

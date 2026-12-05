@@ -8,6 +8,7 @@ import {
 } from "../../frontend/src/lib/groupEntries";
 import { latestEntryDate } from "../../frontend/src/lib/aggregations";
 import { EntryRow } from "./entry-row";
+import { LoadError } from "./financial-load-state";
 
 export function Home() {
   const store = useFinancial();
@@ -135,16 +136,6 @@ export function Home() {
           </div>
         </section>
       </div>
-    </div>
-  );
-}
-
-function LoadError({ message, retry }: { message: string; retry: () => void }) {
-  return (
-    <div className="load-error" role="alert">
-      <strong>Could not load data</strong>
-      <p>{message}</p>
-      <button onClick={retry}>Retry</button>
     </div>
   );
 }
