@@ -11,6 +11,7 @@ export function EntriesFeature() {
       registerCommands("entries-navigation", [
         {
           id: "navigate-entries",
+          group: "Navigation",
           label: "Go to Entries",
           keywords: ["transactions", "week"],
           run: () => router.push("/entries/"),

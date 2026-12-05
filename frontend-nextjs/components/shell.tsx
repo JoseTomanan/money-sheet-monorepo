@@ -15,6 +15,7 @@ import { normalizeHomeHash, normalizeEntriesHash } from "../lib/routing.mjs";
 import { FeatureWiring } from "./feature-wiring";
 import { AddEntryButton, CommandMenuButton } from "../features/transactions";
 import { SyncStatus } from "./sync-status";
+import { CharacterShortcutsSwitch, HelpButton } from "../features/shortcuts";
 
 type Preference = "system" | "light" | "dark";
 function SettingsPanel() {
@@ -28,6 +29,7 @@ function SettingsPanel() {
     !env.connections.mockMode.current;
   const [gasUrl, setGasUrl] = useState("");
   const [secret, setSecret] = useState("");
+  const [showSecret, setShowSecret] = useState(false);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -40,17 +42,20 @@ function SettingsPanel() {
       registerCommands("settings-sync", [
         {
           id: "settings",
+          group: "Navigation",
           label: "Settings",
           run: () => {
             setGasUrl(env?.connections.connection.current?.gasUrl ?? "");
             setSecret(env?.connections.connection.current?.apiSecret ?? "");
             setError("");
+            setShowSecret(false);
             setOpen(true);
             setExternalOverlay("settings");
           },
         },
         {
           id: "sync",
+          group: "Sync",
           label: financial?.syncStatus.action || "Sync",
           run: () => {
             void financial?.retrySync();
@@ -68,6 +73,7 @@ function SettingsPanel() {
     ],
   );
   async function save() {
+    if (saving || !gasUrl.trim() || !secret.trim()) return;
     setSaving(true);
     setError("");
     try {
@@ -102,6 +108,7 @@ function SettingsPanel() {
         setOpen(open);
         setExternalOverlay(open ? "settings" : null);
         if (open) {
+          setShowSecret(false);
           setGasUrl(env?.connections.connection.current?.gasUrl ?? "");
           setSecret(env?.connections.connection.current?.apiSecret ?? "");
           setError("");
@@ -115,7 +122,7 @@ function SettingsPanel() {
       </Dialog.Trigger>
       <Dialog.Portal>
         <Dialog.Overlay className="overlay" />
-        <Dialog.Content className="settings">
+        <Dialog.Content className="settings settings-panel">
           <div className="settings-heading">
             <Dialog.Title>
               {gate ? "Connect your spreadsheet" : "Settings"}
@@ -129,94 +136,139 @@ function SettingsPanel() {
             )}
           </div>
           <Dialog.Description className="muted">
-            Choose how Money Sheet looks on this device.
+            Manage your Connection and preferences on this device.
           </Dialog.Description>
-          <fieldset>
-            <legend>Connection</legend>
-            <label>
-              GAS web app URL
-              <input
-                aria-label="GAS web app URL"
-                value={gasUrl}
-                onChange={(event) => setGasUrl(event.target.value)}
-              />
-            </label>
-            <label>
-              API secret
-              <input
-                aria-label="API secret"
-                type="password"
-                value={secret}
-                onChange={(event) => setSecret(event.target.value)}
-              />
-            </label>
-            {error && <p role="alert">{error}</p>}
-            <button disabled={saving} onClick={() => void save()}>
-              Save Connection
-            </button>
-            {env?.connections.connection.current && (
+          <div className="settings-layout">
+            <fieldset className="settings-connection">
+              <legend>Connection</legend>
+              <label className="settings-url">
+                GAS web app URL
+                <input
+                  aria-label="GAS web app URL"
+                  value={gasUrl}
+                  onChange={(event) => setGasUrl(event.target.value)}
+                />
+              </label>
+              <div className="settings-secret">
+                <label htmlFor="settings-secret">API secret</label>
+                <div className="settings-secret-control">
+                  <input
+                    id="settings-secret"
+                    type={showSecret ? "text" : "password"}
+                    autoComplete="current-password"
+                    value={secret}
+                    onChange={(event) => setSecret(event.target.value)}
+                  />
+                  <button
+                    type="button"
+                    aria-label={showSecret ? "Hide secret" : "Show secret"}
+                    onClick={() => setShowSecret((value) => !value)}
+                  >
+                    {showSecret ? "Hide" : "Show"}
+                  </button>
+                </div>
+              </div>
+              {error && <p role="alert">{error}</p>}
               <button
-                onClick={() => {
-                  const connection = env.connections.connection.current;
-                  if (!connection) return;
-                  const url = new URL(
-                    window.location.pathname,
-                    window.location.origin,
-                  );
-                  url.search = new URLSearchParams({
-                    gasUrl: connection.gasUrl,
-                    apiSecret: connection.apiSecret,
-                  }).toString();
-                  void navigator.clipboard
-                    .writeText(url.toString())
-                    .then(() => {
-                      setCopied(true);
-                      window.setTimeout(() => setCopied(false), 2000);
-                    })
-                    .catch(() => setError("Could not copy setup link."));
-                }}
+                className="settings-save"
+                disabled={saving || !gasUrl.trim() || !secret.trim()}
+                onClick={() => void save()}
               >
-                {copied ? "Copied!" : "Copy setup link"}
+                <span aria-live="polite">
+                  {saving ? "Checking\u2026" : "Save Connection"}
+                </span>
               </button>
-            )}
-            {financial?.legacyWork && env?.connections.connection.current && (
-              <div>
-                <p>
-                  Older pending saves are retained without a known destination.
-                  Associate them only if this URL is their original destination.
-                </p>
-                <p>{env.connections.connection.current.gasUrl}</p>
+              {env?.connections.connection.current && (
                 <button
                   onClick={() => {
-                    if (
-                      window.confirm(
-                        `Confirm these older pending saves originally belonged to ${env.connections.connection.current?.gasUrl}. They may be delivered there on the next sync.`,
-                      )
-                    )
-                      void financial.recoverLegacyWork();
+                    const connection = env.connections.connection.current;
+                    if (!connection) return;
+                    const url = new URL(
+                      window.location.pathname,
+                      window.location.origin,
+                    );
+                    url.search = new URLSearchParams({
+                      gasUrl: connection.gasUrl,
+                      apiSecret: connection.apiSecret,
+                    }).toString();
+                    void navigator.clipboard
+                      .writeText(url.toString())
+                      .then(() => {
+                        setCopied(true);
+                        window.setTimeout(() => setCopied(false), 2000);
+                      })
+                      .catch(() => setError("Could not copy setup link."));
                   }}
                 >
-                  Confirm original destination and recover
+                  {copied ? "Copied!" : "Copy setup link"}
                 </button>
-              </div>
-            )}
-          </fieldset>
-          <fieldset>
-            <legend>Appearance</legend>
-            <div className="theme-options">
-              {(["system", "light", "dark"] as const).map((value) => (
-                <label key={value}>
-                  <input
-                    type="radio"
-                    name="theme"
-                    checked={preference === value}
-                    onChange={() => choose(value)}
-                  />
-                  <span>{value[0].toUpperCase() + value.slice(1)}</span>
-                </label>
-              ))}
+              )}
+              {financial?.legacyWork && env?.connections.connection.current && (
+                <div className="settings-legacy">
+                  <p>
+                    Older pending saves are retained without a known
+                    destination. Associate them only if this URL is their
+                    original destination.
+                  </p>
+                  <p>{env.connections.connection.current.gasUrl}</p>
+                  <button
+                    onClick={() => {
+                      if (
+                        window.confirm(
+                          `Confirm these older pending saves originally belonged to ${env.connections.connection.current?.gasUrl}. They may be delivered there on the next sync.`,
+                        )
+                      )
+                        void financial.recoverLegacyWork();
+                    }}
+                  >
+                    Confirm original destination and recover
+                  </button>
+                </div>
+              )}
+            </fieldset>
+            <div className="settings-preferences">
+              <fieldset className="settings-keyboard">
+                <legend>Keyboard</legend>
+                <CharacterShortcutsSwitch />
+                <HelpButton context="Settings" className="settings-help" />
+              </fieldset>
+              <fieldset>
+                <legend>Appearance</legend>
+                <div className="theme-options">
+                  {(["system", "light", "dark"] as const).map((value) => (
+                    <label key={value}>
+                      <input
+                        type="radio"
+                        name="theme"
+                        checked={preference === value}
+                        onChange={() => choose(value)}
+                      />
+                      <span>{value[0].toUpperCase() + value.slice(1)}</span>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+              <fieldset>
+                <legend>Spreadsheet Settings</legend>
+                <div className="settings-hint">
+                  <strong>Currency symbol</strong>
+                  <p>
+                    Change the value in the <em>currency</em> row of the{" "}
+                    <strong>Config</strong> sheet. It is picked up on the next
+                    load.
+                  </p>
+                </div>
+                <div className="settings-hint">
+                  <strong>Subcategories</strong>
+                  <p>
+                    Add or remove Subcategories in the{" "}
+                    <strong>Categories</strong> sheet. Changes are picked up
+                    automatically.
+                  </p>
+                </div>
+              </fieldset>
             </div>
-          </fieldset>
+          </div>
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>
@@ -345,7 +397,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
             <div className="header-actions">
               <SyncStatus />
               <CommandMenuButton />
-              <div className="desktop-help-slot" />
+              <HelpButton className="icon-button desktop-help-slot" />
               <SettingsPanel />
             </div>
           </header>
