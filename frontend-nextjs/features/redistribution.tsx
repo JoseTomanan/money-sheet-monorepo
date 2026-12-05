@@ -13,6 +13,7 @@ function RedistributionSheet({ close }: { close: () => void }) {
   const [source, setSource] = useState("");
   const [target, setTarget] = useState("");
   const [amount, setAmount] = useState("");
+  const [amountError, setAmountError] = useState("");
   const [error, setError] = useState("");
   const form = createRedistributionWorkflow({ source, target, amount });
   const categories = store?.categories ?? {};
@@ -83,9 +84,11 @@ function RedistributionSheet({ close }: { close: () => void }) {
               onBlur={() => {
                 const resolved = redistributionAmount.resolve(amount);
                 if (resolved.amount !== null) setAmount(resolved.amount);
+                setAmountError(resolved.error ?? "");
               }}
             />
           </label>
+          {amountError && <p>{amountError}</p>}
           {(
             [
               ["From (source)", source, setSource],
