@@ -139,6 +139,7 @@ export function RedistributionFeature() {
       registerCommands("redistribution", [
         {
           id: "redistribute",
+          group: "Actions",
           label: "Fund Redistribution",
           keywords: ["redistribute", "move", "transfer", "budget"],
           available: onEntries && ready,

@@ -1,6 +1,12 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import {
+  characterShortcutsEnabled,
+  HelpButton,
+  ShortcutHelp,
+  useCharacterShortcuts,
+} from "./shortcuts";
 import * as Dialog from "@radix-ui/react-dialog";
 import { useShell } from "../lib/shell-contract";
 import { useFinancial } from "../lib/financial";
@@ -121,7 +127,9 @@ function EntryForm({
   close: () => void;
   payload?: unknown;
 }) {
-  const entry = payload as Entry | undefined;
+  const keyboard =
+    !!payload && typeof payload === "object" && "keyboard" in payload;
+  const entry = keyboard ? undefined : (payload as Entry | undefined);
   const dateInput = useRef<HTMLInputElement>(null);
   const sheet = useRef<HTMLDivElement>(null);
   const backdrop = useRef<HTMLDivElement>(null);
@@ -364,10 +372,12 @@ function EntryForm({
                 tag={main.tag}
                 onChange={(tag) => update(() => form.updateLeg(0, { tag }))}
               />
+              <HelpButton context="Entry" />
               <label>
                 Amount{" "}
                 <input
                   inputMode="decimal"
+                  autoFocus={keyboard}
                   value={main.amount}
                   onChange={(event) =>
                     update(() =>
@@ -566,12 +576,23 @@ function DeleteEntry({
 function CommandMenu({ close }: { close: () => void }) {
   const { commands } = useShell();
   const [query, setQuery] = useState("");
-  const filtered = commands.filter((command) =>
-    [command.label, ...(command.keywords ?? [])]
-      .join(" ")
-      .toLowerCase()
-      .includes(query.toLowerCase().trim()),
+  const [active, setActive] = useState(0);
+  const filtered = ["Actions", "Navigation", "Sync"].flatMap((name) =>
+    commands.filter(
+      (command) =>
+        command.group === name &&
+        [command.label, ...(command.keywords ?? [])]
+          .join(" ")
+          .toLowerCase()
+          .includes(query.toLowerCase().trim()),
+    ),
   );
+  const selected = Math.min(active, Math.max(0, filtered.length - 1));
+  function invoke(command: (typeof commands)[number]) {
+    if (command.available === false) return;
+    close();
+    requestAnimationFrame(() => command.run());
+  }
   return (
     <Dialog.Root
       open
@@ -584,63 +605,74 @@ function CommandMenu({ close }: { close: () => void }) {
         <Dialog.Content
           className="settings"
           onCloseAutoFocus={(event) => event.preventDefault()}
-          onKeyDown={(event) => {
-            if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
-            const buttons = Array.from(
-              event.currentTarget.querySelectorAll<HTMLButtonElement>(
-                "button:not(:disabled)",
-              ),
-            );
-            if (!buttons.length) return;
-            event.preventDefault();
-            const index = buttons.indexOf(
-              document.activeElement as HTMLButtonElement,
-            );
-            const next =
-              index < 0
-                ? event.key === "ArrowDown"
-                  ? 0
-                  : buttons.length - 1
-                : (index +
-                    (event.key === "ArrowDown" ? 1 : -1) +
-                    buttons.length) %
-                  buttons.length;
-            buttons[next].focus();
-          }}
         >
           <Dialog.Title>Command menu</Dialog.Title>
           <Dialog.Description className="muted">
             Search actions and navigation.
           </Dialog.Description>
           <input
+            role="combobox"
             aria-label="Search commands"
+            aria-expanded="true"
+            aria-controls="command-options"
+            aria-activedescendant={
+              filtered[selected]
+                ? `command-${filtered[selected].id}`
+                : undefined
+            }
+            autoComplete="off"
             value={query}
-            onChange={(event) => setQuery(event.target.value)}
+            autoFocus
+            onChange={(event) => {
+              setQuery(event.target.value);
+              setActive(0);
+            }}
             onKeyDown={(event) => {
+              if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+                event.preventDefault();
+                if (filtered.length)
+                  setActive(
+                    (selected +
+                      (event.key === "ArrowDown" ? 1 : -1) +
+                      filtered.length) %
+                      filtered.length,
+                  );
+              }
               if (event.key === "Enter") {
                 event.preventDefault();
-                event.currentTarget.parentElement
-                  ?.querySelector<HTMLButtonElement>("button:not(:disabled)")
-                  ?.click();
+                if (filtered[selected]) invoke(filtered[selected]);
               }
             }}
-            autoFocus
           />
-          {filtered.map((command) => (
-            <button
-              key={command.id}
-              type="button"
-              disabled={command.available === false}
-              title={command.unavailableReason}
-              onClick={() => {
-                close();
-                requestAnimationFrame(() => command.run());
-              }}
-            >
-              {command.label}
-            </button>
-          ))}
-          {filtered.length === 0 && <p>No commands found.</p>}
+          <div id="command-options" role="listbox" aria-label="Commands">
+            {["Actions", "Navigation", "Sync"].map((name) => {
+              const items = filtered.filter(
+                (command) => command.group === name,
+              );
+              return items.length ? (
+                <div key={name} role="group" aria-label={name}>
+                  <h3>{name}</h3>
+                  {items.map((command) => (
+                    <div
+                      role="option"
+                      id={`command-${command.id}`}
+                      aria-selected={filtered[selected]?.id === command.id}
+                      aria-disabled={command.available === false}
+                      key={command.id}
+                      onClick={() => invoke(command)}
+                    >
+                      <span>{command.label}</span>
+                      {command.available === false &&
+                        command.unavailableReason && (
+                          <p>{command.unavailableReason}</p>
+                        )}
+                    </div>
+                  ))}
+                </div>
+              ) : null;
+            })}
+          </div>
+          {filtered.length === 0 && <p role="status">No commands found.</p>}
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>
@@ -692,7 +724,18 @@ export function TransactionsFeature() {
     selectionMode,
   } = useShell() as ReturnType<typeof useShell> & { selectionMode?: boolean };
   const router = useRouter();
+  const pathname = usePathname();
+  const [characterShortcuts] = useCharacterShortcuts();
+  const sequence = useRef(0);
+  const sequenceContext = useRef("");
   const store = useFinancial();
+  useEffect(() => {
+    sequence.current = 0;
+  }, [pathname, activeOverlay, selectionMode]);
+  useEffect(
+    () => registerOverlay("shortcut-help", ShortcutHelp),
+    [registerOverlay],
+  );
   useEffect(
     () => registerOverlay("command-menu", CommandMenu),
     [registerOverlay],
@@ -712,12 +755,14 @@ export function TransactionsFeature() {
       registerCommands("transactions", [
         {
           id: "home",
+          group: "Navigation",
           label: "Home",
           keywords: ["go", "overview"],
           run: () => router.push("/"),
         },
         {
           id: "add-entry",
+          group: "Actions",
           label: "Add entry",
           keywords: ["new", "transaction", "shift n"],
           available:
@@ -743,14 +788,22 @@ export function TransactionsFeature() {
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
       const target = event.target;
+      const context = window.location.pathname + window.location.search;
+      if (context !== sequenceContext.current) {
+        sequence.current = 0;
+        sequenceContext.current = context;
+      }
       if (
         activeOverlay ||
         event.isComposing ||
+        event.keyCode === 229 ||
         (target instanceof HTMLElement &&
           (target.isContentEditable ||
             /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)))
-      )
+      ) {
+        sequence.current = 0;
         return;
+      }
       if (
         (event.ctrlKey || event.metaKey) &&
         !event.altKey &&
@@ -762,9 +815,22 @@ export function TransactionsFeature() {
         return;
       }
       if (
-        !event.ctrlKey &&
-        !event.metaKey &&
-        !event.altKey &&
+        !characterShortcutsEnabled(characterShortcuts) ||
+        event.repeat ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.altKey
+      ) {
+        sequence.current = 0;
+        return;
+      }
+      if (event.key === "?") {
+        event.preventDefault();
+        sequence.current = 0;
+        openOverlay("shortcut-help");
+        return;
+      }
+      if (
         event.shiftKey &&
         event.key.toLowerCase() === "n" &&
         store &&
@@ -772,24 +838,39 @@ export function TransactionsFeature() {
         !store.error &&
         !selectionMode
       ) {
-        const prefix =
-          process.env.NEXT_PUBLIC_STORAGE_MODE === "fixture-svelte"
-            ? ""
-            : "next_";
-        try {
-          if (
-            localStorage.getItem(prefix + "ms_character_shortcuts") === "false"
-          )
-            return;
-        } catch {
-          /* Default to enabled when storage is unavailable. */
-        }
         event.preventDefault();
-        openOverlay("add-entry");
+        sequence.current = 0;
+        openOverlay("add-entry", { keyboard: true });
+        return;
       }
+      if (event.shiftKey) {
+        sequence.current = 0;
+        return;
+      }
+      const key = event.key.toLowerCase();
+      if (
+        sequence.current &&
+        Date.now() - sequence.current <= 1000 &&
+        ["h", "e", "s"].includes(key)
+      ) {
+        sequence.current = 0;
+        event.preventDefault();
+        router.push(
+          key === "h" ? "/" : key === "e" ? "/entries/" : "/summary/",
+        );
+        return;
+      }
+      sequence.current = key === "g" ? Date.now() : 0;
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [activeOverlay, openOverlay, store, selectionMode]);
+  }, [
+    activeOverlay,
+    openOverlay,
+    store,
+    selectionMode,
+    characterShortcuts,
+    router,
+  ]);
   return null;
 }

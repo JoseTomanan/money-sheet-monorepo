@@ -10,6 +10,7 @@ export function SummaryFeature() {
       registerCommands("summary", [
         {
           id: "summary",
+          group: "Navigation",
           label: "Go to Summary",
           keywords: ["statistics", "budgets"],
           run: () => router.push("/summary/"),
