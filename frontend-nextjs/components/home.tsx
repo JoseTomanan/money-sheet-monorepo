@@ -60,7 +60,7 @@ export function Home() {
   const positions = splitRunPositions(recent);
   const date = latestEntryDate(store.entries);
   return (
-    <div className="home">
+    <div className="home pb-24">
       {store.balancesStale && <p role="status">Balances may be out of date.</p>}
       {store.error && (
         <LoadError message={store.error} retry={() => void store.retrySync()} />
@@ -72,7 +72,7 @@ export function Home() {
       </div>
       <div className="columns">
         <div>
-          <section className="hero">
+          <section className="hero card-hero rounded-[var(--radius-lg)]">
             <span className="muted">On hand</span>
             <div className="hero-amount">
               {peso(store.homeMaster.onHand, store.config.currency)}

@@ -1,38 +1,307 @@
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+
+@theme inline {
+  --color-background:        var(--background);
+  --color-foreground:        var(--foreground);
+  --color-card:              var(--card);
+  --color-card-foreground:   var(--card-foreground);
+  --color-sheet:             var(--sheet-surface);
+  --color-dock:              var(--dock-surface);
+  --color-dialog:            var(--modal-surface, var(--popover));
+  --color-dock-edge:         var(--dock-edge, var(--border));
+  --color-dock-selected:     var(--dock-selected, color-mix(in oklab, var(--foreground) 12%, transparent));
+  --color-fab-edge:          var(--fab-edge, color-mix(in srgb, var(--accent) 60%, transparent));
+  --color-fab-fill:          var(--fab-fill);
+  --color-fab-opaque:        var(--fab-opaque, var(--accent-fill));
+  --color-fab-foreground:    var(--fab-foreground, var(--accent-foreground));
+  --color-modal-field:       var(--modal-field, var(--card));
+  --color-modal-divider:     var(--modal-divider, var(--border));
+  --color-modal-control:     var(--modal-control, var(--muted));
+  --color-modal-action-edge: var(--modal-action-edge, var(--accent));
+  --color-modal-primary:     var(--modal-primary, var(--accent-fill));
+  --color-modal-primary-text: var(--modal-primary-text, var(--accent-foreground));
+  --color-modal-action:      var(--modal-action, var(--accent));
+  --color-modal-dismiss:     var(--modal-action, var(--muted-foreground));
+  --color-muted:             var(--muted);
+  --color-muted-foreground:  var(--muted-foreground);
+  --color-border:            var(--border);
+  --color-accent:            var(--accent);
+  --color-accent-fill:       var(--accent-fill);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive:       var(--destructive);
+  --color-destructive-fill:  var(--destructive-fill);
+  --color-positive:          var(--positive);
+  --color-primary:           var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary:         var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-popover:           var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-input:             var(--input);
+  --color-ring:              var(--ring);
+  --font-display:            var(--font-display);
+}
+
+
+
 :root {
   color-scheme: light;
-  --app: #f4f5f6;
-  --fg: #18181b;
-  --muted: #737373;
-  --card: #fff;
-  --border: #e5e5e5;
-  --accent: #0d9488;
-  --hero: linear-gradient(160deg, #fff, #f5f6f7);
-  --overlay: rgba(26, 24, 20, 0.6);
-  --shadow: 0 1px 2px rgba(20, 18, 14, 0.04), 0 4px 12px rgba(20, 18, 14, 0.06);
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --background:        #f4f4f5;
+  --foreground:        #18181b;
+  --card:              #ffffff;
+  --card-foreground:   #18181b;
+  --sheet-surface:     var(--background);
+  --sheet-handle:      var(--border);
+  --dock-surface:      var(--card);
+  --muted:             #f0f0f1;
+  --muted-foreground:  #737373;
+  --border:            #e5e5e5;
+  --accent:            #0d9488;
+  --accent-fill:       #0d9488;
+  --accent-foreground: #ffffff;
+  --destructive-rgb:   193 74 50;
+  --semantic-foreground-alpha: 1;
+  --destructive:       rgb(var(--destructive-rgb) / var(--semantic-foreground-alpha));
+  --destructive-fill:  rgb(var(--destructive-rgb));
+  --positive-rgb:      26 138 63;
+  --positive:          rgb(var(--positive-rgb) / var(--semantic-foreground-alpha));
+  --positive-surface-alpha: 0.12;
+  --positive-border-alpha: 0.25;
+  --positive-tint-bg:   rgb(var(--positive-rgb) / var(--positive-surface-alpha));
+  --positive-tint-border: rgb(var(--positive-rgb) / var(--positive-border-alpha));
+
+  /* Sync control only: saturated glyphs and readable modal status text (#259). */
+  --sync-ready:        #15803d;
+  --sync-busy:         #2563eb;
+  --sync-waiting:      #b91c1c;
+
+  /* shadcn-svelte token aliases — map onto our palette */
+  --primary:              var(--accent);
+  --primary-foreground:   var(--accent-foreground);
+  --secondary:            var(--muted);
+  --secondary-foreground: var(--foreground);
+  --popover:              var(--card);
+  --popover-foreground:   var(--card-foreground);
+  --input:                var(--border);
+  --ring:                 var(--accent);
+  --radius:               var(--radius-md);
+
+  --font-sans:    system-ui, -apple-system, sans-serif;
+  --font-display: var(--font-sans);
+  --font-mono:    ui-monospace, 'Roboto Mono', monospace;
+
+  --radius-sm:   8px;
+  --radius-md:   14px;
+  --radius-lg:   18px;
+  --radius-xl:   22px;
+  --radius-pill: 999px;
+
+  --shadow-card:   0 1px 2px rgba(20, 18, 14, 0.04), 0 4px 12px rgba(20, 18, 14, 0.06);
+  --shadow-sheet:  0 -4px 10px rgba(20, 18, 14, 0.08), 0 -12px 40px rgba(20, 18, 14, 0.18);
+  --shadow-fab:    0 0 0 1px color-mix(in srgb, var(--accent) 12%, transparent), 0 1px 2px rgba(13, 148, 136, 0.08), 0 4px 12px rgba(13, 148, 136, 0.16);
+  --fab-fill:      color-mix(in srgb, var(--accent-fill) 82%, transparent);
+  --shadow-tabbar: 0 -2px 12px rgba(0, 0, 0, 0.06);
+
+  --app-bg: #f4f5f6;
+  --grain-opacity: 0.03;
+
+  /* hero card depth: subtle gradient + bright inset ring */
+  --gradient-hero: linear-gradient(160deg, #ffffff 0%, #f5f6f7 100%);
+  --shadow-hero:   0 1px 2px rgba(20, 18, 14, 0.04), 0 8px 24px rgba(20, 18, 14, 0.06);
+  --ring-inset:    inset 0 1px 0 rgba(255, 255, 255, 0.90);
+
+  /* destructive tint surfaces — used for error cards, delete buttons, selected rows */
+  --destructive-tint-bg:            rgb(var(--destructive-rgb) / 0.06);
+  --destructive-border-alpha: 0.20;
+  --destructive-border-strong-alpha: 0.30;
+  --destructive-tint-border:        rgb(var(--destructive-rgb) / var(--destructive-border-alpha));
+  --destructive-tint-strong:        rgb(var(--destructive-rgb) / 0.08);
+  --destructive-tint-border-strong: rgb(var(--destructive-rgb) / var(--destructive-border-strong-alpha));
+  --destructive-tint-select:        rgb(var(--destructive-rgb) / 0.04);
+
+  /* sheet/dialog overlay backdrop */
+  --overlay-bg: rgba(26, 24, 20, 0.60);
+
+  /* Canonical dark sources. Both preference paths activate these values.
+     Muted text channels retain contrast; surfaces use independent alpha. */
+  --dark-app-bg: #080808;
+  --dark-background: #080808;
+  --dark-card: #1c1c1e;
+  --dark-dock-surface: #171717;
+  --dark-dock-edge: #303030;
+  --dark-dock-selected: #2f2f2f;
+  --dark-primary-fill: #323232;
+  --dark-primary-text: #ededed;
+  --dark-sheet-surface: #202020;
+  --dark-sheet-handle: #666666;
+  --dark-popover: #2c2c2e;
+  --dark-modal-field: #303030;
+  --dark-modal-divider: #424242;
+  --dark-modal-action: #bdbdbd;
+  --dark-modal-control: #292929;
+  --dark-modal-action-edge: color-mix(in srgb, var(--dark-modal-action) 60%, var(--dark-sheet-surface));
+  --dark-keyboard-on: #767676;
+  --dark-muted: #34383d;
+  --dark-border: #38383a;
+  --dark-foreground: #e6e6e8;
+  --dark-muted-foreground: #aeaeb2;
+  --dark-accent: #a3c9c1;
+  --dark-accent-foreground: #172824;
+  --dark-destructive-rgb: 233 158 147;
+  --dark-destructive-fill: color-mix(in srgb, rgb(var(--destructive-rgb)) 65%, #000);
+  --dark-positive-rgb: 125 186 143;
+  --dark-sync-ready: #4ade80;
+  --dark-sync-busy: #60a5fa;
+  --dark-sync-waiting: #f87171;
+  --dark-overlay-bg: rgba(0, 0, 0, 0.62);
+  --dark-shadow-card: 0 2px 8px rgba(0, 0, 0, 0.18);
+  --dark-shadow-sheet: inset 0 1px 0 rgba(255, 255, 255, 0.10), 0 -8px 32px rgba(0, 0, 0, 0.34);
+  --dark-shadow-fab: 0 4px 12px rgba(0, 0, 0, 0.35);
+  --dark-tabbar-drop-shadow: 0 6px 16px rgba(0, 0, 0, 0.22);
+  --dark-shadow-tabbar: 0 -1px 0 var(--dark-border), var(--dark-tabbar-drop-shadow);
+  --dark-shadow-dock: 0 -1px 0 var(--dark-dock-edge), var(--dark-tabbar-drop-shadow);
+  --dark-shadow-hero: 0 4px 16px rgba(0, 0, 0, 0.24);
+  --dark-gradient-hero: linear-gradient(var(--dark-card), var(--dark-card));
+  --dark-ring-inset: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --dark-semantic-foreground-alpha: 0.9;
+  --dark-destructive-border-alpha: 0.18;
+  --dark-destructive-border-strong-alpha: 0.26;
+  --dark-positive-surface-alpha: 0.06;
+  --dark-positive-border-alpha: 0.18;
+
+  --app-max-width: 480px;
 }
+
 @media (prefers-color-scheme: dark) {
   :root:not(.theme-light):not(.theme-dark) {
     color-scheme: dark;
-    --app: #080808;
-    --fg: #e6e6e8;
-    --muted: #aeaeb2;
-    --card: #1c1c1e;
-    --border: #38383a;
-    --accent: #a3c9c1;
-    --hero: linear-gradient(#1c1c1e, #1c1c1e);
-    --overlay: rgba(0, 0, 0, 0.62);
+    --background: var(--dark-background);
+    --foreground: var(--dark-foreground);
+    --card: var(--dark-card);
+    --card-foreground: var(--dark-foreground);
+    --sheet-surface: var(--dark-sheet-surface);
+    --sheet-handle: var(--dark-sheet-handle);
+    --dock-surface: var(--dark-dock-surface);
+    --dock-edge: var(--dark-dock-edge);
+    --dock-selected: var(--dark-dock-selected);
+    --popover: var(--dark-popover);
+    --modal-field: var(--dark-modal-field);
+    --modal-divider: var(--dark-modal-divider);
+    --modal-primary: var(--dark-primary-fill);
+    --modal-primary-text: var(--dark-primary-text);
+    --modal-action: var(--dark-modal-action);
+    --modal-control: var(--dark-modal-control);
+    --modal-action-edge: var(--dark-modal-action-edge);
+    --modal-surface: var(--dark-sheet-surface);
+    --settings-keyboard-on: var(--dark-keyboard-on);
+    --muted: var(--dark-muted);
+    --muted-foreground: var(--dark-muted-foreground);
+    --border: var(--dark-border);
+    --accent: var(--dark-accent);
+    --accent-fill: var(--dark-accent);
+    --fab-fill: var(--dark-primary-fill);
+    --fab-opaque: var(--dark-primary-fill);
+    --fab-foreground: var(--dark-primary-text);
+    --fab-edge: var(--dark-dock-edge);
+    --accent-foreground: var(--dark-accent-foreground);
+    --destructive-rgb: var(--dark-destructive-rgb);
+    --destructive-fill: var(--dark-destructive-fill);
+    --positive-rgb: var(--dark-positive-rgb);
+    --sync-ready: var(--dark-sync-ready);
+    --sync-busy: var(--dark-sync-busy);
+    --sync-waiting: var(--dark-sync-waiting);
+    --overlay-bg: var(--dark-overlay-bg);
+    --shadow-card: var(--dark-shadow-card);
+    --shadow-sheet: var(--dark-shadow-sheet);
+    --shadow-fab: var(--dark-shadow-fab);
+    --shadow-tabbar: var(--dark-shadow-tabbar);
+    --shadow-dock: var(--dark-shadow-dock);
+    --shadow-hero: var(--dark-shadow-hero);
+    --gradient-hero: var(--dark-gradient-hero);
+    --ring-inset: var(--dark-ring-inset);
+    --app-bg: var(--dark-app-bg);
+    --grain-opacity: 0;
+    --semantic-foreground-alpha: var(--dark-semantic-foreground-alpha);
+    --destructive-border-alpha: var(--dark-destructive-border-alpha);
+    --destructive-border-strong-alpha: var(--dark-destructive-border-strong-alpha);
+    --positive-surface-alpha: var(--dark-positive-surface-alpha);
+    --positive-border-alpha: var(--dark-positive-border-alpha);
   }
 }
+
 :root.theme-dark {
   color-scheme: dark;
-  --app: #080808;
-  --fg: #e6e6e8;
-  --muted: #aeaeb2;
-  --card: #1c1c1e;
-  --border: #38383a;
-  --accent: #a3c9c1;
-  --hero: linear-gradient(#1c1c1e, #1c1c1e);
-  --overlay: rgba(0, 0, 0, 0.62);
+  --background: var(--dark-background);
+  --foreground: var(--dark-foreground);
+  --card: var(--dark-card);
+  --card-foreground: var(--dark-foreground);
+  --sheet-surface: var(--dark-sheet-surface);
+  --sheet-handle: var(--dark-sheet-handle);
+  --dock-surface: var(--dark-dock-surface);
+  --dock-edge: var(--dark-dock-edge);
+  --dock-selected: var(--dark-dock-selected);
+  --popover: var(--dark-popover);
+  --modal-field: var(--dark-modal-field);
+  --modal-divider: var(--dark-modal-divider);
+  --modal-primary: var(--dark-primary-fill);
+  --modal-primary-text: var(--dark-primary-text);
+  --modal-action: var(--dark-modal-action);
+  --modal-control: var(--dark-modal-control);
+  --modal-action-edge: var(--dark-modal-action-edge);
+  --modal-surface: var(--dark-sheet-surface);
+  --settings-keyboard-on: var(--dark-keyboard-on);
+  --muted: var(--dark-muted);
+  --muted-foreground: var(--dark-muted-foreground);
+  --border: var(--dark-border);
+  --accent: var(--dark-accent);
+  --accent-fill: var(--dark-accent);
+  --fab-fill: var(--dark-primary-fill);
+  --fab-opaque: var(--dark-primary-fill);
+  --fab-foreground: var(--dark-primary-text);
+  --fab-edge: var(--dark-dock-edge);
+  --accent-foreground: var(--dark-accent-foreground);
+  --destructive-rgb: var(--dark-destructive-rgb);
+  --destructive-fill: var(--dark-destructive-fill);
+  --positive-rgb: var(--dark-positive-rgb);
+  --sync-ready: var(--dark-sync-ready);
+  --sync-busy: var(--dark-sync-busy);
+  --sync-waiting: var(--dark-sync-waiting);
+  --overlay-bg: var(--dark-overlay-bg);
+  --shadow-card: var(--dark-shadow-card);
+  --shadow-sheet: var(--dark-shadow-sheet);
+  --shadow-fab: var(--dark-shadow-fab);
+  --shadow-tabbar: var(--dark-shadow-tabbar);
+  --shadow-dock: var(--dark-shadow-dock);
+  --shadow-hero: var(--dark-shadow-hero);
+  --gradient-hero: var(--dark-gradient-hero);
+  --ring-inset: var(--dark-ring-inset);
+  --app-bg: var(--dark-app-bg);
+  --grain-opacity: 0;
+  --semantic-foreground-alpha: var(--dark-semantic-foreground-alpha);
+  --destructive-border-alpha: var(--dark-destructive-border-alpha);
+  --destructive-border-strong-alpha: var(--dark-destructive-border-strong-alpha);
+  --positive-surface-alpha: var(--dark-positive-surface-alpha);
+  --positive-border-alpha: var(--dark-positive-border-alpha);
+}
+
+@media (min-width: 768px)  { :root { --app-max-width: 720px;  } }
+@media (min-width: 1024px) { :root { --app-max-width: 960px;  } }
+@media (min-width: 1280px) { :root { --app-max-width: 1120px; } }
+
+
+@utility card-hero {
+  background: var(--gradient-hero);
+  box-shadow: var(--shadow-hero), var(--ring-inset);
+}
+
+:root {
+  --app: var(--app-bg);
+  --fg: var(--foreground);
+  --overlay: var(--overlay-bg);
+  --shadow: var(--shadow-card);
 }
 * {
   box-sizing: border-box;
@@ -70,15 +339,11 @@ input:focus-visible {
   margin: auto;
 }
 .topbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
   padding: 18px 20px 0;
 }
 .brand {
   font-size: 13px;
   font-weight: 700;
-  color: var(--muted);
 }
 .icon-button {
   border: 0;
@@ -97,7 +362,7 @@ input:focus-visible {
   padding: 12px 20px 0;
 }
 .muted {
-  color: var(--muted);
+  color: var(--muted-foreground);
   font-size: 13px;
 }
 .page-heading h1 {
@@ -105,15 +370,9 @@ input:focus-visible {
   letter-spacing: -0.04em;
   margin: 3px 0 0;
 }
-.home {
-  padding-bottom: 96px;
-}
 .hero {
   margin: 14px 16px 0;
   padding: 20px 22px;
-  border-radius: 18px;
-  background: var(--hero);
-  box-shadow: var(--shadow);
 }
 .hero-amount {
   text-align: right;
@@ -129,7 +388,7 @@ input:focus-visible {
   margin: 0;
   font-size: 13px;
   font-weight: 600;
-  color: var(--muted);
+  color: var(--muted-foreground);
 }
 .entries {
   margin: 0 16px;
@@ -167,7 +426,7 @@ input:focus-visible {
   margin: 0;
   background: var(--card);
   padding: 20px;
-  color: var(--muted);
+  color: var(--muted-foreground);
   font-size: 14px;
 }
 .category-list {
@@ -192,7 +451,7 @@ input:focus-visible {
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.3px;
-  color: var(--muted);
+  color: var(--muted-foreground);
 }
 .dot {
   width: 8px;
@@ -234,7 +493,7 @@ input:focus-visible {
 }
 .loading {
   margin: 40px 20px;
-  color: var(--muted);
+  color: var(--muted-foreground);
 }
 .overlay {
   position: fixed;
@@ -377,7 +636,7 @@ input:focus-visible {
   font:
     11px ui-monospace,
     monospace;
-  color: var(--muted);
+  color: var(--muted-foreground);
   white-space: nowrap;
 }
 .entry-stripe {
@@ -408,7 +667,7 @@ input:focus-visible {
   justify-content: center;
   background: color-mix(in srgb, var(--fg) 3%, var(--app));
   border-bottom: 1px solid var(--border);
-  color: var(--muted);
+  color: var(--muted-foreground);
   font-size: 11px;
   font-weight: 400;
 }
@@ -584,7 +843,7 @@ input:focus-visible {
 .summary-name small,
 .summary-value small,
 .summary-change {
-  color: var(--muted);
+  color: var(--muted-foreground);
   font-size: 10px;
 }
 .summary-dot {
@@ -613,7 +872,7 @@ input:focus-visible {
   height: auto;
 }
 .summary-chart text {
-  fill: var(--muted);
+  fill: var(--muted-foreground);
   font:
     9px RobotoMono,
     monospace;
@@ -623,7 +882,7 @@ input:focus-visible {
   gap: 16px;
   padding-top: 8px;
   font-size: 11px;
-  color: var(--muted);
+  color: var(--muted-foreground);
 }
 .pace-legend span:before {
   content: "";
@@ -634,7 +893,7 @@ input:focus-visible {
   vertical-align: middle;
 }
 .pace-legend span + span:before {
-  border-color: var(--muted);
+  border-color: var(--muted-foreground);
   border-top-style: dotted;
 }
 @media (min-width: 1024px) {
@@ -662,7 +921,7 @@ input:focus-visible {
 .stats-status {
   margin: 8px 20px;
   font-size: 12px;
-  color: var(--muted);
+  color: var(--muted-foreground);
 }
 .stats-status button,
 .pace-card button {
@@ -778,7 +1037,7 @@ input:focus-visible {
 .stats-no-spend {
   margin: 8px 16px;
   font-size: 12px;
-  color: var(--muted);
+  color: var(--muted-foreground);
 }
 .stats-category {
   padding: 14px 16px;
@@ -797,7 +1056,7 @@ input:focus-visible {
   flex: 1;
 }
 .stats-category-line small {
-  color: var(--muted);
+  color: var(--muted-foreground);
   font:
     11px RobotoMono,
     monospace;
@@ -874,7 +1133,7 @@ input:focus-visible {
 .entry-drag-handle { display: none; }
 @media (max-width: 1023px) {
   .entry-drag-handle { display: grid; place-items: center; min-height: 44px; touch-action: pan-x; user-select: none; }
-  .entry-drag-handle span { width: 36px; height: 4px; border-radius: 2px; background: var(--muted); }
+  .entry-drag-handle span { width: 36px; height: 4px; border-radius: 2px; background: var(--muted-foreground); }
 }
 .tag-choices { display: flex; gap: 8px; overflow-x: auto; padding: 4px 0; }
 .tag-choices button { min-height: 44px; border-radius: 999px; border: 1px solid var(--accent); padding: 0 14px; white-space: nowrap; }
@@ -935,7 +1194,7 @@ input:focus-visible {
   margin: 4px 0 12px;
 }
 .entries-count {
-  color: var(--muted);
+  color: var(--muted-foreground);
   font-size: 15px;
   font-weight: 400;
 }
@@ -981,7 +1240,7 @@ input:focus-visible {
 }
 .entries-categories button {
   flex: none;
-  color: var(--muted);
+  color: var(--muted-foreground);
 }
 .entries-view .entries {
   margin: 8px 0;
@@ -1011,7 +1270,7 @@ input:focus-visible {
   position: absolute;
   right: 12px;
   bottom: 1px;
-  color: var(--muted);
+  color: var(--muted-foreground);
   font-size: 10px;
 }
 @media (min-width: 1024px) {
@@ -1066,7 +1325,7 @@ input:focus-visible {
   padding: 4px;
 }
 .week-options div {
-  color: var(--muted);
+  color: var(--muted-foreground);
   font-size: 10px;
   font-weight: 600;
   text-transform: uppercase;
@@ -1082,11 +1341,11 @@ input:focus-visible {
   font-weight: 600;
 }
 .load-error { margin: 20px 16px; padding: 20px; border: 1px solid #dc2626; border-radius: 14px; background: var(--card); overflow-wrap: anywhere; }
-.load-error p { color: var(--muted); }
+.load-error p { color: var(--muted-foreground); }
 
 @media (max-width: 1023px) {
   .settings input { font-size: 16px; }
 }
 
-.summary-dot, .stats-distribution > div, .stats-track, .stats-track > div { background: var(--category-light, var(--muted)); }
-.theme-dark .summary-dot, .theme-dark .stats-distribution > div, .theme-dark .stats-track, .theme-dark .stats-track > div { background: var(--category-dark, var(--muted)); }
+.summary-dot, .stats-distribution > div, .stats-track, .stats-track > div { background: var(--category-light, var(--muted-foreground)); }
+.theme-dark .summary-dot, .theme-dark .stats-distribution > div, .theme-dark .stats-track, .theme-dark .stats-track > div { background: var(--category-dark, var(--muted-foreground)); }

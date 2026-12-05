@@ -287,8 +287,8 @@ export function Shell({ children }: { children: React.ReactNode }) {
         <SyncStatus />
         <MockBanner />
         <div className="app">
-          <header className="topbar">
-            <span className="brand">{month}</span>
+          <header className="topbar flex items-center justify-between">
+            <span className="brand text-muted-foreground">{month}</span>
             <CommandMenuButton />
             <SettingsPanel />
           </header>
