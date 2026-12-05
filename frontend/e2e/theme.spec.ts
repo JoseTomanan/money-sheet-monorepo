@@ -353,7 +353,10 @@ test('dark Home amounts and Category picker states are readable at mobile width'
 
   await page.getByRole('button', { name: 'Add entry', exact: true }).click();
   await page.getByRole('button', { name: 'Incoming', exact: true }).click();
-  const pills = page.getByRole('group', { name: 'Category', exact: true }).getByRole('button');
+  const sheet = page.getByRole('dialog', { name: 'New Incoming', exact: true });
+  // Reduced motion still fades in the sheet, and paint includes ancestor opacity.
+  await expect(sheet).toHaveCSS('opacity', '1');
+  const pills = sheet.getByRole('group', { name: 'Category', exact: true }).getByRole('button');
   await expect(pills).toHaveCount(7);
   for (const pill of await pills.all()) {
     expect((await paint(pill)).contrast).toBeGreaterThanOrEqual(4.5);
