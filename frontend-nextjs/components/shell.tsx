@@ -13,6 +13,7 @@ import { RealAdapter, userMessage } from "../../frontend/src/lib/adapter-real";
 import { ShellProvider, useShell } from "../lib/shell-contract";
 import { normalizeHomeHash, normalizeEntriesHash } from "../lib/routing.mjs";
 import { FeatureWiring } from "./feature-wiring";
+import { AddEntryButton, CommandMenuButton } from "../features/transactions";
 import { SyncStatus } from "./sync-status";
 
 type Preference = "system" | "light" | "dark";
@@ -273,9 +274,11 @@ export function Shell({ children }: { children: React.ReactNode }) {
         <div className="app">
           <header className="topbar">
             <span className="brand">{month}</span>
+            <CommandMenuButton />
             <SettingsPanel />
           </header>
           <main>{children}</main>
+          <AddEntryButton />
           <nav className="dock" aria-label="Main navigation">
             <Link href="/" aria-current={pathname === "/" ? "page" : undefined}>
               <Home size={19} />
