@@ -1,7 +1,8 @@
 "use client";
 import { useEffect, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
-import { Home, List, ChartPie, Settings, X, ArrowUp } from "lucide-react";
+import { Home, List, ChartNoAxesColumn, Settings, X, ChevronUp } from "lucide-react";
+import "./launcher.css";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -346,7 +347,7 @@ function ScrollToTop({ pathname }: { pathname: string }) {
         });
       }}
     >
-      <ArrowUp size={20} />
+      <ChevronUp size={18} strokeWidth={2.6} />
     </button>
   );
 }
@@ -430,7 +431,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
                 pathname.startsWith("/summary") ? "page" : undefined
               }
             >
-              <ChartPie size={19} />
+              <ChartNoAxesColumn size={19} />
               <span>Summary</span>
             </Link>
           </nav>

@@ -5,6 +5,7 @@ import "./forms.css";
 import { usePathname, useRouter } from "next/navigation";
 import { characterShortcutsEnabled, HelpButton, ShortcutHelp, useCharacterShortcuts } from "./shortcuts";
 import * as Dialog from "@radix-ui/react-dialog";
+import { Plus, Search } from "lucide-react";
 import { useShell } from "../lib/shell-contract";
 import { useFinancial } from "../lib/financial";
 import { entryAmount } from "../../frontend/src/lib/amountField";
@@ -743,7 +744,7 @@ export function CommandMenuButton() {
       disabled={!!activeOverlay}
       onClick={() => openOverlay("command-menu")}
     >
-      ⌘
+      <Search size={16} aria-hidden="true" />
     </button>
   );
 }
@@ -950,7 +951,7 @@ export function AddEntryButton() {
           );
         }}
       >
-        +
+        <Plus size={18} strokeWidth={2.6} aria-hidden="true" />
       </button>
     </>
   );
@@ -1081,7 +1082,14 @@ export function TransactionsFeature() {
       ) {
         event.preventDefault();
         sequence.current = 0;
-        openOverlay("add-entry", { keyboard: true });
+        const focused = document.activeElement;
+        const launcher = document.querySelector<HTMLElement>(".add-launcher");
+        openOverlay(
+          "add-entry",
+          { keyboard: true },
+          focused instanceof HTMLElement && focused !== document.body ? focused : launcher,
+          launcher,
+        );
         return;
       }
       if (event.shiftKey) {

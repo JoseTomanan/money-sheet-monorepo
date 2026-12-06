@@ -89,7 +89,7 @@ export function Home() {
             <h2>
               Latest · {date ? `${dayOfWeek(date)}, ${fmtDate(date)}` : "Today"}
             </h2>
-            <Link href={entriesHref}>All entries</Link>
+            <Link href={entriesHref}>All entries <span aria-hidden="true">→</span></Link>
           </div>
           <Link href={entriesHref} className="entries latest-card">
             {recent.length ? (
@@ -109,7 +109,7 @@ export function Home() {
         <section className="categories">
           <div className="section-heading">
             <h2>By category</h2>
-            <Link href="/summary/">See all</Link>
+            <Link href="/summary/">See all <span aria-hidden="true">→</span></Link>
           </div>
           <div className="category-list">
             {CATEGORY_ORDER.map((key) => {
