@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
-import { Home, List, ChartNoAxesColumn, Settings, ChevronUp, Eye, EyeOff } from "lucide-react";
+import { Eye, EyeOff } from "lucide-react";
 import "./launcher.css";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -120,8 +120,12 @@ function SettingsPanel() {
       }}
     >
       <Dialog.Trigger asChild>
-        <button className="icon-button" aria-label="Settings">
-          <Settings size={20} />
+        <button className="icon-button header-settings" aria-label="Settings">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="3" />
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09A1.65 1.65 0 0 0 15 4.6a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+          </svg>
+          <span>Settings</span>
         </button>
       </Dialog.Trigger>
       <Dialog.Portal>
@@ -313,7 +317,8 @@ function MockBanner() {
   useFinancial();
   return env?.connections.mockMode.current ? (
     <div className="banner">
-      You're viewing mock data{" "}
+      <span>Mock mode</span>
+      <span aria-hidden="true">·</span>
       <button
         onClick={() => {
           const prefix =
@@ -337,19 +342,23 @@ function HeaderContext({
   pathname: string;
   month: string;
 }) {
-  if (pathname === "/") return <span>{month}</span>;
+  const store = useFinancial();
+  if (pathname === "/") {
+    return !store?.hasSnapshot || store.loading
+      ? <span className="home-context-placeholder" aria-hidden="true" />
+      : <span>{month}</span>;
+  }
   if (pathname === "/summary/" || pathname === "/summary")
     return <span>Funds health</span>;
   return <Link className="stats-back" href="/summary/" aria-label="Back to Summary"><span aria-hidden="true">‹</span> Summary</Link>;
 }
 function ScrollToTop({ pathname }: { pathname: string }) {
   const store = useFinancial();
-  const { selectionMode } = useShell();
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
     const update = () =>
       setScrolled(
-        (document.querySelector<HTMLElement>(".entries-list")?.scrollTop ??
+        (document.querySelector<HTMLElement>(".app:has(.entries-view)")?.scrollTop ??
           window.scrollY) > 200,
       );
     update();
@@ -360,17 +369,17 @@ function ScrollToTop({ pathname }: { pathname: string }) {
     !store?.hasSnapshot ||
     store.loading ||
     store.error ||
-    !scrolled ||
-    selectionMode
+    !scrolled
   )
     return null;
   return (
     <button
       className="scroll-top"
+      type="button"
       aria-label="Scroll to top"
       onClick={() => {
         const scrollOwner =
-          document.querySelector<HTMLElement>(".entries-list") ?? window;
+          document.querySelector<HTMLElement>(".app:has(.entries-view)") ?? window;
         scrollOwner.scrollTo({
           top: 0,
           behavior: window.matchMedia("(prefers-reduced-motion: reduce)")
@@ -380,7 +389,9 @@ function ScrollToTop({ pathname }: { pathname: string }) {
         });
       }}
     >
-      <ChevronUp size={18} strokeWidth={2.6} />
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <polyline points="18 15 12 9 6 15" />
+      </svg>
     </button>
   );
 }
@@ -444,30 +455,44 @@ export function Shell({ children }: { children: React.ReactNode }) {
           <main>{children}</main>
           <ScrollToTop pathname={pathname} />
           <AddEntryButton />
-          <nav className="dock" aria-label="Main navigation">
-            <Link href="/" aria-current={pathname === "/" ? "page" : undefined}>
-              <Home size={19} />
-              <span>Home</span>
-            </Link>
-            <Link
-              href="/entries/"
-              aria-current={
-                pathname.startsWith("/entries") ? "page" : undefined
-              }
-            >
-              <List size={19} />
-              <span>Entries</span>
-            </Link>
-            <Link
-              href="/summary/"
-              aria-current={
-                pathname.startsWith("/summary") ? "page" : undefined
-              }
-            >
-              <ChartNoAxesColumn size={19} />
-              <span>Summary</span>
-            </Link>
-          </nav>
+          <div className="dock-position">
+            <nav className="dock" aria-label="Main navigation">
+              <Link href="/" aria-current={pathname === "/" ? "page" : undefined}>
+                <span className="dock-icon" aria-hidden="true">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M3 9.5L12 3l9 6.5V21a1 1 0 0 1-1 1h-5v-7h-6v7H4a1 1 0 0 1-1-1V9.5z" />
+                  </svg>
+                </span>
+                <span className="dock-label">Home</span>
+              </Link>
+              <Link
+                href="/entries/"
+                aria-current={
+                  pathname.startsWith("/entries") ? "page" : undefined
+                }
+              >
+                <span className="dock-icon" aria-hidden="true">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M4 7h16M4 12h16M4 17h10" />
+                  </svg>
+                </span>
+                <span className="dock-label">Entries</span>
+              </Link>
+              <Link
+                href="/summary/"
+                aria-current={
+                  pathname.startsWith("/summary") ? "page" : undefined
+                }
+              >
+                <span className="dock-icon" aria-hidden="true">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M6 20v-7M12 20V4M18 20V9" />
+                  </svg>
+                </span>
+                <span className="dock-label">Summary</span>
+              </Link>
+            </nav>
+          </div>
         </div>
       </ShellProvider>
     </FinancialProvider>

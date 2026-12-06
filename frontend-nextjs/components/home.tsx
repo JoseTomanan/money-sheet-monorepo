@@ -20,7 +20,7 @@ export function Home() {
   if (!store?.hasSnapshot || store.loading)
     return (
       <div
-        className="home skeleton"
+        className="home home-screen skeleton"
         role="status"
         aria-label="Loading your money sheet"
       >
@@ -29,28 +29,29 @@ export function Home() {
         </div>
         <div className="columns">
           <div>
-            <div className="hero">
+            <div className="hero home-hero-placeholder">
               <div className="skeleton-label" />
               <div className="skeleton-money" />
             </div>
-            <div className="section-heading">
+            <div className="home-section-placeholder">
               <div className="skeleton-label" />
             </div>
-            <div className="entries">
-              <div className="entry">
-                <div className="skeleton-row" />
-              </div>
-              <div className="entry">
-                <div className="skeleton-row" />
-              </div>
+            <div className="entries home-rows-placeholder">
+              {[0, 1].map((row) => (
+                <div className="home-row-placeholder" key={row}>
+                  <div className="skeleton-label" />
+                  <div className="skeleton-row" />
+                  <div className="skeleton-row" />
+                </div>
+              ))}
             </div>
           </div>
           <div>
-            <div className="section-heading">
+            <div className="home-section-placeholder">
               <div className="skeleton-label" />
             </div>
-            <div className="category-list">
-              {[0, 1, 2, 3].map((n) => (
+            <div className="home-chips-placeholder">
+              {[0, 1, 2, 3, 4].map((n) => (
                 <div className="skeleton-chip" key={n} />
               ))}
             </div>
@@ -62,13 +63,9 @@ export function Home() {
   const positions = splitRunPositions(recent);
   const date = latestEntryDate(store.entries);
   const entriesHref = "/entries/";
+  const onHand = store.homeMaster.onHand;
   return (
-    <div className="home pb-24">
-      {store.homeBalancesEstimated ? (
-        <p role="status">Estimated balances · awaiting sync</p>
-      ) : store.balancesStale ? (
-        <p role="status">{store.syncStatus.action === "Sync now" || store.syncStatus.phase === "busy" ? "Balances awaiting sync" : "Balances may be out of date."}</p>
-      ) : null}
+    <div className="home home-screen">
       {store.error && (
         <LoadError message={store.error} retry={() => void store.retrySync()} />
       )}
@@ -77,12 +74,19 @@ export function Home() {
           {store.config.nickname ? `Hi, ${store.config.nickname}.` : "Hi!"}
         </h1>
       </div>
+      {store.homeBalancesEstimated ? (
+        <p className="home-balance-status" role="status">Estimated balances · awaiting sync</p>
+      ) : store.balancesStale ? (
+        <p className="home-balance-status" role="status">{store.syncStatus.action === "Sync now" || store.syncStatus.phase === "busy" ? "Balances awaiting sync" : "Balances may be out of date."}</p>
+      ) : null}
       <div className="columns">
         <div>
           <section className="hero card-hero rounded-[var(--radius-lg)]">
-            <span className="muted">On hand</span>
+            <div className="home-card-label">On hand</div>
             <div className="hero-amount">
-              {peso(store.homeMaster.onHand, store.config.currency)}
+              <span className={onHand < 0 ? "home-money-negative" : undefined}>
+                {peso(onHand, store.config.currency)}
+              </span>
             </div>
           </section>
           <div className="section-heading">
@@ -91,7 +95,7 @@ export function Home() {
             </h2>
             <Link href={entriesHref}>All entries <span aria-hidden="true">→</span></Link>
           </div>
-          <Link href={entriesHref} className="entries latest-card">
+          <Link href={entriesHref} className="entries latest-card" aria-label="Go to entries">
             {recent.length ? (
               recent.map((entry, i) => (
                 <EntryRow
@@ -111,36 +115,37 @@ export function Home() {
             <h2>By category</h2>
             <Link href="/summary/">See all <span aria-hidden="true">→</span></Link>
           </div>
-          <div className="category-list">
-            {CATEGORY_ORDER.map((key) => {
-              const c = CATEGORIES[key];
-              return (
-                <div
-                  className="category"
-                  key={key}
-                  style={
-                    {
-                      "--category-pastel": c.pastel,
-                      "--category-dot": c.dot,
-                      "--category-color": c.color,
-                      "--category-dark-dot": c.darkDot,
-                      "--category-dark-color": c.darkColor,
-                    } as React.CSSProperties
-                  }
-                >
-                  <div className="category-label">
-                    <span className="dot" />
-                    {c.label}
+          <div className="home-category-rail">
+            <div className="category-list">
+              {CATEGORY_ORDER.map((key) => {
+                const c = CATEGORIES[key];
+                return (
+                  <div
+                    className="category"
+                    key={key}
+                    style={
+                      {
+                        "--category-pastel": c.pastel,
+                        "--category-dot": c.dot,
+                        "--category-color": c.color,
+                        "--category-dark-dot": c.darkDot,
+                        "--category-dark-color": c.darkColor,
+                      } as React.CSSProperties
+                    }
+                  >
+                    <div className="category-label">
+                      <span className="dot" />
+                      {c.label}
+                    </div>
+                    <div className="category-amount">
+                      <span>
+                        {peso(store.homeMaster.budgets[key] ?? 0, store.config.currency)}
+                      </span>
+                    </div>
                   </div>
-                  <div className="category-amount">
-                    {peso(
-                      store.homeMaster.budgets[key] ?? 0,
-                      store.config.currency,
-                    )}
-                  </div>
-                </div>
-              );
-            })}
+                );
+              })}
+            </div>
           </div>
         </section>
       </div>

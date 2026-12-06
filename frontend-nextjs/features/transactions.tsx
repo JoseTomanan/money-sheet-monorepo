@@ -7,7 +7,6 @@ import "./command-menu.css";
 import { usePathname, useRouter } from "next/navigation";
 import { characterShortcutsEnabled, HelpButton, ShortcutHelp, useCharacterShortcuts } from "./shortcuts";
 import * as Dialog from "@radix-ui/react-dialog";
-import { Plus, Search } from "lucide-react";
 import { useShell } from "../lib/shell-contract";
 import { useFinancial } from "../lib/financial";
 import { entryAmount } from "../../frontend/src/lib/amountField";
@@ -665,7 +664,10 @@ export function CommandMenuButton() {
       disabled={!!activeOverlay}
       onClick={() => openOverlay("command-menu")}
     >
-      <Search size={16} aria-hidden="true" />
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+        <circle cx="10.5" cy="10.5" r="6.5" />
+        <path d="m16 16 5 5" />
+      </svg>
     </button>
   );
 }
@@ -745,23 +747,27 @@ export function AddEntryButton() {
         data-entry-preview-backdrop
         aria-hidden="true"
         inert
-        className="overlay entry-preview-backdrop"
+        className="overlay overlay--sheet entry-preview-backdrop"
       />
       <div
         ref={preview}
         data-entry-preview
         aria-hidden="true"
         inert
-        className="settings entry-sheet entry-preview"
+        className="sheet-surface entry-sheet entry-form-sheet entry-preview"
       >
         <div className="entry-drag-handle">
           <span />
         </div>
-        <h2>Add entry</h2>
-        <p className="muted">Record a transaction.</p>
+        <div className="form-sheet-header">
+          <button type="button" tabIndex={-1}>Cancel</button>
+          <h2>Add entry</h2>
+          <button type="button" tabIndex={-1} disabled>Save</button>
+        </div>
       </div>
       <button
         className="add-launcher"
+        type="button"
         aria-label="Add entry"
         disabled={disabled}
         onPointerDown={(event) => {
@@ -872,7 +878,9 @@ export function AddEntryButton() {
           );
         }}
       >
-        <Plus size={18} strokeWidth={2.6} aria-hidden="true" />
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true">
+          <path d="M12 5v14M5 12h14" />
+        </svg>
       </button>
     </>
   );
