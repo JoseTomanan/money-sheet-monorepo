@@ -1,8 +1,10 @@
 ﻿"use client";
 import { useEffect, useRef, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
+import { X } from "lucide-react";
 import { useFinancial } from "../lib/financial";
 import { useShell } from "../lib/shell-contract";
+import "./sync-status.css";
 
 export function SyncStatus() {
   const workflow = useFinancial();
@@ -100,6 +102,12 @@ export function SyncStatus() {
   }
 
   if (!status) return null;
+  const phaseLabel = {
+    ready: "Up to date",
+    busy: "Syncing",
+    waiting: "Waiting to sync",
+    inactive: "Sync inactive",
+  }[status.phase];
   return (
     <Dialog.Root open={open} onOpenChange={changeOpen}>
       <Dialog.Trigger asChild>
@@ -126,7 +134,7 @@ export function SyncStatus() {
         />
         <Dialog.Content
           ref={content}
-          className="settings"
+          className="settings sync-panel"
           data-sync-motion={motion ? "pointer" : undefined}
           onOpenAutoFocus={enter}
           onPointerDownCapture={() => {
@@ -144,18 +152,21 @@ export function SyncStatus() {
             <Dialog.Title>Sync status</Dialog.Title>
             <Dialog.Close asChild>
               <button className="icon-button" aria-label="Close sync status">
-                ×
+                <X size={20} aria-hidden="true" />
               </button>
             </Dialog.Close>
           </div>
+          <section className="sync-details" role="status" aria-label="Sync details">
+          <h3 className={`sync-phase ${status.phase}`}>{phaseLabel}</h3>
           <Dialog.Description>{status.detail}</Dialog.Description>
           {workflow.lastUpdated != null && (
             <p>
               Last updated <time dateTime={new Date(workflow.lastUpdated).toISOString()}>{new Date(workflow.lastUpdated).toLocaleTimeString("en-PH", { hour: "numeric", minute: "2-digit" })}</time>
             </p>
           )}
+          </section>
           {status.action && (
-            <button onClick={() => void workflow.retrySync()}>
+            <button className="sync-action" onClick={() => void workflow.retrySync()}>
               {status.action}
             </button>
           )}

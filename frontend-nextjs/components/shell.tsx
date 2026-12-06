@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { Home, List, ChartPie, Settings, X, ArrowUp } from "lucide-react";
 import Link from "next/link";
@@ -19,6 +19,7 @@ import { CharacterShortcutsSwitch, HelpButton } from "../features/shortcuts";
 
 type Preference = "system" | "light" | "dark";
 function SettingsPanel() {
+  const returnFocus = useRef<HTMLElement | null>(null);
   const { setExternalOverlay, registerCommands } = useShell();
   const env = useConnectionEnvironment();
   const financial = useFinancial();
@@ -45,6 +46,7 @@ function SettingsPanel() {
           group: "Navigation",
           label: "Settings",
           run: () => {
+            returnFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
             setGasUrl(env?.connections.connection.current?.gasUrl ?? "");
             setSecret(env?.connections.connection.current?.apiSecret ?? "");
             setError("");
@@ -122,7 +124,14 @@ function SettingsPanel() {
       </Dialog.Trigger>
       <Dialog.Portal>
         <Dialog.Overlay className="overlay" />
-        <Dialog.Content className="settings settings-panel">
+        <Dialog.Content className="settings settings-panel" onCloseAutoFocus={(event) => {
+          const target = returnFocus.current;
+          returnFocus.current = null;
+          if (target?.isConnected && target !== document.body) {
+            event.preventDefault();
+            target.focus({ preventScroll: true });
+          }
+        }}>
           <div className="settings-heading">
             <Dialog.Title>
               {gate ? "Connect your spreadsheet" : "Settings"}
