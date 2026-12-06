@@ -82,6 +82,7 @@
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .add span {
@@ -93,4 +94,8 @@
   .multiple .panel {
     flex-basis: calc(50% - 5px);
   }
+}
+
+@media (min-width: 1024px) {
+  .actions .add { min-height: 32px; }
 }

@@ -44,3 +44,22 @@ for (const width of [390, 1440]) {
     });
   }
 }
+
+test("removing the first leg preserves the surviving Outgoing Tag controls", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Add entry", exact: true }).click();
+  const draft = page.getByRole("dialog", { name: "Add entry" });
+  await draft.getByRole("button", { name: "FOOD", exact: true }).click();
+  await draft.getByRole("button", { name: "Add split", exact: true }).click();
+  const survivor = draft.getByRole("region", { name: "Leg 2" });
+  await survivor.getByRole("button", { name: "TRANSIT", exact: true }).click();
+  await survivor.getByLabel("Split amount 2").fill("15");
+  await draft.getByRole("button", { name: "Remove split 1", exact: true }).click();
+
+  const survivingAmount = draft.getByLabel("Amount", { exact: true });
+  await expect(survivingAmount).toBeFocused();
+  await expect(survivingAmount).toHaveValue("15");
+  await expect(draft.getByRole("button", { name: "TRANSIT", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(draft.getByRole("button", { name: "FOOD", exact: true })).toHaveCount(0);
+  await expect(draft.getByRole("button", { name: "Save", exact: true })).toBeEnabled();
+});
