@@ -1,0 +1,71 @@
+.settings-panel {
+  padding: 16px 16px 32px;
+  background: var(--modal-surface, var(--sheet-surface));
+}
+
+.settings-panel:not(.settings-gate) {
+  top: auto;
+  bottom: 0;
+  left: 50%;
+  width: min(100%, 480px);
+  max-height: 90dvh;
+  transform: translateX(-50%);
+  border-radius: 22px 22px 0 0;
+}
+
+.settings-panel .settings-heading h2 { font-size: 15px; }
+.settings-panel .settings-heading .icon-button { width: auto; min-width: 44px; height: 44px; font-size: 14px; }
+.settings-panel .settings-description { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.settings-handle { width: 36px; height: 4px; margin: 0 auto 8px; border-radius: 2px; background: var(--sheet-handle); }
+.settings-panel fieldset { margin: 16px 0 0; }
+.settings-panel legend { margin-bottom: 12px; }
+.settings-panel .settings-connection > label,
+.settings-panel .settings-secret,
+.settings-panel .shortcut-switch,
+.settings-panel .settings-theme-card,
+.settings-panel .settings-hint {
+  background: var(--modal-field, var(--card));
+  box-shadow: var(--shadow-card);
+}
+.settings-panel .settings-secret-control button { margin-block: -10px; }
+.settings-panel .settings-copy { min-height: 44px; padding: 0 12px; border: 0; border-radius: var(--radius-md); background: transparent; color: var(--modal-action, var(--accent)); font: inherit; font-size: 14px; font-weight: 500; cursor: pointer; }
+.settings-panel .settings-copy:hover { text-decoration: underline; }
+.settings-panel .settings-shortcut-description { margin: 8px 4px 0; color: var(--muted-foreground); font-size: 12px; line-height: 1.5; }
+.settings-panel .settings-theme-card { padding: 14px 16px; border-radius: var(--radius-md); }
+.settings-panel .settings-theme-card > span { display: block; margin-bottom: 12px; color: var(--muted-foreground); font-size: 12px; font-weight: 600; }
+.settings-panel .theme-options { gap: 0; padding: 4px; border-radius: 14px; background: var(--modal-surface, var(--muted)); }
+.settings-panel .theme-options label { min-width: 0; min-height: 40px; padding: 4px; border: 0; border-radius: 10px; color: var(--muted-foreground); }
+.settings-panel .theme-options label:has(input:checked) { background: var(--modal-primary, var(--card)); color: var(--foreground); box-shadow: var(--shadow-card); }
+.settings-panel .settings-hint strong { color: var(--muted-foreground); font-size: 12px; }
+.settings-panel .settings-hint p strong { color: var(--foreground); font-size: inherit; }
+
+.settings-gate-overlay { background: var(--overlay); backdrop-filter: blur(2px); }
+.settings-panel.settings-gate {
+  top: 50%;
+  bottom: auto;
+  left: 50%;
+  width: min(calc(100% - 32px), 400px);
+  max-height: calc(100dvh - 32px);
+  padding: 28px 20px 32px;
+  transform: translate(-50%, -50%);
+  border-radius: 22px;
+  background: var(--modal-surface, var(--gradient-hero, var(--card)));
+}
+.settings-panel.settings-gate:focus-visible { outline: none; }
+.settings-wordmark { display: flex; align-items: center; gap: 8px; margin-bottom: 20px; font-family: var(--font-display); font-size: 20px; font-weight: 700; }
+.settings-wordmark span { font-size: 28px; line-height: 1; }
+.settings-gate-intro { margin: 4px 0 16px; color: var(--muted-foreground); font-size: 13px; }
+.settings-steps { display: grid; gap: 8px; margin: 0 0 24px; padding-left: 24px; font-size: 13px; line-height: 1.5; }
+.settings-steps li { padding-left: 2px; }
+.settings-steps li::marker { color: var(--muted-foreground); font-weight: 600; }
+.settings-steps a { color: var(--accent); text-underline-offset: 2px; }
+.settings-panel.settings-gate .settings-layout { display: block; }
+
+@media (min-width: 1024px) {
+  .settings-panel:not(.settings-gate) { width: min(100%, 960px); padding: 16px 24px 32px; }
+  .settings-panel:not(.settings-gate) .settings-layout { grid-template-columns: 3fr 2fr; gap: 16px; }
+  .settings-panel.settings-gate { width: min(calc(100% - 32px), 520px); }
+}
+@media (min-width: 1280px) {
+  .settings-panel:not(.settings-gate) { width: min(100%, 1120px); }
+}
