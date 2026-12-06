@@ -347,14 +347,14 @@ for (const width of [390, 1280]) {
     await expect
       .poll(() => list.evaluate((element) => element.scrollTop))
       .toBeGreaterThan(200);
-    await expect(
-      page.getByRole("group", { name: "Direction" }),
-    ).toBeInViewport();
+    const direction = page.getByRole("group", { name: "Direction" });
     const cancel = page.getByRole("button", { name: "Cancel", exact: true });
     if (width === 390) {
+      await expect(direction).not.toBeInViewport();
       await expect(cancel).toBeInViewport();
     } else {
-      await expect(page.locator(".entries-heading").getByRole("button", { name: "Cancel" })).toBeVisible();
+      await expect(direction).toBeInViewport();
+      await expect(cancel).not.toBeInViewport();
     }
     await expect(
       page.getByRole("button", { name: "Delete", exact: true }),
@@ -367,6 +367,8 @@ for (const width of [390, 1280]) {
     await expect(
       page.getByRole("button", { name: "Add entry", exact: true }),
     ).toBeVisible();
+    await direction.scrollIntoViewIfNeeded();
+    await expect(direction).toBeInViewport();
   });
 }
 

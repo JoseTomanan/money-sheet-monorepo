@@ -98,9 +98,10 @@ test("secret visibility resets when Settings reopens", async ({ page }) => {
 test("Settings groups Connection beside preferences on desktop and stacks them on mobile", async ({
   page,
 }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/");
-  await page.getByRole("button", { name: "Settings" }).click();
+  await page.getByRole("button", { name: "Settings" }).press("Enter");
   const dialog = page.getByRole("dialog", { name: "Settings" });
   const connection = dialog.getByRole("group", { name: "Connection" });
   const keyboard = dialog.getByRole("group", { name: "Keyboard" });
