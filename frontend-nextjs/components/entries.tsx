@@ -160,7 +160,7 @@ export function Entries() {
   };
   useEffect(() => {
     const keyboard = (event: KeyboardEvent) => {
-      if (!selectMode || shell.activeOverlay || event.repeat) return;
+      if (!selectMode || shell.activeOverlay || event.defaultPrevented || event.repeat) return;
       const target = event.target as HTMLElement;
       if (target.closest("input, textarea, select, [contenteditable=true]"))
         return;
@@ -451,6 +451,7 @@ export function Entries() {
                                 "edit-entry",
                                 entry,
                                 e.currentTarget,
+                                selectButton.current,
                               );
                       }}
                       onKeyDown={(e) => {

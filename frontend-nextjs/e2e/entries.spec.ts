@@ -420,3 +420,21 @@ test("bulk confirmation cancellation restores focus to Delete", async ({ page })
   await dialog.getByRole("button", { name: "Cancel" }).click();
   await expect(deleteAction).toBeFocused();
 });
+
+for (const reducedMotion of ["reduce", "no-preference"] as const) {
+  test(`week options open and close without animation with ${reducedMotion} motion`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion });
+    await page.goto("/entries/?week=2026-11-29");
+    const trigger = page.getByRole("button", { name: /Choose week/ });
+    await trigger.click();
+    await expect(trigger).toHaveAttribute("aria-expanded", "true");
+    const options = page.locator(".week-options");
+    await expect(options.getByRole("button").first()).toBeVisible();
+    await expect(options).toHaveCSS("animation-name", "none");
+    expect(await options.evaluate((element) => element.getAnimations({ subtree: true }).length)).toBe(0);
+    await trigger.click();
+    await expect(trigger).toHaveAttribute("aria-expanded", "false");
+    await expect(options.getByRole("button")).toHaveCount(0);
+    await expect(trigger).toBeFocused();
+  });
+}

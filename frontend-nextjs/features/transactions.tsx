@@ -304,17 +304,18 @@ function EntryForm({
   const { date, direction, description } = form;
   const [activeLeg, setActiveLeg] = useState(0);
   const rail = useRef<HTMLDivElement>(null);
-  const legControls = useRef<(HTMLButtonElement | null)[]>([]);
+  const legAmounts = useRef<(HTMLInputElement | null)[]>([]);
   function selectLeg(index: number, focus = false) {
     setActiveLeg(index);
     const container = rail.current;
     if (container) container.scrollTo({ left: index * container.clientWidth, behavior: "instant" });
-    if (focus) requestAnimationFrame(() => legControls.current[index]?.focus());
+    if (focus) requestAnimationFrame(() => legAmounts.current[index]?.focus());
   }
   const [error, setError] = useState("");
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const saveAccepted = useRef(false);
   function save() {
-    if (!store) return;
+    if (!store || saveAccepted.current) return;
     if (!date || form.saveDisabled) {
       setError(form.saveDisabledReason ?? "Choose a date.");
       return;
@@ -324,7 +325,10 @@ function EntryForm({
       mutation.type === "edit"
         ? store.submitUpdateEntry(mutation.id, mutation.patch)
         : store.submitAddEntry(mutation.payload);
-    if (submission.accepted) requestClose();
+    if (submission.accepted) {
+      saveAccepted.current = true;
+      requestClose();
+    }
     else setError(submission.error ?? "Could not save this entry.");
   }
   return (
@@ -429,7 +433,6 @@ function EntryForm({
               </fieldset>
               {form.split.legs.length > 1 && <nav className="leg-navigation" aria-label="Split legs">
                 {form.split.legs.map((_, index) => <button key={index} type="button"
-                  ref={(element) => { legControls.current[index] = element; }}
                   aria-current={activeLeg === index ? 'true' : undefined}
                   onClick={() => selectLeg(index)}>Leg {index + 1}</button>)}
               </nav>}
@@ -441,7 +444,7 @@ function EntryForm({
                   <label className="amount-field">
                     <span>{index === 0 ? 'Amount' : `Split amount ${index + 1}`}</span>
                     <span className="amount-value"><span aria-hidden="true">{store?.config.currency ?? '\u20b1'}</span>
-                    <input inputMode="decimal" autoFocus={keyboard && index === 0} aria-label={index === 0 ? 'Amount' : `Split amount ${index + 1}`}
+                    <input ref={(element) => { legAmounts.current[index] = element; }} inputMode="decimal" autoFocus={keyboard && index === 0} aria-label={index === 0 ? 'Amount' : `Split amount ${index + 1}`}
                       value={leg.amount} placeholder="0.00"
                       onChange={(event) => update(() => form.updateLeg(index, { amount: entryAmount.sanitize(event.target.value), error: undefined }))}
                       onBlur={() => { const resolved = entryAmount.resolve(leg.amount); if (resolved.amount != null) update(() => form.updateLeg(index, { amount: resolved.amount! })); }} />

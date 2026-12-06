@@ -1,4 +1,7 @@
 import { test, expect, type Locator } from '@playwright/test';
+import { FIXTURE_GAS_URL, interceptGas, seedConnection } from './gas-fixture';
+
+test.use({ timezoneId: 'Asia/Manila' });
 
 async function chooseTag(dialog: Locator, label: string, category: string, sub?: string) {
   const picker = dialog.getByRole('group', { name: label, exact: true });
@@ -6,26 +9,9 @@ async function chooseTag(dialog: Locator, label: string, category: string, sub?:
   if (sub) await picker.getByRole('button', { name: sub, exact: true }).click();
 }
 
-test.beforeEach(async ({ page }) => { await page.clock.setFixedTime(new Date('2026-12-03T12:00:00')); });
-import type { Page, Route } from '@playwright/test';
-
-
-async function seedConnection(page: Page) {
-  await page.addInitScript(() => localStorage.setItem('next_ms_connection', JSON.stringify({ gasUrl: 'https://fixture.invalid/exec', apiSecret: 'fixture-secret' })));
-}
-async function interceptGas(page: Page, override: (call: { action: string; body: Record<string, unknown> | null; route: Route }) => Promise<boolean | void>) {
-  const requests: { action: string; body: Record<string, unknown> | null; route: Route }[] = [];
-  await page.route('https://fixture.invalid/exec**', async route => {
-    const req = route.request();
-    const body = req.method() === 'POST' ? req.postDataJSON() as Record<string, unknown> : null;
-    const action = String(body?.action ?? new URL(req.url()).searchParams.get('action') ?? '');
-    const call = { action, body, route }; requests.push(call);
-    if (await override(call)) return;
-    const data: Record<string, unknown> = { getEntries: { entries: [] }, getMaster: { master: { onHand: 0, budgets: {} } }, getCategories: { categories: {} }, getConfig: { config: {} }, getStats: { stats: { categoryMonthChange: [], spendingPace: [], windowTotals: [], windowCategorySpend: [] } } };
-    await route.fulfill({ json: data[action] ?? { ok: true } });
-  });
-  return requests;
-}
+test.beforeEach(async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-03T12:00:00+08:00'));
+});
 
 test('split admission dismisses before delivery and sends one ordered batch', async ({ page }) => {
   let release!: () => void;
@@ -56,6 +42,92 @@ test('split admission dismisses before delivery and sends one ordered batch', as
   expect(body.entries).toEqual([expect.objectContaining({ description: 'Shared meal', tag: 'Dining', amount: 50 }), expect.objectContaining({ description: '^^', tag: 'Groceries', amount: 25 })]);
   release();
 });
+
+for (const rejected of [true, false]) {
+  test(`split admission stays atomic after ${rejected ? 'definitive rejection' : 'a lost response'}`, async ({ page }) => {
+    const delivery = Promise.withResolvers<void>();
+    let entries: Record<string, unknown>[] = [];
+    let attempts = 0;
+    const requests = await interceptGas(page, async ({ action, body, route }) => {
+      if (action === 'getCategories') {
+        await route.fulfill({ json: { categories: { FOOD: ['Dining', 'Groceries'] } } });
+      } else if (action === 'getEntries') {
+        await route.fulfill({ json: { entries } });
+      } else if (action === 'addEntries') {
+        attempts++;
+        await delivery.promise;
+        if (rejected) {
+          await route.fulfill({ json: { ok: false, code: 'validation', error: 'Batch rejected', message: 'Batch rejected' } });
+        } else {
+          entries = (body!.entries as Record<string, unknown>[]).map((leg, index) => ({
+            ...leg, id: index + 1, row: index + 3, mainCategory: 'FOOD',
+          }));
+          if (attempts === 1) await route.abort('failed');
+          else await route.fulfill({ json: { ok: true, entries } });
+        }
+      } else {
+        return;
+      }
+      return true;
+    });
+    const queue = () => page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? '[]'), `next_ms_queue:v2:${JSON.stringify(FIXTURE_GAS_URL)}`);
+    try {
+      await seedConnection(page);
+      await page.goto('/entries/?week=2026-11-29');
+      await page.getByRole('button', { name: 'Add entry', exact: true }).click();
+      const draft = page.getByRole('dialog', { name: 'Add entry' });
+      await draft.getByLabel('Description').fill('Atomic lunch');
+      await chooseTag(draft, 'Tag', 'FOOD', 'Dining');
+      await draft.getByLabel('Amount', { exact: true }).fill('42');
+      await draft.getByRole('button', { name: 'Add split' }).click();
+      await chooseTag(draft, 'Split tag 2', 'FOOD', 'Groceries');
+      await draft.getByLabel('Split amount 2').fill('8');
+      await draft.getByRole('button', { name: 'Save', exact: true }).evaluate((button: HTMLButtonElement) => {
+        button.click();
+        button.click();
+      });
+      await expect(draft).toBeHidden();
+      await expect.poll(() => attempts).toBe(1);
+      const writes = () => requests.filter(({ action }) => action === 'addEntries');
+      const original = writes()[0].body!;
+      expect(typeof original.mutationId).toBe('string');
+      expect(original.entries).toEqual([
+        expect.objectContaining({ amount: 42, description: 'Atomic lunch' }),
+        expect.objectContaining({ amount: 8, description: '^^' }),
+      ]);
+      const firstLeg = page.getByRole('button', { name: /Atomic lunch/ });
+      const secondLeg = page.getByRole('button', { name: /\^\^/ });
+      await expect(firstLeg).toBeDisabled();
+      await expect(secondLeg).toBeDisabled();
+      const admitted = await queue();
+      expect(admitted).toHaveLength(1);
+      expect(admitted[0]).toMatchObject({ op: 'addBatch', mutationId: original.mutationId });
+      delivery.resolve();
+
+      if (rejected) {
+        await expect(firstLeg).toHaveCount(0);
+        await expect(secondLeg).toHaveCount(0);
+        await expect(page.getByRole('alert').filter({ hasText: 'Batch rejected' })).toBeVisible();
+        expect(attempts).toBe(1);
+      } else {
+        const waiting = page.getByRole('button', { name: 'Sync status: waiting' });
+        await expect(waiting).toBeVisible();
+        expect(await queue()).toEqual(admitted);
+        await waiting.press('Enter');
+        const sync = page.getByRole('dialog', { name: 'Sync status' });
+        await sync.getByRole('button', { name: 'Sync now' }).click();
+        await expect(sync).toContainText('Up to date');
+        await page.keyboard.press('Escape');
+        expect(writes().map(({ body }) => body)).toEqual([original, original]);
+        await expect(firstLeg).toBeEnabled();
+        await expect(secondLeg).toBeEnabled();
+      }
+      expect(await queue()).toEqual([]);
+    } finally {
+      delivery.resolve();
+    }
+  });
+}
 
 test('storage refusal keeps the draft and sends no write', async ({ page }) => {
   const requests = await interceptGas(page, async ({ action, route }) => {

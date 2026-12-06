@@ -149,6 +149,11 @@ export function SyncStatus() {
             </Dialog.Close>
           </div>
           <Dialog.Description>{status.detail}</Dialog.Description>
+          {workflow.lastUpdated != null && (
+            <p>
+              Last updated <time dateTime={new Date(workflow.lastUpdated).toISOString()}>{new Date(workflow.lastUpdated).toLocaleTimeString("en-PH", { hour: "numeric", minute: "2-digit" })}</time>
+            </p>
+          )}
           {status.action && (
             <button onClick={() => void workflow.retrySync()}>
               {status.action}
