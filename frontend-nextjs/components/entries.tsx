@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { ArrowDownUp, ChevronDown } from "lucide-react";
 import {
   weekStartOf,
   compareEntriesForDisplay,
@@ -243,6 +244,7 @@ export function Entries() {
                 onClick={() => setWeekPickerOpen(!weekPickerOpen)}
               >
                 {week ? weekLabel(week) : "Choose week"}
+                <ChevronDown size={12} aria-hidden="true" />
               </button>
               <div className="week-options" hidden={!weekPickerOpen}>
                 <div>This week</div>
@@ -304,6 +306,7 @@ export function Entries() {
             shell.openOverlay("redistribute", undefined, e.currentTarget)
           }
         >
+          <ArrowDownUp size={15} aria-hidden="true" />
           Redistribute
         </button>
         {!selectMode && (
@@ -397,6 +400,8 @@ export function Entries() {
                 style={{
                   "--category-dot": CATEGORIES[key].dot,
                   "--category-dark-dot": CATEGORIES[key].darkDot,
+                  "--category-color": CATEGORIES[key].color,
+                  "--category-dark-color": CATEGORIES[key].darkColor,
                 } as React.CSSProperties}
               >
                 <span className="entries-category-dot" aria-hidden="true" />

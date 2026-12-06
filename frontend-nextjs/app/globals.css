@@ -1509,15 +1509,40 @@ main { padding-bottom: calc(120px + env(safe-area-inset-bottom)); }
 .entries-view .entries-direction button[aria-pressed="true"] { background: var(--card); color: var(--foreground); box-shadow: var(--shadow); }
 .entries-view .entries-categories button { display: flex; align-items: center; gap: 4px; min-height: 34px; padding: 0 8px; color: var(--muted-foreground); font-size: 12px; font-weight: 600; white-space: nowrap; }
 .entries-view .entries-categories button[aria-pressed="true"] { color: var(--accent); background: transparent; }
+.entries-view .entries-categories button[aria-pressed="true"]:has(.entries-category-dot) {
+  color: var(--category-color);
+}
 .entries-categories button > span:not(.entries-category-dot) { color: var(--muted-foreground); font-size: 10px; font-weight: 400; }
 .entries-category-dot { width: 6px; height: 6px; flex: none; border-radius: 50%; background: var(--category-dot); }
 .theme-dark .entries-category-dot { background: var(--category-dark-dot); }
-@media (prefers-color-scheme: dark) { :root:not(.theme-light):not(.theme-dark) .entries-category-dot { background: var(--category-dark-dot); } }
+.theme-dark .entries-view .entries-categories button[aria-pressed="true"]:has(.entries-category-dot) {
+  color: var(--category-dark-color);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not(.theme-light):not(.theme-dark) .entries-category-dot { background: var(--category-dark-dot); }
+  :root:not(.theme-light):not(.theme-dark) .entries-view .entries-categories button[aria-pressed="true"]:has(.entries-category-dot) {
+    color: var(--category-dark-color);
+  }
+}
 .entries-view .entry { min-height: 50px; }
 .entries-view .entry-description { flex: 0 1 auto; }
 .entries-view .entry-amount.positive { color: var(--positive); font-weight: 600; }
-.entries-view [aria-checked="true"] .entry { background: var(--card); }
-#entries-week-slot .week-options button[aria-current] { color: var(--accent); }
+.entries-heading button:first-of-type { display: inline-flex; align-items: center; gap: 6px; }
+#entries-week-slot .week-picker > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  -webkit-tap-highlight-color: transparent;
+}
+#entries-week-slot .week-options button[data-week-key] { min-height: 36px; }
+#entries-week-slot .week-options button[data-week-key][aria-current] { color: var(--accent); }
+#entries-week-slot .week-options label { border-top: 1px solid var(--border); }
+@media (max-width: 1023px) {
+  .entries-filters { padding-block: 8px 10px; border-bottom: 1px solid var(--border); }
+  .entries-categories { margin-top: 6px; }
+}
 @media (min-width: 1024px) {
   .entries-body { grid-template-rows: minmax(0, 1fr); align-items: stretch; }
   .entries-filters { align-self: start; }
