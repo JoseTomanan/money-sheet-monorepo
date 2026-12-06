@@ -1129,9 +1129,7 @@ export function TransactionsFeature() {
       if (event.key === "?") {
         event.preventDefault();
         sequence.current = 0;
-        const helpButton = document.querySelector<HTMLElement>("button.desktop-help-slot");
-        if (helpButton?.getClientRects().length) helpButton.click();
-        else openOverlay("shortcut-help");
+        openOverlay("shortcut-help");
         return;
       }
       if (

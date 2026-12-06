@@ -54,7 +54,7 @@ export function CommandMenu({ close }: { close: () => void }) {
             </Dialog.Close>
           </div>
           <Dialog.Description className="command-menu-description">
-            Find an action or destination. {modifier}+K opens this menu.
+            {`Find an action or destination. ${modifier}+K opens this menu.`}
           </Dialog.Description>
           <input
             ref={search}
