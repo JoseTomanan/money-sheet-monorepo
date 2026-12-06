@@ -91,9 +91,6 @@ function RedistributionSheet({ close }: { close: () => void }) {
                 onChange={select} compact={false} />
             </section>
           ))}
-              </div>
-            </fieldset>
-          ))}
           </div>
           {reason && <p id="redistribution-reason" className="form-sheet-description">{reason}</p>}
           </div>
