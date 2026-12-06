@@ -5,12 +5,12 @@ test("Connection requires both nonblank credentials before saving", async ({
 }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Settings" }).click();
-  const save = page.getByRole("button", { name: "Save Connection" });
+  const save = page.getByRole("button", { name: "Save", exact: true });
   await expect(save).toBeDisabled();
-  await page.getByLabel("GAS web app URL").fill("   ");
-  await page.getByLabel("API secret").fill("secret");
+  await page.getByLabel("GAS URL").fill("   ");
+  await page.getByLabel("API Secret").fill("secret");
   await expect(save).toBeDisabled();
-  await page.getByLabel("GAS web app URL").fill("https://fixture.invalid/exec");
+  await page.getByLabel("GAS URL").fill("https://fixture.invalid/exec");
   await expect(save).toBeEnabled();
 });
 
@@ -56,17 +56,17 @@ test("validation shows progress, sends trimmed credentials once, and preserves t
   await page.goto("/");
   await page.getByRole("button", { name: "Settings" }).click();
   await page
-    .getByLabel("GAS web app URL")
+    .getByLabel("GAS URL")
     .fill("  https://fixture.invalid/exec  ");
-  await page.getByLabel("API secret").fill("  bad  ");
-  await page.getByRole("button", { name: "Save Connection" }).click();
+  await page.getByLabel("API Secret").fill("  bad  ");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByRole("button", { name: "Checking…" })).toBeDisabled();
   expect(validations).toHaveLength(1);
   expect(validations[0]).toMatchObject({ action: "validate", secret: "bad" });
   release();
   await expect(page.getByRole("alert")).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "Save Connection" }),
+    page.getByRole("button", { name: "Save", exact: true }),
   ).toBeEnabled();
   expect(
     await page.evaluate(
@@ -78,7 +78,7 @@ test("validation shows progress, sends trimmed credentials once, and preserves t
 test("secret visibility resets when Settings reopens", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Settings" }).click();
-  const secret = page.getByLabel("API secret");
+  const secret = page.getByLabel("API Secret");
   await secret.fill("fixture-secret");
   await expect(secret).toHaveAttribute("type", "password");
   await page.getByRole("button", { name: "Show secret" }).click();
@@ -89,7 +89,7 @@ test("secret visibility resets when Settings reopens", async ({ page }) => {
   await page.getByRole("button", { name: "Show secret" }).click();
   await page.getByRole("button", { name: "Close settings" }).click();
   await page.getByRole("button", { name: "Settings" }).click();
-  await expect(page.getByLabel("API secret")).toHaveAttribute(
+  await expect(page.getByLabel("API Secret")).toHaveAttribute(
     "type",
     "password",
   );
@@ -161,17 +161,17 @@ test("Connection gate reports unreachable and rejected deployments then unlocks 
   await page.keyboard.press("Escape");
   await expect(gate).toBeVisible();
   await expect(
-    gate.getByRole("button", { name: "Save Connection" }),
+    gate.getByRole("button", { name: "Save", exact: true }),
   ).toBeDisabled();
   await gate
-    .getByLabel("GAS web app URL")
+    .getByLabel("GAS URL")
     .fill(" https://fixture.invalid/exec ");
-  await gate.getByLabel("API secret").fill(" secret ");
-  await gate.getByRole("button", { name: "Save Connection" }).click();
+  await gate.getByLabel("API Secret").fill(" secret ");
+  await gate.getByRole("button", { name: "Save", exact: true }).click();
   await expect(gate.getByRole("alert")).toContainText("reach");
-  await gate.getByRole("button", { name: "Save Connection" }).click();
+  await gate.getByRole("button", { name: "Save", exact: true }).click();
   await expect(gate.getByRole("alert")).toContainText("Secret rejected");
-  await gate.getByRole("button", { name: "Save Connection" }).click();
+  await gate.getByRole("button", { name: "Save", exact: true }).click();
   await expect(gate).toBeHidden();
   await expect
     .poll(() =>
@@ -196,9 +196,9 @@ for (const width of [390, 1280])
       await page.getByRole("button", { name: "Settings" }).click();
       const dialog = page.getByRole("dialog", { name: "Settings" });
       await dialog
-        .getByLabel("GAS web app URL")
+        .getByLabel("GAS URL")
         .fill("https://fixture.invalid/" + "long".repeat(100));
-      await dialog.getByLabel("API secret").fill("secret".repeat(100));
+      await dialog.getByLabel("API Secret").fill("secret".repeat(100));
       await expect(
         dialog.getByRole("radio", {
           name: theme === "light" ? "Light" : "Dark",

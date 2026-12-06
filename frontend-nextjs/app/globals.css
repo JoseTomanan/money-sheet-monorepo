@@ -536,36 +536,6 @@ input:focus-visible {
   margin: 0;
   font-size: 20px;
 }
-.settings fieldset {
-  border: 0;
-  margin: 26px 0 10px;
-  padding: 0;
-}
-.settings legend {
-  font-size: 13px;
-  font-weight: 600;
-  margin-bottom: 12px;
-}
-.theme-options {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
-}
-.theme-options label {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  justify-content: center;
-  padding: 12px 6px;
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  cursor: pointer;
-  font-size: 13px;
-}
-.theme-options label:has(input:checked) {
-  border-color: var(--accent);
-  color: var(--accent);
-}
 @media (prefers-color-scheme: dark) {
   :root:not(.theme-light):not(.theme-dark) .category {
     background: var(--card);
@@ -1177,10 +1147,6 @@ input:focus-visible {
 .load-error { margin: 20px 16px; padding: 20px; border: 1px solid #dc2626; border-radius: 14px; background: var(--card); overflow-wrap: anywhere; }
 .load-error p { color: var(--muted-foreground); }
 
-@media (max-width: 1023px) {
-  .settings input { font-size: 16px; }
-}
-
 .summary-dot, .stats-distribution > div, .stats-track, .stats-track > div { background: var(--category-light, var(--muted-foreground)); }
 .theme-dark .summary-dot, .theme-dark .stats-distribution > div, .theme-dark .stats-track, .theme-dark .stats-track > div { background: var(--category-dark, var(--muted-foreground)); }
 
@@ -1204,37 +1170,6 @@ main { padding-bottom: calc(120px + env(safe-area-inset-bottom)); }
 [role="option"] { padding: 10px 12px; border-radius: 8px; cursor: pointer; }
 [role="option"][aria-disabled="true"] { cursor: default; color: var(--muted-foreground); }
 [role="option"] p { margin: 4px 0 0; font-size: 0.875rem; }
-
-.settings-panel { background: var(--modal-surface, var(--card)); }
-.settings-layout, .settings-preferences, .settings-connection { min-width: 0; }
-.settings-panel fieldset { margin: 24px 0 0; }
-.settings-panel legend { font-family: var(--font-display); font-size: 16px; }
-.settings-connection > label, .settings-secret { display: block; min-width: 0; padding: 14px 16px; background: var(--modal-field, var(--muted)); font-size: 13px; color: var(--muted-foreground); }
-.settings-url { border-radius: var(--radius-md) var(--radius-md) 0 0; border-bottom: 1px solid var(--modal-divider, var(--border)); }
-.settings-secret { border-radius: 0 0 var(--radius-md) var(--radius-md); }
-.settings-panel input:not([type="radio"]):not([type="checkbox"]) { display: block; width: 100%; min-width: 0; padding: 6px 0 0; color: var(--foreground); background: transparent; border: 0; font: inherit; font-size: 15px; }
-.settings-secret-control { display: flex; align-items: center; gap: 8px; }
-.settings-secret-control button { min-width: 44px; min-height: 44px; flex: none; }
-.settings-save { width: 100%; margin: 18px 0 8px; padding: 12px; border: 0; border-radius: var(--radius-md); background: var(--modal-primary, var(--accent-fill)); color: var(--modal-primary-text, var(--accent-foreground)); font-weight: 600; cursor: pointer; }
-.settings-save:disabled { opacity: .45; cursor: not-allowed; }
-.settings-panel :focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
-.settings-legacy { overflow-wrap: anywhere; }
-.settings-hint { padding: 14px 16px; margin-top: 10px; border-radius: var(--radius-md); background: var(--modal-field, var(--muted)); font-size: 13px; }
-.settings-hint p { color: var(--muted-foreground); margin: 6px 0 0; line-height: 1.4; }
-@media (min-width: 1024px) {
-  .settings-panel { width: min(calc(100% - 48px), 800px); }
-  .settings-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; }
-}
-.settings-panel .settings-keyboard { position: relative; }
-.settings-panel .settings-help { position: absolute; top: -31px; right: 0; width: 36px; height: 36px; border: 0; border-radius: 8px; background: transparent; color: var(--muted-foreground); cursor: pointer; font-weight: 600; }
-.settings-panel .shortcut-switch { min-height: 56px; display: flex; flex-direction: row-reverse; justify-content: space-between; margin: 0; padding: 12px 16px; border-radius: var(--radius-md); background: var(--modal-field, var(--muted)); font-size: 14px; }
-.settings-panel .shortcut-switch input { appearance: none; position: relative; width: 42px; height: 24px; flex: none; border: 0; border-radius: 999px; background: var(--border); cursor: pointer; }
-.settings-panel .shortcut-switch input::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: white; }
-.settings-panel .shortcut-switch input:checked { background: var(--settings-keyboard-on, var(--accent-fill)); }
-.settings-panel .shortcut-switch input:checked::after { transform: translateX(18px); }
-.settings-secret-control button { border: 0; border-radius: 8px; background: transparent; color: var(--muted-foreground); cursor: pointer; }
-.settings-panel .theme-options input { position: absolute; opacity: 0; }
-.settings-panel .theme-options label:has(input:focus-visible) { outline: 2px solid var(--ring); outline-offset: 2px; }
 
 /* Entry and redistribution form controls */
 .entry-sheet, .redistribution-sheet { width: min(100%, 600px); }
