@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import splitStyles from "./split-entry.module.css";
 import { usePathname, useRouter } from "next/navigation";
 import { characterShortcutsEnabled, HelpButton, ShortcutHelp, useCharacterShortcuts } from "./shortcuts";
 import * as Dialog from "@radix-ui/react-dialog";
@@ -308,7 +309,10 @@ function EntryForm({
   function selectLeg(index: number, focus = false) {
     setActiveLeg(index);
     const container = rail.current;
-    if (container) container.scrollTo({ left: index * container.clientWidth, behavior: "instant" });
+    const panel = container?.children[index] as HTMLElement | undefined;
+    if (container && panel) {
+      container.scrollTo({ left: panel.offsetLeft, behavior: "instant" });
+    }
     if (focus) requestAnimationFrame(() => legAmounts.current[index]?.focus());
   }
   const [error, setError] = useState("");
@@ -431,16 +435,16 @@ function EntryForm({
                     onClick={() => { update(() => form.setDirection(value)); selectLeg(0); }}>{label}</button>
                 ))}
               </fieldset>
-              {form.split.legs.length > 1 && <nav className="leg-navigation" aria-label="Split legs">
-                {form.split.legs.map((_, index) => <button key={index} type="button"
-                  aria-current={activeLeg === index ? 'true' : undefined}
-                  onClick={() => selectLeg(index)}>Leg {index + 1}</button>)}
-              </nav>}
-              <div className="leg-rail" ref={rail} onScroll={(event) => {
+              <div className={`leg-rail ${splitStyles.rail} ${form.split.legs.length > 1 ? splitStyles.multiple : ''}`} ref={rail} onScroll={(event) => {
                 const element = event.currentTarget;
-                setActiveLeg(Math.round(element.scrollLeft / element.clientWidth));
+                const left = element.getBoundingClientRect().left;
+                const panels = Array.from(element.children);
+                const nearest = panels.reduce((best, panel, index) =>
+                  Math.abs(panel.getBoundingClientRect().left - left) < Math.abs(panels[best].getBoundingClientRect().left - left) ? index : best, 0);
+                setActiveLeg(nearest);
               }}>
-                {form.split.legs.map((leg, index) => <section className="leg-panel" key={index} aria-label={`Leg ${index + 1}`}>
+                {form.split.legs.map((leg, index) => <section className={`leg-panel ${splitStyles.panel}`} key={index} aria-label={`Leg ${index + 1}`}>
+                  {form.split.legs.length > 1 && <div className={splitStyles.legHeading}>Leg {index + 1} of {form.split.legs.length}</div>}
                   <label className="amount-field">
                     <span>{index === 0 ? 'Amount' : `Split amount ${index + 1}`}</span>
                     <span className="amount-value"><span aria-hidden="true">{store?.config.currency ?? '\u20b1'}</span>
@@ -453,17 +457,27 @@ function EntryForm({
                   <TagPicker label={index === 0 ? 'Tag' : `Split tag ${index + 1}`}
                     direction={direction} categories={categories.current} tag={leg.tag}
                     onChange={(tag) => update(() => form.updateLeg(index, { tag }))} />
-                  {index > 0 && <button type="button" onClick={() => {
+                  {index > 0 && <button className={splitStyles.remove} aria-label={`Remove split ${index + 1}`} type="button" onClick={() => {
                     update(() => form.removeLeg(index)); selectLeg(index - 1, true);
-                  }}>Remove split {index + 1}</button>}
+                  }}>Remove</button>}
                 </section>)}
               </div>
-              {!entry && <button type="button" onClick={() => {
+              {!entry && <div className={splitStyles.actions}>
+                {form.split.legs.length > 1 && <>
+                  <span className={splitStyles.count}>{form.split.legs.length} legs</span>
+                  <nav className={`leg-navigation ${splitStyles.navigation}`} aria-label="Split legs">
+                    {form.split.legs.map((_, index) => <button key={index} type="button"
+                      aria-current={activeLeg === index ? 'true' : undefined}
+                      onClick={() => selectLeg(index)}>Leg {index + 1}</button>)}
+                  </nav>
+                </>}
+                <button className={splitStyles.add} aria-label="Add split" type="button" onClick={() => {
                 const next = form.split.legs.length;
                 update(() => form.addLeg());
                 setActiveLeg(next);
                 requestAnimationFrame(() => selectLeg(next, true));
-              }}>Add split</button>}
+              }}><span aria-hidden="true">+</span> {form.split.legs.length === 1 ? 'Split entry' : 'Add leg'}</button>
+              </div>}
               <div className="entry-details">
                 <label>Description <input value={description} onChange={(event) => update(() => { form.description = event.target.value; })} /></label>
                 <label onClick={(event) => {

@@ -1,0 +1,96 @@
+.rail {
+  position: relative;
+  gap: 10px;
+  padding: 10px 0;
+  scrollbar-width: none;
+}
+
+.rail::-webkit-scrollbar {
+  display: none;
+}
+
+.rail .panel {
+  position: relative;
+  flex-basis: 100%;
+  padding: 12px 14px;
+  background: var(--modal-field, var(--card));
+}
+
+.multiple .panel {
+  flex-basis: 85%;
+}
+
+.legHeading {
+  margin-bottom: 8px;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.panel .remove {
+  position: absolute;
+  top: 0;
+  right: 4px;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 0;
+  background: transparent;
+  color: var(--destructive);
+  font-size: 12px;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 8px;
+}
+
+.count {
+  color: var(--muted-foreground);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.actions .navigation {
+  flex: 1;
+  min-width: 0;
+  gap: 4px;
+  margin: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.actions .navigation button {
+  min-height: 36px;
+  padding: 0 8px;
+  white-space: nowrap;
+  font-size: 12px;
+}
+
+.actions .add {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--modal-action-edge, var(--accent));
+  border-radius: 999px;
+  background: transparent;
+  color: var(--modal-action, var(--accent));
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.add span {
+  font-size: 18px;
+  line-height: 1;
+}
+
+@media (min-width: 768px) {
+  .multiple .panel {
+    flex-basis: calc(50% - 5px);
+  }
+}
