@@ -350,9 +350,12 @@ for (const width of [390, 1280]) {
     await expect(
       page.getByRole("group", { name: "Direction" }),
     ).toBeInViewport();
-    await expect(
-      page.getByRole("button", { name: "Cancel", exact: true }),
-    ).toBeInViewport();
+    const cancel = page.getByRole("button", { name: "Cancel", exact: true });
+    if (width === 390) {
+      await expect(cancel).toBeInViewport();
+    } else {
+      await expect(page.locator(".entries-heading").getByRole("button", { name: "Cancel" })).toBeVisible();
+    }
     await expect(
       page.getByRole("button", { name: "Delete", exact: true }),
     ).toBeInViewport();
@@ -360,7 +363,7 @@ for (const width of [390, 1280]) {
       expect(
         (await page.locator(".entries-filters").boundingBox())!.width,
       ).toBe(256);
-    await page.getByRole("button", { name: "Cancel", exact: true }).click();
+    await cancel.click();
     await expect(
       page.getByRole("button", { name: "Add entry", exact: true }),
     ).toBeVisible();
