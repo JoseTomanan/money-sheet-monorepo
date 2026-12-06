@@ -92,6 +92,8 @@ test("Entries recovers a cold load and offers Add Entry for a confirmed empty we
   await error.getByRole("button", { name: "Retry" }).click();
   await expect(error).toHaveCount(0);
   await expect(main.getByText("Recovered groceries")).toBeVisible();
+  await page.getByRole("button", { name: /choose week/i }).click();
+  await page.getByRole("button", { name: "More week options" }).click();
   await page.getByRole("button", { name: "Previous week" }).click();
   await expect(add).toBeEnabled();
   await add.focus();
