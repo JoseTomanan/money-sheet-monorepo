@@ -11,11 +11,9 @@ import { Plus, Search } from "lucide-react";
 import { useShell } from "../lib/shell-contract";
 import { useFinancial } from "../lib/financial";
 import { entryAmount } from "../../frontend/src/lib/amountField";
-import { getMainCategory } from "../../frontend/src/lib/domain";
+import { TagPicker } from "./tag-picker";
 import { createEntryWorkflow } from "../../frontend/src/lib/entryWorkflow";
-import { CATEGORY_ORDER, resolveCategoryStyle } from "../../frontend/src/lib/theme";
 import type {
-  Direction,
   Entry,
   CategoryMap,
 } from "../../frontend/src/lib/types";
@@ -27,100 +25,6 @@ import {
   type DragState,
   type Snap,
 } from "../../frontend/src/lib/dragGesture";
-
-function TagPicker({
-  label,
-  direction,
-  categories,
-  tag,
-  onChange,
-}: {
-  label: string;
-  direction: Direction;
-  categories: CategoryMap;
-  tag: string;
-  onChange: (tag: string) => void;
-}) {
-  const [active, setActive] = useState(() =>
-    direction === "O" && tag ? getMainCategory(tag, categories) : "",
-  );
-  const previousDirection = useRef(direction);
-  useEffect(() => {
-    if (previousDirection.current !== direction) {
-      setActive("");
-      previousDirection.current = direction;
-    }
-  }, [direction]);
-  const ordered = [
-    ...CATEGORY_ORDER.filter((key) => key in categories),
-    ...Object.keys(categories).filter(
-      (key) => !CATEGORY_ORDER.includes(key as (typeof CATEGORY_ORDER)[number]),
-    ),
-  ];
-  const move = (event: React.KeyboardEvent<HTMLDivElement>) => {
-    if (
-      !["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key)
-    )
-      return;
-    const buttons = Array.from(
-      event.currentTarget.querySelectorAll<HTMLButtonElement>("button"),
-    );
-    const index = buttons.indexOf(document.activeElement as HTMLButtonElement);
-    if (index < 0 || !buttons.length) return;
-    event.preventDefault();
-    const delta = event.key === "ArrowLeft" || event.key === "ArrowUp" ? -1 : 1;
-    buttons[(index + delta + buttons.length) % buttons.length].focus();
-  };
-  return (
-    <fieldset className="tag-picker" aria-label={label}>
-      <legend>{label}</legend>
-      <div
-        role="group"
-        aria-label="Category"
-        className="tag-choices"
-        onKeyDown={move}
-      >
-        {(direction === "O" && active ? [active] : ordered).map((category) => (
-          <button
-            type="button"
-            key={category}
-            style={{ '--tag-color': resolveCategoryStyle(category).color, '--tag-soft': resolveCategoryStyle(category).soft, '--tag-dark-color': resolveCategoryStyle(category).darkColor, '--tag-dark-soft': resolveCategoryStyle(category).darkSoft } as React.CSSProperties}
-            aria-pressed={tag === category}
-            onClick={() => {
-              if (direction === "O" && active === category) setActive("");
-              else {
-                if (direction === "O") setActive(category);
-                onChange(category);
-              }
-            }}
-          >
-            {category}
-          </button>
-        ))}
-      </div>
-      {direction === "O" && active && (
-        <div
-          role="group"
-          aria-label="Optional Subcategory"
-          className="tag-choices"
-          onKeyDown={move}
-        >
-          {(categories[active] ?? []).map((sub) => (
-            <button
-              type="button"
-              key={sub}
-              style={{ '--tag-color': resolveCategoryStyle(active).color, '--tag-soft': resolveCategoryStyle(active).soft, '--tag-dark-color': resolveCategoryStyle(active).darkColor, '--tag-dark-soft': resolveCategoryStyle(active).darkSoft } as React.CSSProperties}
-              aria-pressed={tag === sub}
-              onClick={() => onChange(sub)}
-            >
-              {sub}
-            </button>
-          ))}
-        </div>
-      )}
-    </fieldset>
-  );
-}
 
 function EntryForm({
   close,
@@ -349,13 +253,13 @@ function EntryForm({
       }}
     >
       <Dialog.Portal>
-        <Dialog.Overlay ref={backdrop} className="overlay" />
+        <Dialog.Overlay ref={backdrop} className={confirmDelete ? "overlay" : "overlay overlay--sheet"} />
         <Dialog.Content
           ref={sheet}
           data-entry-motion={addOrigin?.source}
           onPointerDownCapture={() => { interaction.current = 'pointer'; }}
           onKeyDownCapture={() => { interaction.current = 'keyboard'; if (closing.current !== null) { clearTimeout(closing.current); closing.current = null; close(); } }}
-          className={`settings entry-sheet ${entry ? `entry-edit ${snap}` : ""}`}
+          className={confirmDelete ? `settings entry-sheet entry-delete-confirmation entry-edit ${snap}` : `sheet-surface entry-sheet entry-form-sheet ${entry ? `entry-edit ${snap}` : ""}`}
           onCloseAutoFocus={(event) => event.preventDefault()}
           onOpenAutoFocus={(event) => { startOpeningMotion(); if (addOrigin?.touch || addOrigin?.source === "pull") { event.preventDefault(); sheet.current?.focus(); } }}
           onKeyDown={(event) => {
@@ -431,13 +335,13 @@ function EntryForm({
               )}
               <div className="form-sheet-header">
                 <button type="button" onClick={requestClose}>Cancel</button>
-                <Dialog.Title>{entry ? "Edit entry" : "Add entry"}</Dialog.Title>
+                <Dialog.Title aria-label={entry ? "Edit entry" : "Add entry"}>{form.title}</Dialog.Title>
                 <button type="button" onClick={save} disabled={!date || form.saveDisabled} aria-describedby={!date || form.saveDisabled ? "entry-save-reason" : undefined}>Save</button>
               </div>
               <Dialog.Description className="form-sheet-description">Record a transaction.</Dialog.Description>
               <div className="form-sheet-body">
               <div className="form-sheet-help"><HelpButton context="Entry" /></div>
-              {error && <p role="alert">{error}</p>}
+              {error && <p className="form-admission-error" role="alert">{error}</p>}
               {(!date || form.saveDisabled) && <p id="entry-save-reason" className="form-save-reason">{!date ? "Choose a date." : form.saveDisabledReason}</p>}
               <div className="entry-sheet-grid">
               <div className="entry-sheet-primary">
@@ -500,13 +404,13 @@ function EntryForm({
               </div>}
               </div>
               <div className="entry-details">
-                <label>Description <input placeholder={direction === "I" ? "e.g. weekly allowance" : "e.g. lunch at canteen"} value={description} onChange={(event) => update(() => { form.description = event.target.value; })} /></label>
+                <label><span>Description</span><input placeholder={direction === "I" ? "e.g. weekly allowance" : "e.g. lunch at canteen"} value={description} onChange={(event) => update(() => { form.description = event.target.value; })} /></label>
                 <label onClick={(event) => {
                   const input = dateInput.current;
                   if (!input || event.detail === 0 || (event.target === input && typeof input.showPicker !== 'function')) return;
                   event.preventDefault(); input.focus();
                   if (typeof input.showPicker === 'function') input.showPicker(); else input.click();
-                }}>Date <input ref={dateInput} type="date" value={date} onChange={(event) => update(() => { form.date = event.target.value; })} /></label>
+                }}><span>Date</span><input ref={dateInput} type="date" value={date} onChange={(event) => update(() => { form.date = event.target.value; })} /></label>
               </div>
               </div>
               {entry && (
