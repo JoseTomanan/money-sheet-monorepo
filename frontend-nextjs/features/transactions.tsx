@@ -455,6 +455,7 @@ function DeleteEntries({
     entries: Entry[];
     onAccepted: () => void;
   };
+  const entryNoun = entries.length === 1 ? "entry" : "entries";
   return (
     <Dialog.Root open={open} onOpenChange={setOpen}>
       <Dialog.Portal>
@@ -471,11 +472,13 @@ function DeleteEntries({
         >
           <div className="bulk-confirm-handle" aria-hidden="true"><span /></div>
           <div className="bulk-confirm-header">
-            <Dialog.Title aria-label="Delete entries">Delete {entryCountLabel(entries.length)}?</Dialog.Title>
+            <Dialog.Title aria-label="Delete entries">
+              {`Delete ${entryCountLabel(entries.length)}?`}
+            </Dialog.Title>
           </div>
           <div className="bulk-confirm-body">
             <Dialog.Description>
-              This action cannot be undone. The selected {entries.length === 1 ? "entry" : "entries"} will be permanently removed.
+              {`This action cannot be undone. The selected ${entryNoun} will be permanently removed.`}
             </Dialog.Description>
             {error && <p role="alert">{error}</p>}
           </div>
@@ -495,7 +498,7 @@ function DeleteEntries({
                   setError(result?.error ?? "Could not delete these entries.");
               }}
             >
-              Delete {entries.length === 1 ? "entry" : `${entries.length} entries`}
+              {`Delete ${entries.length === 1 ? entryNoun : entryCountLabel(entries.length)}`}
             </button>
             <Dialog.Close asChild><button type="button">Cancel</button></Dialog.Close>
           </div>
