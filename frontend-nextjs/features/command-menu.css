@@ -1,3 +1,7 @@
+.command-overlay {
+  z-index: 610;
+}
+
 .command-menu {
   position: fixed;
   z-index: 611;
@@ -7,11 +11,12 @@
   max-height: calc(100dvh - 2rem);
   overflow-y: auto;
   transform: translateX(-50%);
-  border: 1px solid var(--border);
+  border: 1px solid var(--dock-edge, var(--border));
   border-radius: var(--radius-lg);
   background: var(--modal-surface, var(--popover));
   color: var(--popover-foreground);
-  box-shadow: var(--shadow-card, var(--shadow));
+  box-shadow: var(--shadow-card);
+  font-family: var(--font-sans);
 }
 
 .command-menu-heading {
@@ -24,24 +29,32 @@
 
 .command-menu-heading h2 {
   margin: 0;
-  font-size: 18px;
-  font-weight: 600;
+  font: 600 18px/28px var(--font-display);
 }
 
 .command-menu-close {
-  width: 44px;
-  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
   padding: 0;
   border: 0;
   border-radius: var(--radius-sm);
   background: transparent;
   color: var(--muted-foreground);
-  font-size: 21px;
   cursor: pointer;
+}
+
+.command-menu-close svg {
+  display: block;
+  margin-inline: auto;
+}
+
+.command-menu-close:hover {
+  color: var(--foreground);
 }
 
 .command-menu-close:focus-visible {
   outline: 2px solid var(--accent);
+  outline-offset: 0;
 }
 
 .command-menu-description {
@@ -49,6 +62,7 @@
   padding: 0 16px 12px;
   color: var(--muted-foreground);
   font-size: 12px;
+  line-height: 16px;
 }
 
 .command-menu-search {
@@ -64,11 +78,17 @@
   color: var(--foreground);
   font: inherit;
   font-size: 16px;
+  line-height: 24px;
+}
+
+.command-menu-search::placeholder {
+  color: color-mix(in oklab, currentColor 50%, transparent);
 }
 
 .command-menu-search:focus-visible {
+  outline: none;
   border-color: var(--accent);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 30%, transparent);
+  box-shadow: 0 0 0 2px color-mix(in oklab, var(--accent) 30%, transparent);
 }
 
 .command-menu-list {
@@ -84,6 +104,7 @@
   color: var(--muted-foreground);
   font-size: 12px;
   font-weight: 600;
+  line-height: 16px;
 }
 
 .command-menu-list [role="option"] {
@@ -91,28 +112,40 @@
   padding: 8px 12px;
   border-radius: var(--radius-sm);
   font-size: 14px;
-  font-weight: 500;
+  line-height: 20px;
+  cursor: pointer;
+  outline: none;
 }
 
 .command-menu-list [role="option"][aria-selected="true"] {
-  outline: 1px solid var(--accent);
-  outline-offset: -1px;
   background: var(--muted);
+  box-shadow: inset 0 0 0 1px var(--accent);
 }
 
-.command-menu-list [role="option"] p {
-  margin: 4px 0 0;
+.command-menu-list [role="option"][aria-disabled="true"] {
+  color: var(--muted-foreground);
+  cursor: not-allowed;
+}
+
+.command-menu-list [role="option"][aria-disabled="false"] > span {
+  font-weight: 500;
+}
+
+.command-menu-reason {
+  display: block;
+  margin-top: 4px;
   color: var(--muted-foreground);
   font-size: 12px;
-  font-weight: 400;
-  line-height: 1.5;
+  line-height: 1.625;
   overflow-wrap: anywhere;
 }
 
 .command-menu-empty {
-  padding: 20px 16px;
+  margin: 0;
+  padding: 32px 12px;
   color: var(--muted-foreground);
   font-size: 14px;
+  line-height: 20px;
   text-align: center;
 }
 
@@ -122,4 +155,5 @@
   border-top: 1px solid var(--border);
   color: var(--muted-foreground);
   font-size: 12px;
+  line-height: 16px;
 }

@@ -41,7 +41,7 @@ test("character shortcuts navigate and opt out from Help across reloads", async 
   await page.keyboard.press("?");
   const help = page.getByRole("dialog", { name: "Keyboard shortcuts" });
   await expect(help).toBeVisible();
-  await help.getByRole("switch", { name: "Character shortcuts" }).uncheck();
+  await help.getByRole("switch", { name: "Enable character shortcuts" }).press("Space");
   await page.keyboard.press("Escape");
   await page.reload();
   await page.keyboard.press("g");
@@ -52,7 +52,7 @@ test("character shortcuts navigate and opt out from Help across reloads", async 
     .first()
     .click();
   await expect(
-    page.getByRole("switch", { name: "Character shortcuts" }),
+    page.getByRole("switch", { name: "Enable character shortcuts" }),
   ).not.toBeChecked();
 });
 

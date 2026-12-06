@@ -45,8 +45,9 @@ function SettingsPanel() {
       registerCommands("settings-sync", [
         {
           id: "settings",
-          group: "Navigation",
+          group: "Actions",
           label: "Settings",
+          keywords: ["connection", "theme", "keyboard"],
           run: () => {
             returnFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
             setGasUrl(env?.connections.connection.current?.gasUrl ?? "");
@@ -60,12 +61,13 @@ function SettingsPanel() {
         {
           id: "sync",
           group: "Sync",
-          label: financial?.syncStatus.action || "Sync",
+          label: financial?.syncStatus.action || "Sync unavailable",
+          keywords: ["retry", "recover", "refresh", "sync"],
           run: () => {
             void financial?.retrySync();
           },
           available: !!financial?.syncStatus.action,
-          unavailableReason: "Connect a spreadsheet first.",
+          unavailableReason: "Sync is currently unavailable.",
         },
       ]),
     [

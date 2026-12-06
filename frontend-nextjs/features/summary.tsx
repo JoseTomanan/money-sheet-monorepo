@@ -11,8 +11,8 @@ export function SummaryFeature() {
         {
           id: "summary",
           group: "Navigation",
-          label: "Go to Summary",
-          keywords: ["statistics", "budgets"],
+          label: "Summary",
+          keywords: ["go", "budgets", "statistics"],
           run: () => router.push("/summary/"),
         },
       ]),

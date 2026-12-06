@@ -18,7 +18,7 @@ test('keyboard command menu filters and restores focus', async ({ page }) => {
   const dialog = page.getByRole('dialog', { name: 'Command menu' });
   await expect(dialog).toBeVisible();
   await dialog.getByRole('combobox', { name: 'Search commands' }).fill('add entry');
-  await expect(dialog.getByRole('option', { name: 'Add entry' })).toBeVisible();
+  await expect(dialog.getByRole('option', { name: 'Add Entry' })).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(focus).toBeFocused();
 });
@@ -26,7 +26,7 @@ test('keyboard command menu filters and restores focus', async ({ page }) => {
 test('adds an entry with an unblurred amount expression', async ({ page }) => {
   await page.goto('/');
   await page.keyboard.press('Control+k');
-  await page.getByRole('option', { name: 'Add entry', exact: true }).click();
+  await page.getByRole('option', { name: 'Add Entry', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Add entry' });
   await expect(dialog).toBeVisible();
   await dialog.getByLabel('Description').fill('Test lunch');
@@ -41,7 +41,7 @@ test('adds an entry with an unblurred amount expression', async ({ page }) => {
 test('saves split legs together with a ditto description', async ({ page }) => {
   await page.goto('/');
   await page.keyboard.press('Control+k');
-  await page.getByRole('option', { name: 'Add entry', exact: true }).click();
+  await page.getByRole('option', { name: 'Add Entry', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Add entry' });
   await dialog.getByLabel('Description').fill('Split meal');
   await chooseTag(dialog, 'Tag', 'FOOD', 'Dining');
@@ -86,7 +86,7 @@ test('returns focus to the launcher after a command opens and closes a sheet', a
   const launcher = page.getByRole('link', { name: 'Home' });
   await launcher.focus();
   await page.keyboard.press('Control+k');
-  await page.getByRole('dialog', { name: 'Command menu' }).getByRole('option', { name: 'Add entry' }).click();
+  await page.getByRole('dialog', { name: 'Command menu' }).getByRole('option', { name: 'Add Entry' }).click();
   await page.getByRole('dialog', { name: 'Add entry' }).getByRole('button', { name: 'Cancel' }).click();
   await expect(launcher).toBeFocused();
 });
@@ -144,7 +144,7 @@ entriesTest('Add is unavailable while selecting entries', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Add entry', exact: true })).toHaveCount(0);
   await page.keyboard.press('Control+k');
   const menu = page.getByRole('dialog', { name: 'Command menu' });
-  await expect(menu.getByRole('option', { name: /Add entry/ })).toBeDisabled();
+  await expect(menu.getByRole('option', { name: /Add Entry/ })).toBeDisabled();
 });
 
 test('Enter dispatches the first matching command directly from search', async ({ page }) => {

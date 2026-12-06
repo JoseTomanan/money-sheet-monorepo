@@ -3,13 +3,14 @@ import { useEffect, useRef, useState } from "react";
 import splitStyles from "./split-entry.module.css";
 import "./forms.css";
 import "./bulk-selection.css";
-import "./command-menu.css";
+import { CommandMenu } from "./command-menu";
 import { usePathname, useRouter } from "next/navigation";
 import { characterShortcutsEnabled, HelpButton, ShortcutHelp, useCharacterShortcuts } from "./shortcuts";
 import * as Dialog from "@radix-ui/react-dialog";
 import { useShell } from "../lib/shell-contract";
 import { useFinancial } from "../lib/financial";
 import { entryAmount } from "../../frontend/src/lib/amountField";
+import { isEditable } from "../../frontend/src/lib/keyboard";
 import { TagPicker } from "./tag-picker";
 import { createEntryWorkflow } from "../../frontend/src/lib/entryWorkflow";
 import type {
@@ -540,118 +541,6 @@ function DeleteEntry({
   );
 }
 
-function CommandMenu({ close }: { close: () => void }) {
-  const { commands } = useShell();
-  const [query, setQuery] = useState("");
-  const [active, setActive] = useState(0);
-  const filtered = ["Actions", "Navigation", "Sync"].flatMap((name) =>
-    commands.filter(
-      (command) =>
-        command.group === name &&
-        [command.label, ...(command.keywords ?? [])]
-          .join(" ")
-          .toLowerCase()
-          .includes(query.toLowerCase().trim()),
-    ),
-  );
-  const selected = Math.min(active, Math.max(0, filtered.length - 1));
-  function invoke(command: (typeof commands)[number]) {
-    if (command.available === false) return;
-    close();
-    requestAnimationFrame(() => command.run());
-  }
-  return (
-    <Dialog.Root
-      open
-      onOpenChange={(open) => {
-        if (!open) close();
-      }}
-    >
-      <Dialog.Portal>
-        <Dialog.Overlay className="overlay" />
-        <Dialog.Content
-          className="command-menu"
-          onCloseAutoFocus={(event) => event.preventDefault()}
-        >
-          <div className="command-menu-heading">
-            <Dialog.Title>Command menu</Dialog.Title>
-            <Dialog.Close className="command-menu-close" aria-label="Close command menu">×</Dialog.Close>
-          </div>
-          <Dialog.Description className="command-menu-description">
-            Find an action or destination. Ctrl/Cmd+K opens this menu.
-          </Dialog.Description>
-          <input
-            role="combobox"
-            aria-label="Search commands"
-            placeholder="Search commands…"
-            className="command-menu-search"
-            aria-expanded="true"
-            aria-controls="command-options"
-            aria-activedescendant={
-              filtered[selected]
-                ? `command-${filtered[selected].id}`
-                : undefined
-            }
-            autoComplete="off"
-            value={query}
-            autoFocus
-            onChange={(event) => {
-              setQuery(event.target.value);
-              setActive(0);
-            }}
-            onKeyDown={(event) => {
-              if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-                event.preventDefault();
-                if (filtered.length)
-                  setActive(
-                    (selected +
-                      (event.key === "ArrowDown" ? 1 : -1) +
-                      filtered.length) %
-                      filtered.length,
-                  );
-              }
-              if (event.key === "Enter") {
-                event.preventDefault();
-                if (filtered[selected]) invoke(filtered[selected]);
-              }
-            }}
-          />
-          <div id="command-options" role="listbox" aria-label="Commands" className="command-menu-list">
-            {["Actions", "Navigation", "Sync"].map((name) => {
-              const items = filtered.filter(
-                (command) => command.group === name,
-              );
-              return items.length ? (
-                <div key={name} role="group" aria-label={name}>
-                  <h3>{name}</h3>
-                  {items.map((command) => (
-                    <div
-                      role="option"
-                      id={`command-${command.id}`}
-                      aria-selected={filtered[selected]?.id === command.id}
-                      aria-disabled={command.available === false}
-                      key={command.id}
-                      onClick={() => invoke(command)}
-                    >
-                      <span>{command.label}</span>
-                      {command.available === false &&
-                        command.unavailableReason && (
-                          <p>{command.unavailableReason}</p>
-                        )}
-                    </div>
-                  ))}
-                </div>
-              ) : null;
-            })}
-          </div>
-          {filtered.length === 0 && <p className="command-menu-empty" role="status">No commands found. Try another search.</p>}
-          <p className="command-menu-help">↑ ↓ to navigate · Enter to choose · Esc to close</p>
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog.Root>
-  );
-}
-
 export function CommandMenuButton() {
   const { activeOverlay, openOverlay } = useShell();
   return (
@@ -927,15 +816,17 @@ export function TransactionsFeature() {
         {
           id: "add-entry",
           group: "Actions",
-          label: "Add entry",
+          label: "Add Entry",
           keywords: ["new", "transaction", "shift n"],
           available:
             !!store && !store.loading && !store.error && !selectionMode,
-          unavailableReason: store?.error
-            ? "Resolve the data loading error first."
-            : selectionMode
-              ? "Exit bulk selection to add an Entry."
-              : "Wait for data to load.",
+          unavailableReason: !store || store.loading
+            ? "Wait for data to load."
+            : store.error
+              ? "Resolve the data loading error first."
+              : selectionMode
+                ? "Exit bulk selection to add an Entry."
+                : undefined,
           run: () => openOverlay("add-entry"),
         },
       ]),
@@ -951,7 +842,6 @@ export function TransactionsFeature() {
   );
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
-      const target = event.target;
       const context = window.location.pathname + window.location.search;
       if (context !== sequenceContext.current) {
         sequence.current = 0;
@@ -959,17 +849,18 @@ export function TransactionsFeature() {
       }
       if (
         activeOverlay ||
+        event.defaultPrevented ||
+        document.querySelector('[role="dialog"], [role="alertdialog"], [role="listbox"]') ||
         event.isComposing ||
         event.keyCode === 229 ||
-        (target instanceof HTMLElement &&
-          (target.isContentEditable ||
-            /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)))
+        isEditable(event.target)
       ) {
         sequence.current = 0;
         return;
       }
       if (
-        (event.ctrlKey || event.metaKey) &&
+        (event.ctrlKey !== event.metaKey) &&
+        !event.repeat &&
         !event.altKey &&
         !event.shiftKey &&
         event.key.toLowerCase() === "k"
@@ -995,7 +886,9 @@ export function TransactionsFeature() {
       if (event.key === "?") {
         event.preventDefault();
         sequence.current = 0;
-        openOverlay("shortcut-help");
+        const helpButton = document.querySelector<HTMLElement>("button.desktop-help-slot");
+        if (helpButton?.getClientRects().length) helpButton.click();
+        else openOverlay("shortcut-help");
         return;
       }
       if (
