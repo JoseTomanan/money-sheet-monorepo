@@ -23,7 +23,7 @@
   --color-modal-primary:     var(--modal-primary, var(--accent-fill));
   --color-modal-primary-text: var(--modal-primary-text, var(--accent-foreground));
   --color-modal-action:      var(--modal-action, var(--accent));
-  --color-modal-dismiss:     var(--modal-action, var(--muted-foreground));
+  --color-modal-dismiss:     var(--modal-dismiss);
   --color-muted:             var(--muted);
   --color-muted-foreground:  var(--muted-foreground);
   --color-border:            var(--border);
@@ -55,6 +55,7 @@
   --card-foreground:   #18181b;
   --sheet-surface:     var(--background);
   --sheet-handle:      var(--border);
+  --modal-dismiss:     var(--modal-action, var(--muted-foreground));
   --dock-surface:      var(--card);
   --muted:             #f0f0f1;
   --muted-foreground:  #737373;
@@ -341,6 +342,24 @@ textarea {
   font: inherit;
   color: inherit;
 }
+
+/* Match the Svelte Tailwind reset for native date fields. */
+::-webkit-datetime-edit {
+  display: inline-flex;
+}
+::-webkit-datetime-edit-fields-wrapper {
+  padding: 0;
+}
+::-webkit-datetime-edit,
+::-webkit-datetime-edit-year-field,
+::-webkit-datetime-edit-month-field,
+::-webkit-datetime-edit-day-field {
+  padding-block: 0;
+}
+::-webkit-calendar-picker-indicator {
+  line-height: 1;
+}
+
 button:focus-visible,
 a:focus-visible,
 input:focus-visible {
