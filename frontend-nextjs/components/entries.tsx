@@ -200,7 +200,7 @@ export function Entries() {
     return () => window.removeEventListener("keydown", keyboard);
   });
   if (!store?.hasSnapshot) {
-    if (!store?.error) return <FinancialLoading />;
+    if (!store?.error) return <FinancialLoading entries />;
     return (
       <>
         <div className="page-heading">

@@ -1,0 +1,36 @@
+.sync-panel {
+  top: 50%;
+  bottom: auto;
+  width: min(calc(100% - 32px), 384px);
+  max-height: calc(100dvh - 32px);
+  transform: translate(-50%, -50%);
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--modal-surface, var(--card));
+}
+
+.sync-panel .settings-heading h2 { font-size: 18px; }
+.sync-panel .settings-heading .icon-button { margin-right: -8px; border-radius: var(--radius-sm); }
+.sync-details { margin-top: 12px; overflow-wrap: anywhere; }
+.sync-phase { margin: 0; font-size: 16px; font-weight: 600; }
+.sync-phase.ready { color: var(--sync-ready); }
+.sync-phase.busy { color: var(--sync-busy); }
+.sync-phase.waiting { color: var(--sync-waiting); }
+.sync-phase.inactive { color: var(--muted-foreground); }
+.sync-details p { margin: 8px 0 0; font-size: 14px; line-height: 1.5; }
+.sync-details p:last-child:not(:first-of-type) { color: var(--muted-foreground); font-size: 12px; }
+.sync-action {
+  min-height: 44px;
+  margin-top: 20px;
+  padding: 0 16px;
+  border: 1px solid var(--modal-divider, var(--border));
+  border-radius: var(--radius-sm);
+  color: var(--foreground);
+  background: var(--modal-control, var(--muted));
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.sync-panel :focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }

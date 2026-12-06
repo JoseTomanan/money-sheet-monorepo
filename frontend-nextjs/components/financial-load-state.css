@@ -1,0 +1,27 @@
+.loading-filters { display: flex; gap: 8px; }
+.loading-entries > .skeleton-title:first-child { width: 160px; height: 28px; }
+.loading-filters .skeleton-chip { width: 72px; height: 30px; border-radius: 999px; }
+.loading-subheading { width: 160px; height: 32px; }
+.loading-rows { gap: 0; padding: 0; overflow: hidden; box-shadow: var(--shadow-card); }
+.loading-rows > div { min-height: 39px; padding: 0 14px; border-bottom: 1px solid var(--border); }
+.loading-rows > div:last-child { border-bottom: 0; }
+.loading-date.skeleton-label { width: 40px; flex: none; }
+.financial-loading .loading-date + .skeleton-row + .skeleton-label { width: 56px; flex: none; }
+.load-error {
+  border-color: var(--destructive-tint-border);
+  background: var(--destructive-tint-bg);
+}
+.load-error strong { color: var(--destructive); font-size: 15px; font-weight: 600; }
+.load-error p { margin: 4px 0 14px; font-size: 13px; }
+.load-error .financial-action,
+.load-error .financial-settings-action {
+  min-height: 40px;
+  padding: 8px 18px;
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.load-error .financial-action { border: 0; background: var(--destructive-fill, #dc2626); color: white; }
+.load-error .financial-settings-action { margin-left: 8px; border: 1px solid var(--border); background: var(--muted); color: var(--foreground); }
+.load-error :focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
