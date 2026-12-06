@@ -4,6 +4,7 @@ import { useFinancial } from "../lib/financial";
 import { CATEGORIES, CATEGORY_ORDER } from "../../frontend/src/lib/theme";
 import { peso } from "../../frontend/src/lib/format";
 import { FinancialLoading, LoadError } from "./financial-load-state";
+import "./summary.css";
 
 function PaceChart({
   current,
@@ -40,9 +41,10 @@ function PaceChart({
           <path
             d={prev}
             fill="none"
-            stroke="var(--muted)"
+            stroke="var(--muted-foreground)"
             strokeWidth="1.5"
             strokeDasharray="2 4"
+            strokeLinecap="round"
             opacity=".5"
           />
         )}
@@ -121,7 +123,6 @@ export function Summary() {
     <div className="summary-page">
       <div className="page-heading summary-heading">
         <div>
-          <span className="muted">Funds health</span>
           <h1>Summary</h1>
         </div>
         <Link href="/summary/statistics/">Deeper stats ›</Link>
@@ -141,7 +142,7 @@ export function Summary() {
                   (row) => row.category === key,
                 )?.netChange ?? 0;
             return (
-              <div className="summary-row" key={key}>
+              <div className="summary-row" key={key} data-low={balance >= 0 && balance < 1000 || undefined}>
                 <div className="summary-name">
                   <span
                     className="summary-dot"
@@ -164,8 +165,9 @@ export function Summary() {
                       className="summary-change"
                       aria-label={`This month: ${change > 0 ? "increase" : change < 0 ? "decrease" : "no change"} of ${peso(Math.abs(change), store.config.currency)}`}
                     >
-                      This month {change > 0 ? "▲" : change < 0 ? "▼" : "–"}{" "}
-                      {peso(change, store.config.currency)}
+                      <span aria-hidden="true">This month </span>
+                      <span aria-hidden="true" className={change > 0 ? "summary-increase" : change < 0 ? "summary-decrease" : undefined}>{change > 0 ? "▲" : change < 0 ? "▼" : "–"}</span>{" "}
+                      <span aria-hidden="true">{peso(change, store.config.currency)}</span>
                     </div>
                   ) : (
                     <small>

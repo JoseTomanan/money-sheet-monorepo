@@ -4,6 +4,7 @@ import { useFinancial } from "../lib/financial";
 import { CATEGORIES, CATEGORY_ORDER } from "../../frontend/src/lib/theme";
 import { peso } from "../../frontend/src/lib/format";
 import type { StatsWindow } from "../../frontend/src/lib/types";
+import "./summary.css";
 
 export function Statistics() {
   const store = useFinancial();
@@ -103,14 +104,14 @@ export function Statistics() {
               </div>
             ))}
           </div>
-          <div className="summary-card stats-net">
+          <div className="summary-card stats-net" data-negative={totals.net < 0 || undefined}>
             <div>
               <div className="muted">Net over the window</div>
               <span className={totals.net >= 0 ? "positive" : "negative"}>
                 {totals.net >= 0 ? "Grew" : "Shrank"}
               </span>
             </div>
-            <strong>{money(totals.net)}</strong>
+            <strong><span className={totals.net >= 0 ? "summary-increase" : "summary-decrease"} aria-hidden="true">{totals.net >= 0 ? "▲" : "▼"} </span>{money(totals.net)}</strong>
           </div>
         </div>
         <section>
