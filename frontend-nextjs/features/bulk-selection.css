@@ -38,13 +38,14 @@
 }
 .entries-view [aria-checked="true"] .entry { background: var(--card); }
 .entries-view [role="checkbox"]::before {
-  border-radius: 50%;
-  border-color: var(--muted-foreground);
+  width: 18px;
+  height: 18px;
+  border-radius: 5px;
 }
 .entries-view [role="checkbox"][aria-checked="true"]::before {
-  color: white;
-  background: var(--destructive-fill);
-  border-color: var(--destructive-fill);
+  color: var(--accent-foreground);
+  background: var(--accent-fill);
+  border-color: var(--accent);
 }
 .entries-view [role="checkbox"]:focus-visible,
 .entries-view .selection-bar button:focus-visible,
@@ -53,8 +54,11 @@
   outline-offset: -2px;
 }
 .settings.bulk-confirm {
-  width: min(100%, 480px);
-  padding: 0 20px 24px;
+  bottom: 0;
+  transform: translateX(-50%);
+  width: min(100%, var(--app-max-width));
+  padding: 0 20px calc(48px + env(safe-area-inset-bottom));
+  border-radius: 28px 28px 0 0;
   background: var(--modal-surface, var(--card));
 }
 .bulk-confirm-handle {

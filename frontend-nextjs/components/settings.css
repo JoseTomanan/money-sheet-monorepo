@@ -39,7 +39,7 @@
 .settings-panel .settings-hint strong { color: var(--muted-foreground); font-size: 12px; }
 .settings-panel .settings-hint p strong { color: var(--foreground); font-size: inherit; }
 
-.settings-gate-overlay { background: var(--overlay); backdrop-filter: blur(2px); }
+.settings-gate-overlay { background: linear-gradient(var(--overlay), var(--overlay)), var(--app); }
 .settings-panel.settings-gate {
   top: 50%;
   bottom: auto;
@@ -59,11 +59,9 @@
 .settings-steps li { padding-left: 2px; }
 .settings-steps li::marker { color: var(--muted-foreground); font-weight: 600; }
 .settings-steps a { color: var(--accent); text-underline-offset: 2px; }
-.settings-panel.settings-gate .settings-layout { display: block; }
-
 @media (min-width: 1024px) {
   .settings-panel:not(.settings-gate) { width: min(100%, 960px); padding: 16px 24px 32px; }
-  .settings-panel:not(.settings-gate) .settings-layout { grid-template-columns: 3fr 2fr; gap: 16px; }
+  .settings-panel .settings-layout { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: start; gap: 16px; }
   .settings-panel.settings-gate { width: min(calc(100% - 32px), 520px); }
 }
 @media (min-width: 1280px) {
