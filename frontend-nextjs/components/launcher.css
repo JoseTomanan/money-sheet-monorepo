@@ -231,10 +231,12 @@
   font: 500 13px/1.5 var(--font-sans);
   text-decoration: none;
 }
-.latest-card {
+.latest-link {
   display: block;
   color: inherit;
   text-decoration: none;
+}
+.latest-card {
   background: var(--background);
 }
 .latest-card .entry {

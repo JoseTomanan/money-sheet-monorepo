@@ -95,19 +95,21 @@ export function Home() {
             </h2>
             <Link href={entriesHref}>All entries <span aria-hidden="true">→</span></Link>
           </div>
-          <Link href={entriesHref} className="entries latest-card" aria-label="Go to entries">
-            {recent.length ? (
-              recent.map((entry, i) => (
-                <EntryRow
-                  key={entry.id}
-                  entry={entry}
-                  position={positions[i]}
-                  currency={store.config.currency}
-                />
-              ))
-            ) : (
-              <p className="empty">No entries yet.</p>
-            )}
+          <Link href={entriesHref} className="latest-link" aria-label="Go to entries">
+            <div className="entries latest-card">
+              {recent.length ? (
+                recent.map((entry, i) => (
+                  <EntryRow
+                    key={entry.id}
+                    entry={entry}
+                    position={positions[i]}
+                    currency={store.config.currency}
+                  />
+                ))
+              ) : (
+                <p className="empty">No entries yet.</p>
+              )}
+            </div>
           </Link>
         </div>
         <section className="categories">

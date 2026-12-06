@@ -6,7 +6,7 @@ test("Home empty latest card opens current Sunday week", async ({ page }) => {
   await interceptGas(page);
   await seedConnection(page);
   await page.goto("/");
-  await page.getByRole("link", { name: /No entries yet/ }).click();
+  await page.getByRole("link", { name: "Go to entries" }).filter({ hasText: "No entries yet." }).click();
   await expect(page).toHaveURL(/\/entries\/\?week=2026-11-29/);
 });
 
