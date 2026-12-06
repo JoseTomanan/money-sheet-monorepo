@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import "./command-menu.css";
 import { usePathname, useRouter } from "next/navigation";
 import { characterShortcutsEnabled, HelpButton, ShortcutHelp, useCharacterShortcuts } from "./shortcuts";
 import * as Dialog from "@radix-ui/react-dialog";
@@ -631,16 +632,21 @@ function CommandMenu({ close }: { close: () => void }) {
       <Dialog.Portal>
         <Dialog.Overlay className="overlay" />
         <Dialog.Content
-          className="settings"
+          className="command-menu"
           onCloseAutoFocus={(event) => event.preventDefault()}
         >
-          <Dialog.Title>Command menu</Dialog.Title>
-          <Dialog.Description className="muted">
-            Search actions and navigation.
+          <div className="command-menu-heading">
+            <Dialog.Title>Command menu</Dialog.Title>
+            <Dialog.Close className="command-menu-close" aria-label="Close command menu">×</Dialog.Close>
+          </div>
+          <Dialog.Description className="command-menu-description">
+            Find an action or destination. Ctrl/Cmd+K opens this menu.
           </Dialog.Description>
           <input
             role="combobox"
             aria-label="Search commands"
+            placeholder="Search commands…"
+            className="command-menu-search"
             aria-expanded="true"
             aria-controls="command-options"
             aria-activedescendant={
@@ -672,7 +678,7 @@ function CommandMenu({ close }: { close: () => void }) {
               }
             }}
           />
-          <div id="command-options" role="listbox" aria-label="Commands">
+          <div id="command-options" role="listbox" aria-label="Commands" className="command-menu-list">
             {["Actions", "Navigation", "Sync"].map((name) => {
               const items = filtered.filter(
                 (command) => command.group === name,
@@ -700,7 +706,8 @@ function CommandMenu({ close }: { close: () => void }) {
               ) : null;
             })}
           </div>
-          {filtered.length === 0 && <p role="status">No commands found.</p>}
+          {filtered.length === 0 && <p className="command-menu-empty" role="status">No commands found. Try another search.</p>}
+          <p className="command-menu-help">↑ ↓ to navigate · Enter to choose · Esc to close</p>
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>
@@ -1025,7 +1032,11 @@ export function TransactionsFeature() {
         event.key.toLowerCase() === "k"
       ) {
         event.preventDefault();
-        openOverlay("command-menu");
+        const focused = document.activeElement;
+        const opener = focused instanceof HTMLElement && focused !== document.body && focused !== document.documentElement
+          ? focused
+          : document.querySelector<HTMLElement>('button[aria-label="Command menu"]');
+        openOverlay("command-menu", undefined, opener);
         return;
       }
       if (
