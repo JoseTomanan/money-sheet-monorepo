@@ -10,16 +10,14 @@ test("Entries opens a selected week from the static export", async ({
 }) => {
   await page.goto("/entries/?week=2026-11-29");
   await expect(page.getByRole("heading", { name: "Entries" })).toBeVisible();
-  await expect(page.getByLabel("Week", { exact: true })).toHaveValue(
-    "2026-11-29",
-  );
+  await expect(page.locator("[data-week-trigger]")).toContainText("Nov 29");
+  await expect(page).toHaveURL(/week=2026-11-29/);
 });
 
 test("missing week defaults to the current Sunday", async ({ page }) => {
   await page.goto("/entries/");
-  await expect(page.getByLabel("Week", { exact: true })).toHaveValue(
-    "2026-11-29",
-  );
+  await expect(page.locator("[data-week-trigger]")).toContainText("Nov 29");
+  await expect(page).toHaveURL(/week=2026-11-29/);
 });
 
 test("the selected week shows its fixture entries in sheet order", async ({
@@ -67,32 +65,29 @@ test("legacy Entries bookmark opens the corresponding Sunday and preserves setup
   await page.goto("/?setup=1#/entries/2026-12-03");
   await expect(page.getByRole("heading", { name: "Entries" })).toBeVisible();
   await expect(page).toHaveURL(/\/entries\/\?setup=1&week=2026-11-29$/);
-  await expect(page.getByLabel("Week", { exact: true })).toHaveValue(
-    "2026-11-29",
-  );
+  await expect(page.locator("[data-week-trigger]")).toContainText("Nov 29");
+  await expect(page).toHaveURL(/week=2026-11-29/);
 });
 
 test("week changes normalize and participate in browser history", async ({
   page,
 }) => {
   await page.goto("/entries/?week=2026-12-03&view=compact");
-  await expect(page.getByLabel("Week", { exact: true })).toHaveValue(
-    "2026-11-29",
-  );
+  await expect(page.locator("[data-week-trigger]")).toContainText("Nov 29");
+  await expect(page).toHaveURL(/week=2026-11-29/);
   await page.getByRole("button", { name: /Choose week/ }).click();
+  await page.getByRole("button", { name: "More week options" }).click();
   await page.getByLabel("Week", { exact: true }).fill("2026-12-10");
   await expect(page.getByLabel("Week", { exact: true })).toHaveValue(
     "2026-12-06",
   );
   await expect(page).toHaveURL(/week=2026-12-06.*view=compact/);
   await page.goBack();
-  await expect(page.getByLabel("Week", { exact: true })).toHaveValue(
-    "2026-11-29",
-  );
+  await expect(page.locator("[data-week-trigger]")).toContainText("Nov 29");
+  await expect(page).toHaveURL(/week=2026-11-29/);
   await page.goForward();
-  await expect(page.getByLabel("Week", { exact: true })).toHaveValue(
-    "2026-12-06",
-  );
+  await expect(page.locator("[data-week-trigger]")).toContainText("Dec 6");
+  await expect(page).toHaveURL(/week=2026-12-06/);
 });
 
 test("arrow keys traverse Entries rows", async ({ page }) => {
@@ -150,10 +145,9 @@ test("category filters constrain entries and toggle off", async ({ page }) => {
 test("current week control returns to this Sunday", async ({ page }) => {
   await page.goto("/entries/?week=2026-11-01");
   await page.getByRole("button", { name: /Choose week/ }).click();
-  await page.getByRole("button", { name: "Current week" }).click();
-  await expect(page.getByLabel("Week", { exact: true })).toHaveValue(
-    "2026-11-29",
-  );
+  await page.locator('[data-week-key="2026-11-29"]').click();
+  await expect(page.locator("[data-week-trigger]")).toContainText("Nov 29");
+  await expect(page).toHaveURL(/week=2026-11-29/);
   await expect(page).toHaveURL(/week=2026-11-29/);
 });
 
@@ -194,14 +188,13 @@ test("Entries offers redistribution", async ({ page }) => {
 
 test("week arrows move by seven days", async ({ page }) => {
   await page.goto("/entries/?week=2026-11-29");
+  await page.getByRole("button", { name: /Choose week/ }).click();
+  await page.getByRole("button", { name: "More week options" }).click();
   await page.getByRole("button", { name: "Previous week" }).click();
-  await expect(page.getByLabel("Week", { exact: true })).toHaveValue(
-    "2026-11-22",
-  );
+  await expect(page.getByLabel("Week", { exact: true })).toHaveValue("2026-11-22");
   await page.getByRole("button", { name: "Next week" }).click();
-  await expect(page.getByLabel("Week", { exact: true })).toHaveValue(
-    "2026-11-29",
-  );
+  await expect(page.locator("[data-week-trigger]")).toContainText("Nov 29");
+  await expect(page).toHaveURL(/week=2026-11-29/);
 });
 
 test("bulk selection supports keyboard select all and Escape", async ({
@@ -241,9 +234,8 @@ test("week picker lists current and available weeks", async ({ page }) => {
   await page.getByRole("button", { name: /Choose week/ }).click();
   await expect(page.getByText("This week", { exact: true })).toBeVisible();
   await page.locator('[data-week-key="2026-11-29"]').click();
-  await expect(page.getByLabel("Week", { exact: true })).toHaveValue(
-    "2026-11-29",
-  );
+  await expect(page.locator("[data-week-trigger]")).toContainText("Nov 29");
+  await expect(page).toHaveURL(/week=2026-11-29/);
 });
 
 test("browser Back to Home does not add a week parameter", async ({ page }) => {
@@ -259,9 +251,8 @@ test("invalid week falls back to the current week and normalizes the URL", async
   page,
 }) => {
   await page.goto("/entries/?week=2026-02-30&view=compact");
-  await expect(page.getByLabel("Week", { exact: true })).toHaveValue(
-    "2026-11-29",
-  );
+  await expect(page.locator("[data-week-trigger]")).toContainText("Nov 29");
+  await expect(page).toHaveURL(/week=2026-11-29/);
   await expect(page).toHaveURL(/week=2026-11-29&view=compact$/);
 });
 
@@ -309,8 +300,11 @@ test("category All resets the filter and counts span weeks for the selected dire
   await expect(
     page.locator("[data-entry-row]").filter({ hasText: "safe travels" }),
   ).toBeVisible();
+  await page.getByRole("button", { name: /Choose week/ }).click();
+  await page.getByRole("button", { name: "More week options" }).click();
   await page.getByRole("button", { name: "Previous week" }).click();
   await expect(food).toHaveText(count);
+  await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Incoming", exact: true }).click();
   await expect(all).toContainText(/\d+/);
   await expect(all).toHaveAttribute("aria-pressed", "true");
@@ -350,7 +344,7 @@ for (const width of [390, 1280]) {
     await expect(
       page.getByRole("button", { name: "Add entry", exact: true }),
     ).toHaveCount(0);
-    const list = page.locator(".entries-list");
+    const list = page.locator(".app:has(.entries-view)");
     await list.evaluate((element) => element.scrollTo(0, 400));
     await expect
       .poll(() => list.evaluate((element) => element.scrollTop))
@@ -464,3 +458,43 @@ for (const reducedMotion of ["reduce", "no-preference"] as const) {
     await expect(trigger).toBeFocused();
   });
 }
+
+test("Entries keeps the last row clear and restores the scroll after browser Back", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 850 });
+  await interceptGas(page, async ({ action, route }) => {
+    if (action !== "getEntries") return;
+    await route.fulfill({
+      json: {
+        entries: Array.from({ length: 30 }, (_, index) => ({
+          id: index + 1,
+          row: index + 2,
+          date: "2026-12-01",
+          tag: "FOOD",
+          mainCategory: "FOOD",
+          description: `Scroll fixture ${index + 1}`,
+          direction: "O",
+          amount: 5,
+        })),
+      },
+    });
+    return true;
+  });
+  await seedConnection(page);
+  await page.goto("/entries/?week=2026-11-29");
+  const lastRow = page.locator("[data-entry-row]").last();
+  const scrollArea = page.locator(".app:has(.entries-view)");
+  await expect(lastRow).toBeVisible();
+  const offset = await scrollArea.evaluate((element) => {
+    element.scrollTop = element.scrollHeight;
+    return element.scrollTop;
+  });
+  expect(offset).toBeGreaterThan(200);
+  const dock = page.getByRole("navigation", { name: "Main navigation" });
+  const rowRect = (await lastRow.boundingBox())!;
+  expect(rowRect.y + rowRect.height).toBeLessThan((await dock.boundingBox())!.y);
+  await dock.getByRole("link", { name: "Home" }).click();
+  await expect(page.getByText("On hand")).toBeVisible();
+  await page.goBack();
+  await expect(lastRow).toBeVisible();
+  await expect.poll(() => scrollArea.evaluate((element) => element.scrollTop)).toBe(offset);
+});

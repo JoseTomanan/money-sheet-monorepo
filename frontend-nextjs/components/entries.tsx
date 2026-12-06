@@ -1,13 +1,11 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { ArrowDownUp, ChevronDown } from "lucide-react";
 import {
   weekStartOf,
   compareEntriesForDisplay,
   splitRunPositions,
   groupEntriesByDate,
-  weekLabel,
 } from "../../frontend/src/lib/groupEntries";
 import { CATEGORIES, CATEGORY_ORDER } from "../../frontend/src/lib/theme";
 import { today } from "../../frontend/src/lib/format";
@@ -16,12 +14,16 @@ import { EntryRow } from "./entry-row";
 import { FinancialLoading, LoadError } from "./financial-load-state";
 import { useShell } from "../lib/shell-contract";
 import { normalizeWeek } from "../lib/routing.mjs";
+import { WeekPicker } from "./week-picker";
+
+const weekScrollPositions = new Map<string, number>();
 
 export function Entries() {
   const selectButton = useRef<HTMLButtonElement>(null);
   const cancelButton = useRef<HTMLButtonElement>(null);
-  const weekTrigger = useRef<HTMLButtonElement>(null);
+  const view = useRef<HTMLDivElement>(null);
   const [weekPickerOpen, setWeekPickerOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
   const [weekSlot, setWeekSlot] = useState<HTMLElement | null>(null);
   useEffect(
     () => setWeekSlot(document.getElementById("entries-week-slot")),
@@ -33,10 +35,24 @@ export function Entries() {
 
   const [selected, setSelected] = useState<Set<number>>(new Set());
   const store = useFinancial();
+  const hasSnapshot = store?.hasSnapshot;
   const shell = useShell();
   const selectMode = shell.selectionMode;
   const setSelectMode = shell.setSelectionMode;
   useEffect(() => () => setSelectMode(false), [setSelectMode]);
+  useLayoutEffect(() => {
+    if (!hasSnapshot || !week) return;
+    const scrollOwner = view.current?.closest<HTMLElement>(".app");
+    if (!scrollOwner) return;
+    const trackScroll = () => {
+      weekScrollPositions.set(week, scrollOwner.scrollTop);
+      setScrolled(scrollOwner.scrollTop > 0);
+    };
+    scrollOwner.scrollTop = weekScrollPositions.get(week) ?? 0;
+    trackScroll();
+    scrollOwner.addEventListener("scroll", trackScroll, { passive: true });
+    return () => scrollOwner.removeEventListener("scroll", trackScroll);
+  }, [hasSnapshot, week]);
   useEffect(() => {
     const navigate = (event: KeyboardEvent) => {
       if (
@@ -89,6 +105,7 @@ export function Entries() {
         url.searchParams.set("week", selected);
         window.history.replaceState(window.history.state, "", url);
       }
+      setWeekPickerOpen(false);
       setWeek(selected);
     };
     read();
@@ -105,9 +122,11 @@ export function Entries() {
     .sort(compareEntriesForDisplay);
   const changeWeek = (value: string) => {
     const selected = normalizeWeek(value, weekStartOf(today()));
+    if (selected === week) return;
     const url = new URL(window.location.href);
     url.searchParams.set("week", selected);
     window.history.pushState(window.history.state, "", url);
+    weekScrollPositions.delete(selected);
     setWeek(selected);
   };
   const shiftWeek = (days: number) => {
@@ -214,99 +233,36 @@ export function Entries() {
     );
   }
   return (
-    <div className="home entries-view">
+    <div className="entries-view" ref={view}>
       {weekSlot &&
         createPortal(
-          <>
-            <div
-              className="week-picker"
-              onBlur={(e) => {
-                if (!e.currentTarget.contains(e.relatedTarget))
-                  setWeekPickerOpen(false);
-              }}
-              onKeyDown={(e) => {
-                if (e.key === "Escape") {
-                  e.stopPropagation();
-                  setWeekPickerOpen(false);
-                  (
-                    e.currentTarget.querySelector(
-                      "[data-week-trigger]",
-                    ) as HTMLElement
-                  )?.focus();
-                }
-              }}
-            >
-              <button
-                ref={weekTrigger}
-                data-week-trigger
-                aria-expanded={weekPickerOpen}
-                aria-label={`Choose week, ${week ? weekLabel(week) : ""}`}
-                onClick={() => setWeekPickerOpen(!weekPickerOpen)}
-              >
-                {week ? weekLabel(week) : "Choose week"}
-                <ChevronDown size={12} aria-hidden="true" />
-              </button>
-              <div className="week-options" hidden={!weekPickerOpen}>
-                <div>This week</div>
-                {[currentWeek, ...weeks.filter((w) => w !== currentWeek)].map(
-                  (key) => (
-                    <button
-                      key={key}
-                      data-week-key={key}
-                      aria-current={key === week ? "true" : undefined}
-                      onClick={() => {
-                        changeWeek(key);
-                        setWeekPickerOpen(false);
-                        requestAnimationFrame(() =>
-                          weekTrigger.current?.focus(),
-                        );
-                      }}
-                    >
-                      {weekLabel(key)}
-                    </button>
-                  ),
-                )}
-                <label>
-                  Week{" "}
-                  <input
-                    type="date"
-                    value={week}
-                    onChange={(e) => changeWeek(e.target.value)}
-                  />
-                </label>
-                <button onClick={() => changeWeek(weekStartOf(today()))}>
-                  Current week
-                </button>
-              </div>
-            </div>
-            <button
-              aria-label="Previous week"
-              disabled={!week}
-              onClick={() => shiftWeek(-7)}
-            >
-              &lt;
-            </button>
-            <button
-              aria-label="Next week"
-              disabled={!week}
-              onClick={() => shiftWeek(7)}
-            >
-              &gt;
-            </button>
-          </>,
+          <WeekPicker
+            week={week}
+            currentWeek={currentWeek}
+            pastWeeks={weeks.filter((key) => key !== currentWeek)}
+            open={weekPickerOpen}
+            setOpen={setWeekPickerOpen}
+            onSelect={changeWeek}
+            onShift={shiftWeek}
+          />,
           weekSlot,
         )}
       <div className="entries-heading">
-        <h1>
-          Entries <span className="entries-count">{entries.length}</span>
-        </h1>
+        <div className="entries-title">
+          <h1>Entries</h1>
+          <span className="entries-count">{entries.length}</span>
+        </div>
         <button
+          className="entries-redistribute"
           disabled={store.loading}
           onClick={(e) =>
             shell.openOverlay("redistribute", undefined, e.currentTarget)
           }
         >
-          <ArrowDownUp size={15} aria-hidden="true" />
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M7 16V4m0 0L3 8m4-4 4 4" />
+            <path d="M17 8v12m0 0 4-4m-4 4-4-4" />
+          </svg>
           Redistribute
         </button>
         {!selectMode && (
@@ -382,43 +338,47 @@ export function Entries() {
               </button>
             ))}
           </div>
-          <div
-            className="entries-categories"
-            role="group"
-            aria-label="Category"
-          >
-            <button aria-pressed={!category} onClick={() => setCategory("")}>
-              All <span>{directionEntries.length}</span>
-            </button>
-            {CATEGORY_ORDER.filter((key) =>
-              directionEntries.some((entry) => entry.mainCategory === key),
-            ).map((key) => (
-              <button
-                key={key}
-                aria-pressed={category === key}
-                onClick={() => setCategory(category === key ? "" : key)}
-                style={{
-                  "--category-dot": CATEGORIES[key].dot,
-                  "--category-dark-dot": CATEGORIES[key].darkDot,
-                  "--category-color": CATEGORIES[key].color,
-                  "--category-dark-color": CATEGORIES[key].darkColor,
-                } as React.CSSProperties}
-              >
-                <span className="entries-category-dot" aria-hidden="true" />
-                {CATEGORIES[key].label}{" "}
-                <span>
-                  {
-                    directionEntries.filter(
-                      (entry) => entry.mainCategory === key,
-                    ).length
-                  }
-                </span>
+          {Object.keys(store.categories).length > 0 && (
+            <div
+              className="entries-categories"
+              role="group"
+              aria-label="Category"
+            >
+              <button aria-pressed={!category} onClick={() => setCategory("")}>
+                All <span>{directionEntries.length}</span>
               </button>
-            ))}
-          </div>
+              {CATEGORY_ORDER.filter((key) =>
+                Object.hasOwn(store.categories, key) &&
+                directionEntries.some((entry) => entry.mainCategory === key),
+              ).map((key) => (
+                <button
+                  key={key}
+                  aria-pressed={category === key}
+                  onClick={() => setCategory(category === key ? "" : key)}
+                  style={{
+                    "--category-dot": CATEGORIES[key].dot,
+                    "--category-dark-dot": CATEGORIES[key].darkDot,
+                    "--category-color": CATEGORIES[key].color,
+                    "--category-dark-color": CATEGORIES[key].darkColor,
+                  } as React.CSSProperties}
+                >
+                  <span className="entries-category-dot" aria-hidden="true" />
+                  {CATEGORIES[key].label}{" "}
+                  <span>
+                    {
+                      directionEntries.filter(
+                        (entry) => entry.mainCategory === key,
+                      ).length
+                    }
+                  </span>
+                </button>
+              ))}
+            </div>
+          )}
+          {scrolled && <div className="entries-scroll-shadow" aria-hidden="true" />}
         </div>
         <div className="entries-list">
-          <div className="entries">
+          <div className="entries-date-groups">
             {dateGroups.map((group) => {
               const positions = splitRunPositions(group);
               return (
@@ -472,34 +432,24 @@ export function Entries() {
                         position={positions[i]}
                         currency={store?.config.currency ?? "\u20b1"}
                       />
-                      {store?.localIds.has(entry.id) && (
-                        <span className="entry-pending">Pending sync</span>
-                      )}
-                      {store?.busyIds.has(entry.id) &&
-                        !store.localIds.has(entry.id) && (
-                          <span className="entry-pending">Saving</span>
-                        )}
-                      {store?.deletePendingIds.has(entry.id) && (
-                        <span className="entry-pending">Deleting</span>
-                      )}
                     </div>
                   ))}
                 </div>
               );
             })}
+            {week && !selectMode && (
+              <button
+                className={
+                  "entries-add" + (entries.length && !store.error ? " entries-add-populated" : "")
+                }
+                onClick={(e) =>
+                  shell.openOverlay("add-entry", undefined, e.currentTarget)
+                }
+              >
+                + ADD ENTRY
+              </button>
+            )}
           </div>
-          {!selectMode && (
-            <button
-              className={
-                "entries-add" + (entries.length && !store.error ? " entries-add-populated" : "")
-              }
-              onClick={(e) =>
-                shell.openOverlay("add-entry", undefined, e.currentTarget)
-              }
-            >
-              + ADD ENTRY
-            </button>
-          )}
         </div>
       </div>
     </div>
