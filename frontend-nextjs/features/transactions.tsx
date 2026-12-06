@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import "./forms.css";
 import { usePathname, useRouter } from "next/navigation";
 import { characterShortcutsEnabled, HelpButton, ShortcutHelp, useCharacterShortcuts } from "./shortcuts";
 import * as Dialog from "@radix-ui/react-dialog";
@@ -419,11 +420,18 @@ function EntryForm({
                   <span />
                 </div>
               )}
-              <Dialog.Title>{entry ? "Edit entry" : "Add entry"}</Dialog.Title>
-              <Dialog.Description className="muted">
-                Record a transaction.
-              </Dialog.Description>
-              <HelpButton context="Entry" />
+              <div className="form-sheet-header">
+                <button type="button" onClick={requestClose}>Cancel</button>
+                <Dialog.Title>{entry ? "Edit entry" : "Add entry"}</Dialog.Title>
+                <button type="button" onClick={save} disabled={!date || form.saveDisabled} aria-describedby={!date || form.saveDisabled ? "entry-save-reason" : undefined}>Save</button>
+              </div>
+              <Dialog.Description className="form-sheet-description">Record a transaction.</Dialog.Description>
+              <div className="form-sheet-body">
+              <div className="form-sheet-help"><HelpButton context="Entry" /></div>
+              {error && <p role="alert">{error}</p>}
+              {(!date || form.saveDisabled) && <p id="entry-save-reason" className="form-save-reason">{!date ? "Choose a date." : form.saveDisabledReason}</p>}
+              <div className="entry-sheet-grid">
+              <div className="entry-sheet-primary">
               <fieldset className="direction-segments">
                 <legend>Direction</legend>
                 {([['O', 'Outgoing'], ['I', 'Incoming']] as const).map(([value, label]) => (
@@ -464,8 +472,9 @@ function EntryForm({
                 setActiveLeg(next);
                 requestAnimationFrame(() => selectLeg(next, true));
               }}>Add split</button>}
+              </div>
               <div className="entry-details">
-                <label>Description <input value={description} onChange={(event) => update(() => { form.description = event.target.value; })} /></label>
+                <label>Description <input placeholder={direction === "I" ? "e.g. weekly allowance" : "e.g. lunch at canteen"} value={description} onChange={(event) => update(() => { form.description = event.target.value; })} /></label>
                 <label onClick={(event) => {
                   const input = dateInput.current;
                   if (!input || event.detail === 0 || (event.target === input && typeof input.showPicker !== 'function')) return;
@@ -473,17 +482,11 @@ function EntryForm({
                   if (typeof input.showPicker === 'function') input.showPicker(); else input.click();
                 }}>Date <input ref={dateInput} type="date" value={date} onChange={(event) => update(() => { form.date = event.target.value; })} /></label>
               </div>
-              {error && <p role="alert">{error}</p>}
-              {(!date || form.saveDisabled) && <p id="entry-save-reason" className="muted">{!date ? "Choose a date." : form.saveDisabledReason}</p>}
-              <button type="button" onClick={requestClose}>
-                Cancel
-              </button>
-              <button type="button" onClick={save} disabled={!date || form.saveDisabled} aria-describedby={!date || form.saveDisabled ? "entry-save-reason" : undefined}>
-                Save
-              </button>
+              </div>
               {entry && (
                 <button
                   ref={deleteButton}
+                  className="form-delete"
                   type="button"
                   onClick={() => {
                     setError("");
@@ -493,6 +496,7 @@ function EntryForm({
                   Delete entry
                 </button>
               )}
+              </div>
             </>
           )}
         </Dialog.Content>

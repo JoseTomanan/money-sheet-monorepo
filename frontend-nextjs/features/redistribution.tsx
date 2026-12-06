@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import "./forms.css";
 import { usePathname } from "next/navigation";
 import * as Dialog from "@radix-ui/react-dialog";
 import { useShell } from "../lib/shell-contract";
@@ -69,10 +70,14 @@ function RedistributionSheet({ close }: { close: () => void }) {
             }
           }}
         >
-          <Dialog.Title>Redistribute Funds</Dialog.Title>
-          <Dialog.Description className="muted">
-            Move funds between Categories.
-          </Dialog.Description>
+          <div className="form-sheet-handle" aria-hidden="true"><span /></div>
+          <div className="form-sheet-header">
+            <button type="button" onClick={close}>Cancel</button>
+            <Dialog.Title>Redistribute Funds</Dialog.Title>
+            <button type="button" disabled={form.submitDisabled} aria-describedby={reason ? "redistribution-reason" : undefined} onClick={submit}>Redistribute</button>
+          </div>
+          <Dialog.Description className="form-sheet-description">Move funds between Categories.</Dialog.Description>
+          <div className="form-sheet-body">
           <label className="amount-field">
             <span>Amount to move</span><span className="amount-value"><span aria-hidden="true">{store?.config.currency ?? "\u20b1"}</span>
             <input
@@ -119,12 +124,7 @@ function RedistributionSheet({ close }: { close: () => void }) {
           </div>
           {reason && <p id="redistribution-reason" className="muted">{reason}</p>}
           {error && <p role="alert">{error}</p>}
-          <button type="button" onClick={close}>
-            Cancel
-          </button>
-          <button type="button" disabled={form.submitDisabled} aria-describedby={reason ? "redistribution-reason" : undefined} onClick={submit}>
-            Redistribute
-          </button>
+          </div>
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>
