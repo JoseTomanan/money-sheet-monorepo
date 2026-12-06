@@ -20,16 +20,16 @@ for (const width of [390, 1440]) {
       const date = draft.getByLabel("Date");
       const initialDate = await date.inputValue();
       const addSplit = draft.getByRole("button", { name: "Add split", exact: true });
-      const legs = draft.getByRole("navigation", { name: "Split legs" });
-      const firstLeg = legs.getByRole("button", { name: "Leg 1", exact: true });
-      await expect(legs).toHaveCount(0);
+      const legs = draft.getByRole("region", { name: /^Leg \d+$/ });
+      await expect(legs).toHaveCount(1);
       await expect(draft.getByRole("button", { name: "Remove split 1" })).toHaveCount(0);
 
       await addSplit.click();
       await expect(draft.getByLabel("Split amount 2")).toBeFocused();
-      await expect(firstLeg).toBeVisible();
+      await expect(legs).toHaveCount(2);
       await addSplit.click();
       await expect(draft.getByLabel("Split amount 3")).toBeFocused();
+      await expect(legs).toHaveCount(3);
       await draft.getByRole("button", { name: "Remove split 3" }).click();
       await expect(draft.getByLabel("Split amount 2")).toBeFocused();
       await draft.getByRole("button", { name: "Remove split 2" }).click();
@@ -37,7 +37,7 @@ for (const width of [390, 1440]) {
       await expect(first).toHaveValue("42");
       await expect(description).toHaveValue("Draft preserved");
       await expect(date).toHaveValue(initialDate);
-      await expect(legs).toHaveCount(0);
+      await expect(legs).toHaveCount(1);
       await expect(draft.getByRole("button", { name: /Remove split/ })).toHaveCount(0);
       await expect(addSplit).toBeVisible();
       await expect(draft.getByRole("button", { name: "Save", exact: true })).toBeEnabled();

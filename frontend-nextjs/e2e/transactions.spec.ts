@@ -414,16 +414,25 @@ test('Direction exposes the selected segment and resets split drafts', async ({ 
   await expect(outgoing).toHaveAttribute('aria-pressed', 'false');
 });
 
-test('split legs have an active keyboard navigation control', async ({ page }) => {
-  await page.goto('/');
-  await page.getByRole('button', { name: 'Add entry', exact: true }).click();
-  const dialog = page.getByRole('dialog', { name: 'Add entry' });
-  await dialog.getByRole('button', { name: 'Add split' }).click();
-  const second = dialog.getByRole('button', { name: 'Leg 2', exact: true });
-  await expect(second).toHaveAttribute('aria-current', 'true');
-  await dialog.getByRole('button', { name: 'Leg 1', exact: true }).click();
-  await expect(dialog.getByRole('button', { name: 'Leg 1', exact: true })).toHaveAttribute('aria-current', 'true');
-});
+for (const width of [390, 1280]) {
+  test(`Tab reaches each split leg at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 850 });
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Add entry', exact: true }).click();
+    const dialog = page.getByRole('dialog', { name: 'Add entry' });
+    await dialog.getByRole('button', { name: 'Add split' }).click();
+    const second = dialog.getByLabel('Split amount 2');
+    await expect(second).toBeFocused();
+    await expect(second).toBeInViewport({ ratio: 1 });
+    await page.keyboard.press('Shift+Tab');
+    const removeFirst = dialog.getByRole('button', { name: 'Remove split 1', exact: true });
+    await expect(removeFirst).toBeFocused();
+    await expect(removeFirst).toBeInViewport({ ratio: 1 });
+    await page.keyboard.press('Tab');
+    await expect(second).toBeFocused();
+    await expect(second).toBeInViewport({ ratio: 1 });
+  });
+}
 
 test('cancelling single-entry deletion returns focus to Edit', async ({ page }) => {
   await page.goto('/entries/?week=2026-11-29');

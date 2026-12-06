@@ -1242,11 +1242,6 @@ main { padding-bottom: calc(120px + env(safe-area-inset-bottom)); }
 .direction-segments legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .direction-segments button { flex: 1; min-height: 44px; border: 0; border-radius: 9px; background: transparent; color: var(--muted-foreground); }
 .direction-segments button[aria-pressed="true"] { background: var(--card); color: var(--foreground); box-shadow: var(--shadow); font-weight: 600; }
-.leg-navigation { display: flex; gap: 8px; margin: 8px 0; }
-.leg-navigation button { min-height: 44px; border: 1px solid var(--border); border-radius: 999px; padding: 0 16px; }
-.leg-navigation button[aria-current="true"] { background: var(--accent); color: white; }
-.leg-rail { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; }
-.leg-panel { flex: 0 0 100%; min-width: 0; scroll-snap-align: start; }
 .amount-field, .entry-details label { display: block; }
 .amount-field > span:first-child { display: block; color: var(--muted-foreground); font-size: 13px; font-weight: 600; }
 .amount-value { display: flex; align-items: center; gap: 8px; color: var(--muted-foreground); font-size: 32px; }
@@ -1261,11 +1256,10 @@ main { padding-bottom: calc(120px + env(safe-area-inset-bottom)); }
 .redistribution-categories { display: grid; gap: 12px; }
 @media (min-width: 768px) { .redistribution-categories { grid-template-columns: 1fr 1fr; } }
 .amount-feedback { min-height: 1.25em; margin: 4px 0; }
-.entry-sheet > button, .redistribution-sheet > button, .leg-panel > button { min-height: 44px; padding: 0 16px; border: 1px solid var(--border); border-radius: 10px; background: transparent; color: var(--foreground); cursor: pointer; }
+.entry-sheet > button, .redistribution-sheet > button { min-height: 44px; padding: 0 16px; border: 1px solid var(--border); border-radius: 10px; background: transparent; color: var(--foreground); cursor: pointer; }
 .entry-sheet > button + button, .redistribution-sheet > button + button { margin-left: 8px; }
 .entry-sheet > button:disabled, .redistribution-sheet > button:disabled { opacity: .48; cursor: not-allowed; }
 .entry-sheet > button:not(:disabled):last-of-type, .redistribution-sheet > button:not(:disabled):last-of-type { border-color: var(--accent); color: var(--accent); }
-.leg-panel { padding: 14px; border: 1px solid var(--border); border-radius: 16px; background: var(--card); }
 .entry-sheet .tag-choices button, .redistribution-sheet .tag-choices button { color: var(--tag-color, var(--foreground)); background: var(--tag-soft, var(--muted)); border-color: transparent; font-size: 13px; font-weight: 600; }
 .entry-sheet .tag-choices button[aria-pressed="true"], .redistribution-sheet .tag-choices button[aria-pressed="true"] { border-color: var(--tag-color, var(--accent)); }
 .entry-details label { color: var(--muted-foreground); font-size: 13px; font-weight: 600; }

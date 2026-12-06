@@ -210,20 +210,15 @@ function EntryForm({
     render((value) => value + 1);
   }
   const { date, direction, description } = form;
-  const [activeLeg, setActiveLeg] = useState(0);
   const [legKeys, setLegKeys] = useState([0]);
   const nextLegKey = useRef(1);
   const rail = useRef<HTMLDivElement>(null);
   const legAmounts = useRef<(HTMLInputElement | null)[]>([]);
-  function selectLeg(index: number, focus = false) {
-    setActiveLeg(index);
-    const container = rail.current;
-    const panel = container?.children[index] as HTMLElement | undefined;
-    if (container && panel) {
-      container.scrollTo({ left: panel.offsetLeft, behavior: "instant" });
-    }
-    if (focus) requestAnimationFrame(() => legAmounts.current[index]?.focus());
+  function focusLeg(index: number) {
+    requestAnimationFrame(() => legAmounts.current[index]?.focus());
   }
+  const multipleLegs = form.split.legs.length > 1;
+  const amountErrorIndex = form.split.legs.findIndex((leg) => leg.error);
   const [error, setError] = useState("");
   const [confirmDelete, setConfirmDelete] = useState(false);
   const saveAccepted = useRef(false);
@@ -335,13 +330,13 @@ function EntryForm({
               <div className="form-sheet-header">
                 <button type="button" onClick={requestClose}>Cancel</button>
                 <Dialog.Title aria-label={entry ? "Edit entry" : "Add entry"}>{form.title}</Dialog.Title>
-                <button type="button" onClick={save} disabled={!date || form.saveDisabled} aria-describedby={!date || form.saveDisabled ? "entry-save-reason" : undefined}>Save</button>
+                <button type="button" onClick={save} disabled={!date || form.saveDisabled} aria-describedby={!date || form.saveDisabled ? (!date || amountErrorIndex < 0 ? "entry-save-reason" : `entry-amount-error-${legKeys[amountErrorIndex]}`) : undefined}>Save</button>
               </div>
               <Dialog.Description className="form-sheet-description">Record a transaction.</Dialog.Description>
               <div className="form-sheet-body">
               <div className="form-sheet-help"><HelpButton context="Entry" /></div>
               {error && <p className="form-admission-error" role="alert">{error}</p>}
-              {(!date || form.saveDisabled) && <p id="entry-save-reason" className="form-save-reason">{!date ? "Choose a date." : form.saveDisabledReason}</p>}
+              {(!date || (form.saveDisabled && amountErrorIndex < 0)) && <p id="entry-save-reason" className="form-save-reason">{!date ? "Choose a date." : form.saveDisabledReason}</p>}
               <div className="entry-sheet-grid">
               <div className="entry-sheet-primary">
               <fieldset className="direction-segments">
@@ -349,57 +344,52 @@ function EntryForm({
                 {([['O', 'Outgoing'], ['I', 'Incoming']] as const).map(([value, label]) => (
                   <button key={value} type="button" aria-pressed={direction === value}
                     onClick={() => {
-                      if (direction !== value) setLegKeys([nextLegKey.current++]);
+                      if (direction !== value) {
+                        setLegKeys([nextLegKey.current++]);
+                        rail.current?.scrollTo({ left: 0, behavior: "instant" });
+                      }
                       update(() => form.setDirection(value));
-                      selectLeg(0);
                     }}>{label}</button>
                 ))}
               </fieldset>
-              <div className={`leg-rail ${splitStyles.rail} ${form.split.legs.length > 1 ? splitStyles.multiple : ''}`} ref={rail} onScroll={(event) => {
-                const element = event.currentTarget;
-                const left = element.getBoundingClientRect().left;
-                const panels = Array.from(element.children);
-                const nearest = panels.reduce((best, panel, index) =>
-                  Math.abs(panel.getBoundingClientRect().left - left) < Math.abs(panels[best].getBoundingClientRect().left - left) ? index : best, 0);
-                setActiveLeg(nearest);
-              }}>
+              <div className={`leg-rail ${splitStyles.rail} ${multipleLegs ? splitStyles.multiple : ""}`} ref={rail}
+                aria-label="Entry legs" onFocus={(event) => {
+                  if (event.target instanceof HTMLElement) {
+                    event.target.scrollIntoView({ block: "nearest", inline: "nearest" });
+                  }
+                }}>
                 {form.split.legs.map((leg, index) => <section className={`leg-panel ${splitStyles.panel}`} key={legKeys[index]} aria-label={`Leg ${index + 1}`}>
-                  {form.split.legs.length > 1 && <div className={splitStyles.legHeading}>Leg {index + 1} of {form.split.legs.length}</div>}
-                  <label className="amount-field">
-                    <span>{index === 0 ? 'Amount' : `Split amount ${index + 1}`}</span>
-                    <span className="amount-value"><span aria-hidden="true">{store?.config.currency ?? '\u20b1'}</span>
+                  {multipleLegs && <div className={splitStyles.legHeading}>Leg {index + 1} of {form.split.legs.length}</div>}
+                  <div className="amount-value">
+                    <span aria-hidden="true">{store?.config.currency ?? '\u20b1'}</span>
                     <input ref={(element) => { legAmounts.current[index] = element; }} inputMode="decimal" autoFocus={keyboard && index === 0} aria-label={index === 0 ? 'Amount' : `Split amount ${index + 1}`}
                       value={leg.amount} placeholder="0.00"
+                      aria-describedby={leg.error ? `entry-amount-error-${legKeys[index]}` : undefined}
                       onChange={(event) => update(() => form.updateLeg(index, { amount: entryAmount.sanitize(event.target.value), error: undefined }))}
-                      onBlur={() => { const resolved = entryAmount.resolve(leg.amount); if (resolved.amount != null) update(() => form.updateLeg(index, { amount: resolved.amount! })); }} />
-                    </span>
-                  </label>
+                      onBlur={(event) => {
+                        const { amount, error } = entryAmount.resolve(event.currentTarget.value);
+                        update(() => form.updateLeg(index, { ...(amount !== null && { amount }), error: error ?? undefined }));
+                      }} />
+                    {leg.error && <p id={`entry-amount-error-${legKeys[index]}`} className={splitStyles.legError}>{leg.error}</p>}
+                  </div>
                   <TagPicker label={index === 0 ? 'Tag' : `Split tag ${index + 1}`}
                     direction={direction} categories={categories.current} tag={leg.tag}
                     onChange={(tag) => update(() => form.updateLeg(index, { tag }))} />
-                  {form.split.legs.length > 1 && <button className={splitStyles.remove} aria-label={`Remove split ${index + 1}`} type="button" onClick={() => {
+                  {multipleLegs && <button className={splitStyles.remove} aria-label={`Remove split ${index + 1}`} type="button" onClick={() => {
                     setLegKeys(legKeys.filter((_, legIndex) => legIndex !== index));
                     update(() => form.removeLeg(index));
-                    requestAnimationFrame(() => selectLeg(Math.max(0, index - 1), true));
+                    focusLeg(Math.min(index, form.split.legs.length - 1));
                   }}>Remove</button>}
                 </section>)}
               </div>
               {!entry && <div className={splitStyles.actions}>
-                {form.split.legs.length > 1 && <>
-                  <span className={splitStyles.count}>{form.split.legs.length} legs</span>
-                  <nav className={`leg-navigation ${splitStyles.navigation}`} aria-label="Split legs">
-                    {form.split.legs.map((_, index) => <button key={index} type="button"
-                      aria-current={activeLeg === index ? 'true' : undefined}
-                      onClick={() => selectLeg(index)}>Leg {index + 1}</button>)}
-                  </nav>
-                </>}
+                {multipleLegs && <span className={splitStyles.count}>{form.split.legs.length} legs</span>}
                 <button className={splitStyles.add} aria-label="Add split" type="button" onClick={() => {
                 const next = form.split.legs.length;
                 setLegKeys([...legKeys, nextLegKey.current++]);
                 update(() => form.addLeg());
-                setActiveLeg(next);
-                requestAnimationFrame(() => selectLeg(next, true));
-              }}><span aria-hidden="true">+</span> {form.split.legs.length === 1 ? 'Split entry' : 'Add leg'}</button>
+                focusLeg(next);
+              }}><span aria-hidden="true">+</span><span>{multipleLegs ? "Add leg" : "Split entry"}</span></button>
               </div>}
               </div>
               <div className="entry-details">
