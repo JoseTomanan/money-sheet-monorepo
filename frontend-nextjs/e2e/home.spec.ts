@@ -78,7 +78,7 @@ test("settings supports keyboard dismissal, focus restoration, and persistent th
   ).toBe("dark");
   await trigger.click();
   await page.getByLabel("Dark", { exact: true }).check();
-  await page.locator(".overlay").click({ position: { x: 5, y: 5 } });
+  await page.locator(".overlay:visible").click({ position: { x: 5, y: 5 } });
   await expect(trigger).toBeFocused();
   await page.reload();
   await expect(page.locator("html")).toHaveClass(/theme-dark/);
