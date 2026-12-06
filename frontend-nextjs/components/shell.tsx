@@ -11,17 +11,11 @@ import {
 } from "../lib/financial";
 import { RealAdapter, userMessage } from "../../frontend/src/lib/adapter-real";
 import { ShellProvider, useShell } from "../lib/shell-contract";
-import {
-  normalizeHomeHash,
-  normalizeEntriesHash,
-  normalizeWeek,
-} from "../lib/routing.mjs";
+import { normalizeHomeHash, normalizeEntriesHash } from "../lib/routing.mjs";
 import { FeatureWiring } from "./feature-wiring";
 import { AddEntryButton, CommandMenuButton } from "../features/transactions";
 import { SyncStatus } from "./sync-status";
 import { CharacterShortcutsSwitch, HelpButton } from "../features/shortcuts";
-import { today } from "../../frontend/src/lib/format";
-import { weekStartOf, weekLabel } from "../../frontend/src/lib/groupEntries";
 
 type Preference = "system" | "light" | "dark";
 function SettingsPanel() {
@@ -309,25 +303,6 @@ function HeaderContext({
   pathname: string;
   month: string;
 }) {
-  const [week, setWeek] = useState("");
-  useEffect(() => {
-    const read = () =>
-      setWeek(
-        normalizeWeek(
-          new URL(window.location.href).searchParams.get("week"),
-          weekStartOf(today()),
-        ),
-      );
-    read();
-    window.addEventListener("popstate", read);
-    window.addEventListener("entries-week-change", read);
-    return () => {
-      window.removeEventListener("popstate", read);
-      window.removeEventListener("entries-week-change", read);
-    };
-  }, [pathname]);
-  if (pathname.startsWith("/entries"))
-    return <span>{week ? weekLabel(week) : "Entries"}</span>;
   if (pathname === "/") return <span>{month}</span>;
   if (pathname === "/summary/" || pathname === "/summary")
     return <span>Funds health</span>;
@@ -335,6 +310,7 @@ function HeaderContext({
 }
 function ScrollToTop({ pathname }: { pathname: string }) {
   const store = useFinancial();
+  const { selectionMode } = useShell();
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
     const update = () => setScrolled(window.scrollY > 200);
@@ -342,7 +318,13 @@ function ScrollToTop({ pathname }: { pathname: string }) {
     window.addEventListener("scroll", update, { passive: true });
     return () => window.removeEventListener("scroll", update);
   }, [pathname]);
-  if (!store?.hasSnapshot || store.loading || store.error || !scrolled)
+  if (
+    !store?.hasSnapshot ||
+    store.loading ||
+    store.error ||
+    !scrolled ||
+    selectionMode
+  )
     return null;
   return (
     <button
@@ -405,9 +387,13 @@ export function Shell({ children }: { children: React.ReactNode }) {
         <MockBanner />
         <div className="app">
           <header className="topbar flex items-center justify-between">
-            <span className="brand text-muted-foreground">
-              <HeaderContext pathname={pathname} month={month} />
-            </span>
+            <div className="brand text-muted-foreground">
+              {pathname.startsWith("/entries") ? (
+                <div id="entries-week-slot" />
+              ) : (
+                <HeaderContext pathname={pathname} month={month} />
+              )}
+            </div>
             <div className="header-actions">
               <SyncStatus />
               <CommandMenuButton />

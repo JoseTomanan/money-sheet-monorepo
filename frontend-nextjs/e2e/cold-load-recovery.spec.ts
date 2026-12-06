@@ -86,8 +86,13 @@ test("Entries recovers a cold load and offers Add Entry for a confirmed empty we
   await error.getByRole("button", { name: "Retry" }).click();
   await expect(error).toHaveCount(0);
   await expect(main.getByText("Recovered groceries")).toBeVisible();
-  await main.getByRole("button", { name: "Previous week" }).click();
+  await page.getByRole("button", { name: "Previous week" }).click();
   await expect(add).toBeEnabled();
+  await add.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("dialog", { name: "Add entry" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(add).toBeFocused();
 });
 
 test("Summary recovers a cold load with reduced motion", async ({ page }) => {

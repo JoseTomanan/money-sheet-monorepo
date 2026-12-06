@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { interceptGas, seedConnection } from "./gas-fixture";
 
 test.beforeEach(async ({ page }) => {
   await page.clock.setFixedTime(new Date("2026-12-03T12:00:00"));
@@ -62,6 +63,7 @@ test("week changes normalize and participate in browser history", async ({
   await expect(page.getByLabel("Week", { exact: true })).toHaveValue(
     "2026-11-29",
   );
+  await page.getByRole("button", { name: /Choose week/ }).click();
   await page.getByLabel("Week", { exact: true }).fill("2026-12-10");
   await expect(page.getByLabel("Week", { exact: true })).toHaveValue(
     "2026-12-06",
@@ -131,6 +133,7 @@ test("category filters constrain entries and toggle off", async ({ page }) => {
 
 test("current week control returns to this Sunday", async ({ page }) => {
   await page.goto("/entries/?week=2026-11-01");
+  await page.getByRole("button", { name: /Choose week/ }).click();
   await page.getByRole("button", { name: "Current week" }).click();
   await expect(page.getByLabel("Week", { exact: true })).toHaveValue(
     "2026-11-29",
@@ -157,10 +160,9 @@ test("empty week offers Add Entry", async ({ page }) => {
 
 test("navigation marks Entries as current", async ({ page }) => {
   await page.goto("/entries/");
-  await expect(page.getByRole("link", { name: "Entries", exact: true })).toHaveAttribute(
-    "aria-current",
-    "page",
-  );
+  await expect(
+    page.getByRole("link", { name: "Entries", exact: true }),
+  ).toHaveAttribute("aria-current", "page");
   await expect(page.getByRole("link", { name: "Home" })).not.toHaveAttribute(
     "aria-current",
     "page",
@@ -268,10 +270,14 @@ test("keyboard entry into bulk selection focuses Cancel", async ({ page }) => {
   await page.goto("/entries/?week=2026-11-29");
   await page.getByRole("button", { name: "Enter bulk-select mode" }).focus();
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("button", { name: "Cancel", exact: true })).toBeFocused();
+  await expect(
+    page.getByRole("button", { name: "Cancel", exact: true }),
+  ).toBeFocused();
 });
 
-test("category All resets the filter and counts span weeks for the selected direction", async ({ page }) => {
+test("category All resets the filter and counts span weeks for the selected direction", async ({
+  page,
+}) => {
   await page.goto("/entries/?week=2026-11-29");
   const categories = page.getByRole("group", { name: "Category" });
   const all = categories.getByRole("button", { name: /^All\b/ });
@@ -280,12 +286,137 @@ test("category All resets the filter and counts span weeks for the selected dire
   await expect(food).toContainText(/\d+/);
   const count = await food.innerText();
   await food.click();
-  await expect(page.locator("[data-entry-row]").filter({ hasText: "safe travels" })).toHaveCount(0);
+  await expect(
+    page.locator("[data-entry-row]").filter({ hasText: "safe travels" }),
+  ).toHaveCount(0);
   await all.click();
-  await expect(page.locator("[data-entry-row]").filter({ hasText: "safe travels" })).toBeVisible();
+  await expect(
+    page.locator("[data-entry-row]").filter({ hasText: "safe travels" }),
+  ).toBeVisible();
   await page.getByRole("button", { name: "Previous week" }).click();
   await expect(food).toHaveText(count);
   await page.getByRole("button", { name: "Incoming", exact: true }).click();
   await expect(all).toContainText(/\d+/);
   await expect(all).toHaveAttribute("aria-pressed", "true");
+});
+
+for (const width of [390, 1280]) {
+  test(`selection controls and filters stay usable at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 500 });
+    await interceptGas(page, async ({ action, route }) => {
+      if (action !== "getEntries") return;
+      await route.fulfill({
+        json: {
+          entries: Array.from({ length: 30 }, (_, i) => ({
+            id: i + 1,
+            date: "2026-12-01",
+            tag: "FOOD",
+            mainCategory: "FOOD",
+            description: `Sample ${i + 1}`,
+            direction: "O",
+            amount: 5,
+          })),
+        },
+      });
+      return true;
+    });
+    await seedConnection(page);
+    await page.goto("/entries/?week=2026-11-29");
+    await page.getByRole("button", { name: "Enter bulk-select mode" }).click();
+    const row = page.getByRole("checkbox").first();
+    await row.click();
+    await expect(row).toHaveAttribute("aria-checked", "true");
+    expect(
+      await row.evaluate((el) => getComputedStyle(el, "::before").content),
+    ).toContain("\u2713");
+    await expect(
+      page.getByRole("button", { name: "Add entry", exact: true }),
+    ).toHaveCount(0);
+    await page.evaluate(() => window.scrollTo(0, 400));
+    await expect
+      .poll(() => page.evaluate(() => window.scrollY))
+      .toBeGreaterThan(200);
+    await expect(
+      page.getByRole("group", { name: "Direction" }),
+    ).toBeInViewport();
+    await expect(
+      page.getByRole("button", { name: "Cancel", exact: true }),
+    ).toBeInViewport();
+    await expect(
+      page.getByRole("button", { name: "Delete", exact: true }),
+    ).toBeInViewport();
+    if (width === 1280)
+      expect(
+        (await page.locator(".entries-filters").boundingBox())!.width,
+      ).toBe(256);
+    await page.getByRole("button", { name: "Cancel", exact: true }).click();
+    await expect(
+      page.getByRole("button", { name: "Add entry", exact: true }),
+    ).toBeVisible();
+  });
+}
+
+test("confirmed bulk Delete sends only the selected eligible Entry", async ({
+  page,
+}) => {
+  const requests = await interceptGas(page, async ({ action, route }) => {
+    if (action !== "getEntries") return;
+    await route.fulfill({
+      json: {
+        entries: [
+          {
+            id: 11,
+            date: "2026-12-01",
+            tag: "FOOD",
+            mainCategory: "FOOD",
+            description: "Selected eligible",
+            direction: "O",
+            amount: 10,
+          },
+          {
+            id: 12,
+            date: "2026-12-01",
+            tag: "FOOD",
+            mainCategory: "FOOD",
+            description: "Unselected eligible",
+            direction: "O",
+            amount: 20,
+          },
+        ],
+      },
+    });
+    return true;
+  });
+  await seedConnection(page);
+  await page.goto("/entries/?week=2026-11-29");
+  await page.getByRole("button", { name: "Enter bulk-select mode" }).click();
+  await page.locator('[data-entry-row="11"]').click();
+  await page.getByRole("button", { name: "Delete", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Delete entries" });
+  await expect(dialog).toContainText("Delete 1 selected entries?");
+  await expect
+    .poll(() => requests.filter((r) => r.action === "deleteEntry").length)
+    .toBe(0);
+  await dialog.getByRole("button", { name: "Delete", exact: true }).click();
+  await expect
+    .poll(() => requests.filter((r) => r.action === "deleteEntry").length)
+    .toBe(1);
+  expect(requests.find((r) => r.action === "deleteEntry")?.body).toMatchObject({
+    id: 11,
+  });
+});
+
+test("bulk confirmation cancellation restores focus to Delete", async ({ page }) => {
+  await page.goto("/entries/?week=2026-11-29");
+  await page.getByRole("button", { name: "Enter bulk-select mode" }).click();
+  await page.getByRole("checkbox").first().click();
+  const deleteAction = page.getByRole("button", { name: "Delete", exact: true });
+  await deleteAction.focus();
+  await page.keyboard.press("Enter");
+  const dialog = page.getByRole("dialog", { name: "Delete entries" });
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await expect(deleteAction).toBeFocused();
 });
