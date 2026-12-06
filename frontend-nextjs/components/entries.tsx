@@ -393,7 +393,12 @@ export function Entries() {
                 key={key}
                 aria-pressed={category === key}
                 onClick={() => setCategory(category === key ? "" : key)}
+                style={{
+                  "--category-dot": CATEGORIES[key].dot,
+                  "--category-dark-dot": CATEGORIES[key].darkDot,
+                } as React.CSSProperties}
               >
+                <span className="entries-category-dot" aria-hidden="true" />
                 {CATEGORIES[key].label}{" "}
                 <span>
                   {
@@ -407,15 +412,6 @@ export function Entries() {
           </div>
         </div>
         <div className="entries-list">
-          {!entries.length && !selectMode && (
-            <button
-              onClick={(e) =>
-                shell.openOverlay("add-entry", undefined, e.currentTarget)
-              }
-            >
-              + ADD ENTRY
-            </button>
-          )}
           <div className="entries">
             {dateGroups.map((group) => {
               const positions = splitRunPositions(group);
@@ -486,6 +482,18 @@ export function Entries() {
               );
             })}
           </div>
+          {!selectMode && (
+            <button
+              className={
+                "entries-add" + (entries.length && !store.error ? " entries-add-populated" : "")
+              }
+              onClick={(e) =>
+                shell.openOverlay("add-entry", undefined, e.currentTarget)
+              }
+            >
+              + ADD ENTRY
+            </button>
+          )}
         </div>
       </div>
     </div>
