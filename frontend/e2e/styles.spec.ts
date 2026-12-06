@@ -16,6 +16,10 @@ test.beforeEach(async ({ page }) => {
 
 for (const width of [320, 390]) {
   test(`mobile floating buttons match and stay aligned at ${width}px`, async ({ page }) => {
+    // A Saturday has enough mock entries in the current week to scroll.
+    await page.clock.setFixedTime(new Date("2026-12-05T12:00:00+08:00"));
+    await page.reload();
+    await waitForAppReady(page);
     await page.setViewportSize({ width, height: 550 });
     await page.emulateMedia({ colorScheme: "dark" });
     await switchTab(page, "Entries");
