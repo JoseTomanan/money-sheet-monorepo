@@ -289,6 +289,7 @@
 .home-row-placeholder .skeleton-row:last-child { width: 56px; flex: none; }
 
 @media (max-width: 1023px) {
+  .dock-icon svg { width: 18px; height: 18px; }
   .dock a[aria-current="page"] {
     background: var(--dock-selected, color-mix(in oklab, var(--foreground) 12%, transparent));
   }

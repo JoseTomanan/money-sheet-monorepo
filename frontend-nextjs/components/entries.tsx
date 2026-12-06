@@ -23,7 +23,6 @@ export function Entries() {
   const cancelButton = useRef<HTMLButtonElement>(null);
   const view = useRef<HTMLDivElement>(null);
   const [weekPickerOpen, setWeekPickerOpen] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
   const [weekSlot, setWeekSlot] = useState<HTMLElement | null>(null);
   useEffect(
     () => setWeekSlot(document.getElementById("entries-week-slot")),
@@ -46,7 +45,6 @@ export function Entries() {
     if (!scrollOwner) return;
     const trackScroll = () => {
       weekScrollPositions.set(week, scrollOwner.scrollTop);
-      setScrolled(scrollOwner.scrollTop > 0);
     };
     scrollOwner.scrollTop = weekScrollPositions.get(week) ?? 0;
     trackScroll();
@@ -375,7 +373,6 @@ export function Entries() {
               ))}
             </div>
           )}
-          {scrolled && <div className="entries-scroll-shadow" aria-hidden="true" />}
         </div>
         <div className="entries-list">
           <div className="entries-date-groups">

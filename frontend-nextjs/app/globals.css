@@ -1054,11 +1054,6 @@ input:focus-visible {
 
 .tag-picker { border: 0; padding: 0; margin: 0; min-width: 0; }
 .entry-sheet { left: 0; right: 0; margin-inline: auto; transform: none; }
-.entry-drag-handle { display: none; }
-@media (max-width: 1023px) {
-  .entry-drag-handle { display: grid; place-items: center; min-height: 44px; touch-action: pan-x; user-select: none; }
-  .entry-drag-handle span { width: 36px; height: 4px; border-radius: 2px; background: var(--muted-foreground); }
-}
 .tag-choices { display: flex; gap: 8px; overflow-x: auto; padding: 4px 0; }
 .tag-choices button { min-height: 44px; border-radius: 999px; border: 1px solid var(--accent); padding: 0 14px; white-space: nowrap; }
 .tag-choices button[aria-pressed="true"] { background: var(--accent); color: white; }
@@ -1197,7 +1192,6 @@ main { padding-bottom: calc(120px + env(safe-area-inset-bottom)); }
 .entry-sheet > button:not(:disabled):last-of-type, .redistribution-sheet > button:not(:disabled):last-of-type { border-color: var(--accent); color: var(--accent); }
 .entry-sheet .tag-choices button, .redistribution-sheet .tag-choices button { color: var(--tag-color, var(--foreground)); background: var(--tag-soft, var(--muted)); border-color: transparent; font-size: 13px; font-weight: 600; }
 .entry-sheet .tag-choices button[aria-pressed="true"], .redistribution-sheet .tag-choices button[aria-pressed="true"] { border-color: var(--tag-color, var(--accent)); }
-.entry-details label { color: var(--muted-foreground); font-size: 13px; font-weight: 600; }
 .entry-details input { margin-top: 4px; padding: 0 12px; border: 1px solid var(--border); border-radius: 10px; color: var(--foreground); background: var(--card); font-size: 16px; font-weight: 400; }
 .theme-dark .tag-choices button { color: var(--tag-dark-color, var(--foreground)); background: var(--tag-dark-soft, var(--muted)); }
 .theme-dark .tag-choices button[aria-pressed="true"] { border-color: var(--tag-dark-color, var(--accent)); }
@@ -1206,7 +1200,7 @@ main { padding-bottom: calc(120px + env(safe-area-inset-bottom)); }
 .entry-preview { top: auto; bottom: 0; max-height: 90dvh; margin-block: 0; overflow: hidden; }
 
 /* Entries filters and list */
-/* Entries uses the whole route as its scroll area so the filters can stick. */
+/* Entries uses the whole route as its scroll area. */
 .app:has(.entries-view) {
   height: calc(100dvh - var(--entries-shell-top, 0px));
   overflow: auto;
@@ -1282,8 +1276,7 @@ main { padding-bottom: calc(120px + env(safe-area-inset-bottom)); }
 }
 
 .entries-filters {
-  position: sticky;
-  top: 0;
+  position: relative;
   z-index: 5;
   display: flex;
   flex-direction: column;
@@ -1298,13 +1291,6 @@ main { padding-bottom: calc(120px + env(safe-area-inset-bottom)); }
     background: var(--background);
     backdrop-filter: none;
   }
-}
-.entries-scroll-shadow {
-  position: absolute;
-  inset: 100% 0 auto;
-  height: 20px;
-  background: linear-gradient(to bottom, var(--border), transparent);
-  pointer-events: none;
 }
 .entries-direction {
   display: grid;
@@ -1582,6 +1568,8 @@ main { padding-bottom: calc(120px + env(safe-area-inset-bottom)); }
     padding-inline: 24px;
   }
   .entries-filters {
+    position: sticky;
+    top: 0;
     max-height: 100dvh;
     gap: 4px;
     overflow-y: auto;
@@ -1593,7 +1581,6 @@ main { padding-bottom: calc(120px + env(safe-area-inset-bottom)); }
     box-shadow: var(--shadow-card);
     backdrop-filter: none;
   }
-  .entries-scroll-shadow { display: none; }
   .entries-categories {
     flex-direction: column;
     gap: 2px;
