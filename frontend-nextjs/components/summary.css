@@ -1,0 +1,55 @@
+.summary-page .page-heading h1 {
+  font-size: 28px;
+  font-weight: 600;
+  letter-spacing: -.5px;
+}
+
+.summary-page .summary-row {
+  position: relative;
+  min-height: 89px;
+}
+.summary-row[data-low]::before {
+  position: absolute;
+  inset: 8px auto 8px 0;
+  width: 2px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--muted-foreground) 40%, transparent);
+  content: "";
+}
+.summary-increase { color: var(--positive); }
+.summary-decrease { color: var(--destructive); }
+.summary-change { font-weight: 500; }
+.stats-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+}
+.stats-back:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.stats-windows { background: var(--muted); }
+.stats-windows span { padding-block: 15px; color: var(--muted-foreground); font-size: 12px; }
+.stats-windows input:checked + span { color: var(--foreground); }
+.stats-flow .flow-bar.incoming { background: var(--positive); }
+.stats-net[data-negative] { background: var(--destructive-tint-bg); }
+.stats-net > div > span { color: var(--positive); font-weight: 500; }
+.stats-net[data-negative] > div > span { color: var(--destructive); }
+.stats-net strong > span { font-family: var(--font-sans); font-size: 12px; }
+.stats-category-line .summary-dot { width: 10px; height: 10px; flex: none; }
+.stats-track { background: var(--category-light); }
+.stats-track > div { border-radius: 2px; }
+.theme-dark .stats-distribution .stats-empty-bar { background: var(--border); }
+@media (prefers-color-scheme: dark) {
+  :root:not(.theme-light):not(.theme-dark) .summary-dot,
+  :root:not(.theme-light):not(.theme-dark) .stats-distribution > div,
+  :root:not(.theme-light):not(.theme-dark) .stats-track,
+  :root:not(.theme-light):not(.theme-dark) .stats-track > div {
+    background: var(--category-dark, var(--muted-foreground));
+  }
+  :root:not(.theme-light):not(.theme-dark) .stats-distribution .stats-empty-bar { background: var(--border); }
+}
+@media (min-width: 1024px) {
+  .summary-page .page-heading h1 { font-size: 30px; }
+}

@@ -306,7 +306,7 @@ function HeaderContext({
   if (pathname === "/") return <span>{month}</span>;
   if (pathname === "/summary/" || pathname === "/summary")
     return <span>Funds health</span>;
-  return <Link href="/summary/">Back to Summary</Link>;
+  return <Link className="stats-back" href="/summary/" aria-label="Back to Summary"><span aria-hidden="true">‹</span> Summary</Link>;
 }
 function ScrollToTop({ pathname }: { pathname: string }) {
   const store = useFinancial();

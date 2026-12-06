@@ -113,6 +113,14 @@ test("category charts use the pinned dark palette", async ({ page }) => {
   await expect(dot).toHaveCSS("background-color", "rgba(151, 181, 220, 0.65)");
 });
 
+test("system dark colors apply to charts without a saved theme", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.goto("/summary/statistics/");
+  const housing = page.locator(".stats-category").filter({ hasText: "Housing" });
+  await expect(housing.locator(".summary-dot")).toHaveCSS("background-color", "rgba(151, 181, 220, 0.65)");
+  await expect(housing.locator(".stats-track > div")).toHaveCSS("background-color", "rgba(151, 181, 220, 0.9)");
+});
+
 test("export serves Next navigation segments from their requested URLs", async ({
   request,
 }) => {
