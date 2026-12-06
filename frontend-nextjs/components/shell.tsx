@@ -313,10 +313,14 @@ function ScrollToTop({ pathname }: { pathname: string }) {
   const { selectionMode } = useShell();
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
-    const update = () => setScrolled(window.scrollY > 200);
+    const update = () =>
+      setScrolled(
+        (document.querySelector<HTMLElement>(".entries-list")?.scrollTop ??
+          window.scrollY) > 200,
+      );
     update();
-    window.addEventListener("scroll", update, { passive: true });
-    return () => window.removeEventListener("scroll", update);
+    window.addEventListener("scroll", update, { passive: true, capture: true });
+    return () => window.removeEventListener("scroll", update, true);
   }, [pathname]);
   if (
     !store?.hasSnapshot ||
@@ -330,15 +334,17 @@ function ScrollToTop({ pathname }: { pathname: string }) {
     <button
       className="scroll-top"
       aria-label="Scroll to top"
-      onClick={() =>
-        window.scrollTo({
+      onClick={() => {
+        const scrollOwner =
+          document.querySelector<HTMLElement>(".entries-list") ?? window;
+        scrollOwner.scrollTo({
           top: 0,
           behavior: window.matchMedia("(prefers-reduced-motion: reduce)")
             .matches
             ? "instant"
             : "smooth",
-        })
-      }
+        });
+      }}
     >
       <ArrowUp size={20} />
     </button>

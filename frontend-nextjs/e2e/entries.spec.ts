@@ -35,6 +35,22 @@ test("the selected week shows its fixture entries in sheet order", async ({
   );
 });
 
+test("inline Add is available for populated and empty weeks and restores focus", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 850 });
+  await page.goto("/entries/?week=2026-11-29");
+  const add = page.getByRole("button", { name: "+ ADD ENTRY" });
+  await expect(page.locator("[data-entry-row]").first()).toBeVisible();
+  await expect(add).toBeVisible();
+  await add.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(add).toBeFocused();
+  await page.goto("/entries/?week=2026-01-04");
+  await expect(page.locator("[data-entry-row]")).toHaveCount(0);
+  await expect(add).toBeVisible();
+});
+
 test("main navigation opens Entries and browser Back returns Home", async ({
   page,
 }) => {
@@ -334,9 +350,10 @@ for (const width of [390, 1280]) {
     await expect(
       page.getByRole("button", { name: "Add entry", exact: true }),
     ).toHaveCount(0);
-    await page.evaluate(() => window.scrollTo(0, 400));
+    const list = page.locator(".entries-list");
+    await list.evaluate((element) => element.scrollTo(0, 400));
     await expect
-      .poll(() => page.evaluate(() => window.scrollY))
+      .poll(() => list.evaluate((element) => element.scrollTop))
       .toBeGreaterThan(200);
     await expect(
       page.getByRole("group", { name: "Direction" }),

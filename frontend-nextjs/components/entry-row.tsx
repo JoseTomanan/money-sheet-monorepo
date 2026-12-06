@@ -38,7 +38,12 @@ export function EntryRow({
       >
         {entry.description || "—"}
       </span>
-      <span className="entry-amount">
+      <span
+        className={
+          "entry-amount" +
+          (entry.direction === "I" && entry.amount >= 0 ? " positive" : "")
+        }
+      >
         {entry.direction === "I" && entry.amount >= 0 ? "+" : ""}
         {peso(entry.amount, currency)}
       </span>
