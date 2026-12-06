@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
-import { Home, List, ChartPie, Settings, X, ArrowUp } from "lucide-react";
+import { Home, List, ChartPie, Settings, ArrowUp, Eye, EyeOff } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -16,6 +16,7 @@ import { FeatureWiring } from "./feature-wiring";
 import { AddEntryButton, CommandMenuButton } from "../features/transactions";
 import { SyncStatus } from "./sync-status";
 import { CharacterShortcutsSwitch, HelpButton } from "../features/shortcuts";
+import "./settings.css";
 
 type Preference = "system" | "light" | "dark";
 function SettingsPanel() {
@@ -121,8 +122,18 @@ function SettingsPanel() {
         </button>
       </Dialog.Trigger>
       <Dialog.Portal>
-        <Dialog.Overlay className="overlay" />
-        <Dialog.Content className="settings settings-panel">
+        <Dialog.Overlay className={`overlay ${gate ? "settings-gate-overlay" : ""}`} />
+        <Dialog.Content
+          className={`settings settings-panel ${gate ? "settings-gate" : ""}`}
+          onOpenAutoFocus={(event) => {
+            if (gate) {
+              event.preventDefault();
+              (event.currentTarget as HTMLElement).focus();
+            }
+          }}
+        >
+          {gate && <div className="settings-wordmark"><span aria-hidden="true">🌻</span> I/O money</div>}
+          {!gate && <div className="settings-handle" aria-hidden="true" />}
           <div className="settings-heading">
             <Dialog.Title>
               {gate ? "Connect your spreadsheet" : "Settings"}
@@ -130,21 +141,30 @@ function SettingsPanel() {
             {!gate && (
               <Dialog.Close asChild>
                 <button className="icon-button" aria-label="Close settings">
-                  <X size={20} />
+                  Done
                 </button>
               </Dialog.Close>
             )}
           </div>
-          <Dialog.Description className="muted">
-            Manage your Connection and preferences on this device.
+          <Dialog.Description className={gate ? "settings-gate-intro" : "settings-description"}>
+            {gate ? "Follow these steps to get started:" : "Manage your Connection and preferences on this device."}
           </Dialog.Description>
+          {gate && <ol className="settings-steps">
+            <li><a href="https://docs.google.com/spreadsheets/d/1dW0X378z9MXCqZ9YK2oxCqk3FjX6TUP2h7yLSdjmd6g/template/preview" target="_blank" rel="noopener noreferrer">Copy the template</a> — opens a pre-configured Google Sheet with the script included.</li>
+            <li>In your sheet, open Connection → Show connection details. Your unique secret is automatically created; copy it.</li>
+            <li>Deploy as a <strong>web app</strong> (execute as Me, access Anyone) — copy the URL.</li>
+            <li>Paste the URL and secret into the fields below.</li>
+          </ol>}
           <div className="settings-layout">
-            <fieldset className="settings-connection">
-              <legend>Connection</legend>
+            <fieldset className="settings-connection" aria-label="Connection">
+              <legend>Connection Settings</legend>
               <label className="settings-url">
                 GAS web app URL
                 <input
                   aria-label="GAS web app URL"
+                  placeholder="https://script.google.com/macros/s/…/exec"
+                  autoComplete="off"
+                  spellCheck={false}
                   value={gasUrl}
                   onChange={(event) => setGasUrl(event.target.value)}
                 />
@@ -156,6 +176,7 @@ function SettingsPanel() {
                     id="settings-secret"
                     type={showSecret ? "text" : "password"}
                     autoComplete="current-password"
+                    placeholder="your-api-secret"
                     value={secret}
                     onChange={(event) => setSecret(event.target.value)}
                   />
@@ -164,7 +185,7 @@ function SettingsPanel() {
                     aria-label={showSecret ? "Hide secret" : "Show secret"}
                     onClick={() => setShowSecret((value) => !value)}
                   >
-                    {showSecret ? "Hide" : "Show"}
+                    {showSecret ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
                   </button>
                 </div>
               </div>
@@ -180,6 +201,7 @@ function SettingsPanel() {
               </button>
               {env?.connections.connection.current && (
                 <button
+                  className="settings-copy"
                   onClick={() => {
                     const connection = env.connections.connection.current;
                     if (!connection) return;
@@ -230,11 +252,12 @@ function SettingsPanel() {
               <fieldset className="settings-keyboard">
                 <legend>Keyboard</legend>
                 <CharacterShortcutsSwitch />
+                <p className="settings-shortcut-description">Shift+N, ?, and G sequences. Saved for this browser/device. Tab, arrows, and Ctrl/Cmd shortcuts remain available.</p>
                 <HelpButton context="Settings" className="settings-help" />
               </fieldset>
               <fieldset>
                 <legend>Appearance</legend>
-                <div className="theme-options">
+                <div className="settings-theme-card"><span>Theme</span><div className="theme-options">
                   {(["system", "light", "dark"] as const).map((value) => (
                     <label key={value}>
                       <input
@@ -246,7 +269,7 @@ function SettingsPanel() {
                       <span>{value[0].toUpperCase() + value.slice(1)}</span>
                     </label>
                   ))}
-                </div>
+                </div></div>
               </fieldset>
               <fieldset>
                 <legend>Spreadsheet Settings</legend>
