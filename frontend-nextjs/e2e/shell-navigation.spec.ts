@@ -34,6 +34,19 @@ test("Home links support keyboard navigation to current week and Summary", async
   ).toBeVisible();
 });
 
+test("Shift+N restores focus to Add when the page has no focused control", async ({ page }) => {
+  await page.goto("/");
+  const add = page.getByRole("button", { name: "Add entry", exact: true });
+  await expect(add).toBeEnabled();
+  await expect(page.locator("body")).toBeFocused();
+  await page.keyboard.press("Shift+N");
+  await expect(page.getByRole("dialog", { name: "Add entry" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(add).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("dialog", { name: "Add entry" })).toBeVisible();
+});
+
 for (const width of [390, 1280])
   for (const theme of ["light", "dark"]) {
     test(`dock and launcher align at ${width} in ${theme}`, async ({

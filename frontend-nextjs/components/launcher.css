@@ -1,0 +1,104 @@
+/* The mobile controls share the dock surface; desktop uses the accent FAB. */
+.add-launcher,
+.scroll-top {
+  right: max(calc((100vw - 420px + env(safe-area-inset-right, 0px) - env(safe-area-inset-left, 0px)) / 2), calc(20px + env(safe-area-inset-right, 0px)));
+  bottom: calc(80px + env(safe-area-inset-bottom, 0px));
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--dock-edge, var(--border));
+  border-radius: 50%;
+  color: var(--foreground);
+  background: color-mix(in srgb, var(--dock-surface) 95%, transparent);
+  box-shadow: var(--shadow-dock, var(--shadow-tabbar));
+  backdrop-filter: blur(6px);
+  cursor: pointer;
+}
+
+.add-launcher svg { width: 16px; height: 16px; }
+.add-launcher:disabled { opacity: .4; cursor: not-allowed; }
+.add-launcher:focus-visible, .scroll-top:focus-visible {
+  outline: 2px solid var(--foreground);
+  outline-offset: 2px;
+}
+.scroll-top { margin-right: 52px; }
+
+.dock {
+  width: min(calc(100% - 40px), 420px);
+  padding: 3px;
+  min-height: 56px;
+  border-color: var(--dock-edge, var(--border));
+  background: color-mix(in srgb, var(--dock-surface) 95%, transparent);
+  box-shadow: var(--shadow-dock, var(--shadow-tabbar));
+  backdrop-filter: blur(20px);
+}
+.dock a {
+  min-height: 48px;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.25;
+}
+.dock a[aria-current="page"] {
+  color: var(--foreground);
+  background: var(--dock-selected, color-mix(in oklab, var(--foreground) 12%, transparent));
+  font-weight: 700;
+}
+.dock a svg { width: 18px; height: 18px; }
+.home .page-heading h1 { font-size: 28px; font-weight: 600; letter-spacing: -.5px; }
+.home .page-heading { padding-left: 16px; padding-right: 16px; }
+.topbar { padding-right: 8px; }
+.brand { font-weight: 500; }
+.header-actions { gap: 4px; }
+.header-actions .icon-button {
+  width: 44px;
+  height: 44px;
+  color: var(--muted-foreground);
+  border-radius: var(--radius-sm);
+}
+.header-actions .icon-button:hover { color: var(--foreground); background: transparent; }
+.header-actions .icon-button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.header-actions .icon-button svg { width: 16px; height: 16px; }
+.section-heading a { font-weight: 500; }
+
+@media (min-width: 1024px) {
+  .add-launcher, .scroll-top {
+    right: calc(max(0px, (100vw - var(--app-max-width)) / 2) + 20px);
+    bottom: 80px;
+  }
+  .add-launcher {
+    border-color: var(--fab-edge, color-mix(in srgb, var(--accent) 60%, transparent));
+    background: var(--fab-fill);
+    color: var(--fab-foreground, var(--accent-foreground));
+    box-shadow: var(--shadow-fab);
+  }
+  .add-launcher svg { width: 18px; height: 18px; }
+  .add-launcher:focus-visible { outline-color: var(--accent); }
+  .dock {
+    width: min(100%, var(--app-max-width));
+    min-height: 52px;
+    padding: 0 24px env(safe-area-inset-bottom, 0px);
+    border: 0;
+    border-radius: 0;
+  }
+  .dock a { min-height: 44px; font-size: 10px; }
+  .dock a[aria-current="page"] { background: transparent; }
+  .dock a[aria-current="page"] svg {
+    background: var(--dock-selected, color-mix(in oklab, var(--foreground) 12%, transparent));
+  }
+  .header-actions .icon-button { width: 32px; height: 32px; }
+  .topbar { padding-right: 24px; }
+  .home .page-heading { padding-left: 24px; padding-right: 24px; }
+  .home .page-heading h1 { font-size: 30px; }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .dock, .add-launcher, .scroll-top { backdrop-filter: none; }
+  .dock, .scroll-top { background: var(--dock-surface); }
+  .add-launcher { background: var(--dock-surface); }
+  @media (min-width: 1024px) {
+    .add-launcher { background: var(--fab-opaque, var(--accent-fill)); }
+  }
+}
