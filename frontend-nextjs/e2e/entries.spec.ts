@@ -395,7 +395,8 @@ test("confirmed bulk Delete sends only the selected eligible Entry", async ({
   await page.locator('[data-entry-row="11"]').click();
   await page.getByRole("button", { name: "Delete", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "Delete entries" });
-  await expect(dialog).toContainText("Delete 1 selected entries?");
+  await expect(dialog).toContainText("Delete 1 entry?");
+  await expect(dialog).toContainText("permanently removed");
   await expect
     .poll(() => requests.filter((r) => r.action === "deleteEntry").length)
     .toBe(0);
@@ -408,7 +409,13 @@ test("confirmed bulk Delete sends only the selected eligible Entry", async ({
   });
 });
 
-test("bulk confirmation cancellation restores focus to Delete", async ({ page }) => {
+test("bulk confirmation cancellation retains the selection without a delete and restores focus", async ({ page }) => {
+  const requests = await interceptGas(page, async ({ action, route }) => {
+    if (action !== "getEntries") return;
+    await route.fulfill({ json: { entries: [{ id: 11, row: 2, date: "2026-12-01", tag: "FOOD", mainCategory: "FOOD", description: "Selected", direction: "O", amount: 10 }] } });
+    return true;
+  });
+  await seedConnection(page);
   await page.goto("/entries/?week=2026-11-29");
   await page.getByRole("button", { name: "Enter bulk-select mode" }).click();
   await page.getByRole("checkbox").first().click();
@@ -417,8 +424,10 @@ test("bulk confirmation cancellation restores focus to Delete", async ({ page })
   await page.keyboard.press("Enter");
   const dialog = page.getByRole("dialog", { name: "Delete entries" });
   await expect(dialog).toBeVisible();
-  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await page.keyboard.press("Escape");
   await expect(deleteAction).toBeFocused();
+  await expect(page.getByRole("checkbox", { checked: true })).toHaveCount(1);
+  expect(requests.filter((request) => request.action === "deleteEntry")).toHaveLength(0);
 });
 
 for (const reducedMotion of ["reduce", "no-preference"] as const) {

@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import "./bulk-selection.css";
 import { usePathname, useRouter } from "next/navigation";
 import { characterShortcutsEnabled, HelpButton, ShortcutHelp, useCharacterShortcuts } from "./shortcuts";
 import * as Dialog from "@radix-ui/react-dialog";
@@ -524,32 +525,34 @@ function DeleteEntries({
       <Dialog.Portal>
         <Dialog.Overlay className="overlay" />
         <Dialog.Content
-          className="settings"
+          className="settings bulk-confirm"
           onCloseAutoFocus={(event) => event.preventDefault()}
         >
-          <Dialog.Title>Delete entries</Dialog.Title>
+          <div className="bulk-confirm-handle" aria-hidden="true" />
+          <Dialog.Title aria-label="Delete entries">Delete {entries.length} {entries.length === 1 ? "entry" : "entries"}?</Dialog.Title>
           <Dialog.Description>
-            Delete {entries.length} selected entries?
+            This action cannot be undone. The selected {entries.length === 1 ? "entry" : "entries"} will be permanently removed.
           </Dialog.Description>
           {error && <p role="alert">{error}</p>}
-          <button type="button" onClick={close}>
-            Cancel
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              const result = store?.submitDeleteEntries(
-                entries.map((entry) => entry.id),
-              );
-              if (result?.accepted) {
-                onAccepted();
-                close();
-              } else
-                setError(result?.error ?? "Could not delete these entries.");
-            }}
-          >
-            Delete
-          </button>
+          <div className="bulk-confirm-actions">
+            <button
+              type="button"
+              aria-label="Delete"
+              onClick={() => {
+                const result = store?.submitDeleteEntries(
+                  entries.map((entry) => entry.id),
+                );
+                if (result?.accepted) {
+                  onAccepted();
+                  close();
+                } else
+                  setError(result?.error ?? "Could not delete these entries.");
+              }}
+            >
+              Delete {entries.length === 1 ? "entry" : `${entries.length} entries`}
+            </button>
+            <button type="button" onClick={close}>Cancel</button>
+          </div>
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>

@@ -324,32 +324,33 @@ export function Entries() {
         )}
       </div>
       {selectMode && (
-        <div className="selection-bar">
-          <button ref={cancelButton} onClick={cancel}>
-            Cancel
-          </button>
+        <>
           <button
-            onClick={() =>
-              setSelected(
-                allSelected ? new Set() : new Set(eligible.map((e) => e.id)),
-              )
-            }
+            className="bulk-select-all"
+            onClick={() => setSelected(allSelected ? new Set() : new Set(eligible.map((e) => e.id)))}
           >
             {allSelected ? "Clear all" : "Select all"}
           </button>
-          <span>{selectedEntries.length} selected</span>
-          <button
-            disabled={!selectedEntries.length}
-            onClick={() =>
-              shell.openOverlay("delete-entries", {
-                entries: selectedEntries,
-                onAccepted: cancel,
-              })
-            }
-          >
-            Delete
-          </button>
-        </div>
+          <div className="selection-bar">
+            <button ref={cancelButton} className="bulk-mobile-cancel" onClick={cancel}>
+              Cancel
+            </button>
+            <span>{selectedEntries.length} selected</span>
+            <button
+              className="bulk-delete-action"
+              aria-label="Delete"
+              disabled={!selectedEntries.length}
+              onClick={() =>
+                shell.openOverlay("delete-entries", {
+                  entries: selectedEntries,
+                  onAccepted: cancel,
+                })
+              }
+            >
+              Delete <span aria-hidden="true">({selectedEntries.length})</span>
+            </button>
+          </div>
+        </>
       )}
       <div className="entries-body">
         <div className="entries-filters">
