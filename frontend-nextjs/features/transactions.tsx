@@ -12,6 +12,7 @@ import { useFinancial } from "../lib/financial";
 import { entryAmount } from "../../frontend/src/lib/amountField";
 import { entryCountLabel } from "../../frontend/src/lib/entrySelection";
 import { guardEscape, isEditable } from "../../frontend/src/lib/keyboard";
+import { pressFeedback } from "../../frontend/src/lib/pressFeedback";
 import { TagPicker } from "./tag-picker";
 import { createEntryWorkflow } from "../../frontend/src/lib/entryWorkflow";
 import type {
@@ -26,6 +27,10 @@ import {
   type DragState,
   type Snap,
 } from "../../frontend/src/lib/dragGesture";
+
+function splitPressFeedback(button: HTMLButtonElement | null) {
+  if (button) return pressFeedback(button).destroy;
+}
 
 function EntryForm({
   close,
@@ -218,8 +223,63 @@ function EntryForm({
   const nextLegKey = useRef(1);
   const rail = useRef<HTMLDivElement>(null);
   const legAmounts = useRef<(HTMLInputElement | null)[]>([]);
-  function focusLeg(index: number) {
-    requestAnimationFrame(() => legAmounts.current[index]?.focus());
+  const legExits = useRef(new Set<HTMLElement>());
+  useEffect(() => {
+    const exits = legExits.current;
+    return () => {
+      for (const exit of exits) exit.remove();
+      exits.clear();
+    };
+  }, []);
+  function focusLeg(index: number, animate = false) {
+    requestAnimationFrame(() => {
+      const input = legAmounts.current[index];
+      input?.focus();
+      const card = input?.closest<HTMLElement>(".leg-panel");
+      if (!animate || !card) return;
+      const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      card.animate(
+        reduced
+          ? [{ opacity: 0 }, { opacity: 1 }]
+          : [{ opacity: 0, transform: "translateX(12px)" }, { opacity: 1, transform: "translateX(0)" }],
+        { duration: reduced ? 80 : 160, easing: getComputedStyle(card).getPropertyValue("--ease-out").trim() },
+      );
+    });
+  }
+  function animateRemovedLeg(button: HTMLButtonElement) {
+    const card = button.closest<HTMLElement>(".leg-panel");
+    if (!card || !rail.current || !sheet.current) return;
+    const rect = card.getBoundingClientRect();
+    const bounds = rail.current.getBoundingClientRect();
+    const sheetBounds = sheet.current.getBoundingClientRect();
+    const left = Math.max(0, bounds.left, sheetBounds.left);
+    const top = Math.max(0, bounds.top, sheetBounds.top);
+    const right = Math.min(innerWidth, bounds.right, sheetBounds.right);
+    const bottom = Math.min(innerHeight, bounds.bottom, sheetBounds.bottom);
+    const layer = document.createElement("div");
+    layer.className = "entry-form-sheet";
+    layer.inert = true;
+    layer.setAttribute("aria-hidden", "true");
+    layer.style.cssText = `position:fixed;left:${left}px;top:${top}px;width:${Math.max(0, right - left)}px;height:${Math.max(0, bottom - top)}px;overflow:hidden;pointer-events:none;z-index:201;`;
+    const ghost = card.cloneNode(true) as HTMLElement;
+    ghost.querySelectorAll("[id]").forEach((node) => node.removeAttribute("id"));
+    ghost.style.cssText = `position:absolute;left:${rect.left - left}px;top:${rect.top - top}px;width:${rect.width}px;height:${rect.height}px;margin:0;`;
+    layer.append(ghost);
+    document.body.append(layer);
+    legExits.current.add(layer);
+    const style = getComputedStyle(card);
+    const opacity = Number(style.opacity);
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const animation = ghost.animate(
+      reduced
+        ? [{ opacity }, { opacity: 0 }]
+        : [{ opacity, transform: "translateX(0)" }, { opacity: 0, transform: "translateX(-8px)" }],
+      { duration: reduced ? 80 : 100, easing: style.getPropertyValue("--ease-out").trim() },
+    );
+    void animation.finished.catch(() => {}).finally(() => {
+      layer.remove();
+      legExits.current.delete(layer);
+    });
   }
   const multipleLegs = form.split.legs.length > 1;
   const amountErrorIndex = form.split.legs.findIndex((leg) => leg.error);
@@ -250,7 +310,8 @@ function EntryForm({
           className="entry-drag-handle"
           aria-label="Drag to dismiss"
           onPointerDown={(event) => {
-            stopOpening(); swipe.current?.start(event as unknown as PointerEvent);
+            stopOpening();
+            swipe.current?.start(event as unknown as PointerEvent);
           }}
           onPointerMove={(event) =>
             swipe.current?.move(event as unknown as PointerEvent)
@@ -282,102 +343,272 @@ function EntryForm({
         </div>
       )}
       <div className="form-sheet-header">
-        <button type="button" onClick={requestClose}>Cancel</button>
-        {preview
-          ? <h2>{form.title}</h2>
-          : <Dialog.Title aria-label={entry ? "Edit entry" : "Add entry"}>{form.title}</Dialog.Title>}
-        <button type="button" onClick={save} disabled={!date || form.saveDisabled} aria-describedby={!date || form.saveDisabled ? (!date || amountErrorIndex < 0 ? "entry-save-reason" : `entry-amount-error-${legKeys[amountErrorIndex]}`) : undefined}>Save</button>
-      </div>
-      {!preview && <Dialog.Description className="form-sheet-description">Record a transaction.</Dialog.Description>}
-      <div className="form-sheet-body">
-      <div className="form-sheet-help"><HelpButton context="Entry" /></div>
-      {error && <p className="form-admission-error" role="alert">{error}</p>}
-      {(!date || (form.saveDisabled && amountErrorIndex < 0)) && <p id="entry-save-reason" className="form-save-reason">{!date ? "Choose a date." : form.saveDisabledReason}</p>}
-      <div className="entry-sheet-grid">
-      <div className="entry-sheet-primary">
-      <fieldset className="direction-segments">
-        <legend>Direction</legend>
-        {([['O', 'Outgoing'], ['I', 'Incoming']] as const).map(([value, label]) => (
-          <button key={value} type="button" aria-pressed={direction === value}
-            onClick={() => {
-              if (direction !== value) {
-                setLegKeys([nextLegKey.current++]);
-                rail.current?.scrollTo({ left: 0, behavior: "instant" });
-              }
-              update(() => form.setDirection(value));
-            }}>{label}</button>
-        ))}
-      </fieldset>
-      <div className={`leg-rail ${splitStyles.rail} ${multipleLegs ? splitStyles.multiple : ""}`} ref={rail}
-        aria-label="Entry legs" onFocus={(event) => {
-          if (multipleLegs && event.target instanceof HTMLElement) {
-            event.target.closest("section")?.scrollIntoView({ block: "nearest", inline: "start" });
+        <button type="button" onClick={requestClose}>
+          Cancel
+        </button>
+        {preview ? (
+          <h2>{form.title}</h2>
+        ) : (
+          <Dialog.Title aria-label={entry ? "Edit entry" : "Add entry"}>
+            {form.title}
+          </Dialog.Title>
+        )}
+        <button
+          type="button"
+          onClick={save}
+          disabled={!date || form.saveDisabled}
+          aria-describedby={
+            !date || form.saveDisabled
+              ? !date || amountErrorIndex < 0
+                ? "entry-save-reason"
+                : `entry-amount-error-${legKeys[amountErrorIndex]}`
+              : undefined
           }
-        }}>
-        {form.split.legs.map((leg, index) => <section className={`leg-panel ${splitStyles.panel}`} key={legKeys[index]} aria-label={`Leg ${index + 1}`}>
-          {multipleLegs && <div className={splitStyles.legHeading}>Leg {index + 1} of {form.split.legs.length}</div>}
-          <div className="amount-value">
-            <span aria-hidden="true">{store?.config.currency ?? '\u20b1'}</span>
-            <input ref={(element) => { legAmounts.current[index] = element; }} inputMode="decimal" autoFocus={keyboard && index === 0} aria-label={index === 0 ? 'Amount' : `Split amount ${index + 1}`}
-              value={leg.amount} placeholder="0.00"
-              aria-describedby={leg.error ? `entry-amount-error-${legKeys[index]}` : undefined}
-              onChange={(event) => update(() => form.updateLeg(index, { amount: entryAmount.sanitize(event.target.value), error: undefined }))}
-              onBlur={(event) => {
-                const { amount, error } = entryAmount.resolve(event.currentTarget.value);
-                update(() => form.updateLeg(index, { ...(amount !== null && { amount }), error: error ?? undefined }));
-              }} />
-            {leg.error && <p id={`entry-amount-error-${legKeys[index]}`} className={splitStyles.legError}>{leg.error}</p>}
-          </div>
-          <TagPicker label={index === 0 ? 'Tag' : `Split tag ${index + 1}`}
-            direction={direction} categories={categories.current} tag={leg.tag}
-            onChange={(tag) => update(() => form.updateLeg(index, { tag }))} />
-          {multipleLegs && <button className={splitStyles.remove} aria-label={`Remove split ${index + 1}`} type="button" onClick={() => {
-            setLegKeys(legKeys.filter((_, legIndex) => legIndex !== index));
-            update(() => form.removeLeg(index));
-            focusLeg(Math.min(index, form.split.legs.length - 1));
-          }}>Remove</button>}
-        </section>)}
+        >
+          Save
+        </button>
       </div>
-      {!entry && <div className={splitStyles.actions}>
-        {multipleLegs && <span className={splitStyles.count}>{form.split.legs.length} legs</span>}
-        <button className={splitStyles.add} aria-label="Add split" type="button" onClick={() => {
-        const next = form.split.legs.length;
-        setLegKeys([...legKeys, nextLegKey.current++]);
-        update(() => form.addLeg());
-        focusLeg(next);
-      }}><span aria-hidden="true">+</span><span>{multipleLegs ? "Add leg" : "Split entry"}</span></button>
-      </div>}
-      </div>
-      <div className="entry-details">
-        <label><span>Description</span><input placeholder={direction === "I" ? "e.g. weekly allowance" : "e.g. lunch at canteen"} value={description} onChange={(event) => update(() => { form.description = event.target.value; })} /></label>
-        <label onClick={(event) => {
-          const input = dateInput.current;
-          if (!input || event.detail === 0 || (event.target === input && typeof input.showPicker !== 'function')) return;
-          event.preventDefault(); input.focus();
-          if (typeof input.showPicker === 'function') input.showPicker(); else input.click();
-        }}><span>Date</span><input ref={dateInput} type="date" value={date} onChange={(event) => update(() => { form.date = event.target.value; })} /></label>
-      </div>
-      </div>
-      {entry && (
-        <div className="form-delete-wrap">
-          <button
-            ref={deleteButton}
-            className="form-delete"
-            type="button"
-            onFocus={(event) => {
-              setSnap("expanded");
-              const target = event.currentTarget;
-              requestAnimationFrame(() => target.scrollIntoView({ block: "nearest" }));
-            }}
-            onClick={() => {
-              setError("");
-              setConfirmDelete(true);
-            }}
-          >
-            Delete entry
-          </button>
-        </div>
+      {!preview && (
+        <Dialog.Description className="form-sheet-description">
+          Record a transaction.
+        </Dialog.Description>
       )}
+      <div className="form-sheet-body">
+        <div className="form-sheet-help">
+          <HelpButton context="Entry" />
+        </div>
+        {error && (
+          <p className="form-admission-error" role="alert">
+            {error}
+          </p>
+        )}
+        {(!date || (form.saveDisabled && amountErrorIndex < 0)) && (
+          <p id="entry-save-reason" className="form-save-reason">
+            {!date ? "Choose a date." : form.saveDisabledReason}
+          </p>
+        )}
+        <div className="entry-sheet-grid">
+          <div className="entry-sheet-primary">
+            <fieldset className="direction-segments">
+              <legend>Direction</legend>
+              {(
+                [
+                  ["O", "Outgoing"],
+                  ["I", "Incoming"],
+                ] as const
+              ).map(([value, label]) => (
+                <button
+                  key={value}
+                  type="button"
+                  aria-pressed={direction === value}
+                  onClick={() => {
+                    if (direction !== value) {
+                      setLegKeys([nextLegKey.current++]);
+                      rail.current?.scrollTo({ left: 0, behavior: "instant" });
+                    }
+                    update(() => form.setDirection(value));
+                  }}
+                >
+                  {label}
+                </button>
+              ))}
+            </fieldset>
+            <div
+              className={`leg-rail ${splitStyles.rail} ${multipleLegs ? splitStyles.multiple : ""}`}
+              ref={rail}
+              aria-label="Entry legs"
+              onFocus={(event) => {
+                if (multipleLegs && event.target instanceof HTMLElement) {
+                  event.target
+                    .closest(".leg-panel")
+                    ?.scrollIntoView({ block: "nearest", inline: "start" });
+                }
+              }}
+            >
+              {form.split.legs.map((leg, index) => (
+                <section
+                  className={`leg-panel ${splitStyles.panel}`}
+                  key={legKeys[index]}
+                  aria-label={`Leg ${index + 1}`}
+                >
+                  {multipleLegs && (
+                    <div className={splitStyles.legHeading}>
+                      Leg {index + 1} of {form.split.legs.length}
+                    </div>
+                  )}
+                  <div className="amount-value">
+                    <span aria-hidden="true">
+                      {store?.config.currency ?? "\u20b1"}
+                    </span>
+                    <input
+                      ref={(element) => {
+                        legAmounts.current[index] = element;
+                      }}
+                      inputMode="decimal"
+                      autoFocus={keyboard && index === 0}
+                      aria-label={
+                        index === 0 ? "Amount" : `Split amount ${index + 1}`
+                      }
+                      value={leg.amount}
+                      placeholder="0.00"
+                      aria-describedby={
+                        leg.error
+                          ? `entry-amount-error-${legKeys[index]}`
+                          : undefined
+                      }
+                      onChange={(event) =>
+                        update(() =>
+                          form.updateLeg(index, {
+                            amount: entryAmount.sanitize(event.target.value),
+                            error: undefined,
+                          }),
+                        )
+                      }
+                      onBlur={(event) => {
+                        const { amount, error } = entryAmount.resolve(
+                          event.currentTarget.value,
+                        );
+                        update(() =>
+                          form.updateLeg(index, {
+                            ...(amount !== null && { amount }),
+                            error: error ?? undefined,
+                          }),
+                        );
+                      }}
+                    />
+                    {leg.error && (
+                      <p
+                        id={`entry-amount-error-${legKeys[index]}`}
+                        className={splitStyles.legError}
+                      >
+                        {leg.error}
+                      </p>
+                    )}
+                  </div>
+                  <TagPicker
+                    label={index === 0 ? "Tag" : `Split tag ${index + 1}`}
+                    direction={direction}
+                    categories={categories.current}
+                    tag={leg.tag}
+                    onChange={(tag) =>
+                      update(() => form.updateLeg(index, { tag }))
+                    }
+                  />
+                  {multipleLegs && (
+                    <button
+                      className={splitStyles.remove}
+                      aria-label={`Remove split ${index + 1}`}
+                      type="button"
+                      onClick={(event) => {
+                        if (event.detail > 0)
+                          animateRemovedLeg(event.currentTarget);
+                        setLegKeys(
+                          legKeys.filter((_, legIndex) => legIndex !== index),
+                        );
+                        update(() => form.removeLeg(index));
+                        focusLeg(Math.min(index, form.split.legs.length - 1));
+                      }}
+                    >
+                      Remove
+                    </button>
+                  )}
+                </section>
+              ))}
+            </div>
+            {!entry && (
+              <div className={splitStyles.actions}>
+                {multipleLegs && (
+                  <span className={splitStyles.count}>
+                    {form.split.legs.length} legs
+                  </span>
+                )}
+                <button
+                  ref={splitPressFeedback}
+                  className={splitStyles.add}
+                  aria-label="Add split"
+                  type="button"
+                  onClick={(event) => {
+                    const next = form.split.legs.length;
+                    setLegKeys([...legKeys, nextLegKey.current++]);
+                    update(() => form.addLeg());
+                    focusLeg(next, event.detail > 0);
+                  }}
+                >
+                  <span aria-hidden="true">+</span>
+                  <span>{multipleLegs ? "Add leg" : "Split entry"}</span>
+                </button>
+              </div>
+            )}
+          </div>
+          <div className="entry-details">
+            <label>
+              <span>Description</span>
+              <input
+                placeholder={
+                  direction === "I"
+                    ? "e.g. weekly allowance"
+                    : "e.g. lunch at canteen"
+                }
+                value={description}
+                onChange={(event) =>
+                  update(() => {
+                    form.description = event.target.value;
+                  })
+                }
+              />
+            </label>
+            <label
+              onClick={(event) => {
+                const input = dateInput.current;
+                if (
+                  !input ||
+                  event.detail === 0 ||
+                  (event.target === input &&
+                    typeof input.showPicker !== "function")
+                )
+                  return;
+                event.preventDefault();
+                input.focus();
+                if (typeof input.showPicker === "function") input.showPicker();
+                else input.click();
+              }}
+            >
+              <span>Date</span>
+              <input
+                ref={dateInput}
+                type="date"
+                value={date}
+                onChange={(event) =>
+                  update(() => {
+                    form.date = event.target.value;
+                  })
+                }
+              />
+            </label>
+          </div>
+        </div>
+        {entry && (
+          <div className="form-delete-wrap">
+            <button
+              ref={deleteButton}
+              className="form-delete"
+              type="button"
+              onFocus={(event) => {
+                setSnap("expanded");
+                const target = event.currentTarget;
+                requestAnimationFrame(() =>
+                  target.scrollIntoView({ block: "nearest" }),
+                );
+              }}
+              onClick={() => {
+                setError("");
+                setConfirmDelete(true);
+              }}
+            >
+              Delete entry
+            </button>
+          </div>
+        )}
       </div>
     </>
   );

@@ -77,6 +77,16 @@
   font-weight: 600;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
+  transform-origin: center;
+  transition: transform 120ms var(--ease-out), background-color 150ms ease, color 150ms ease;
+}
+
+.add:enabled[data-pressed] { transform: scale(.98); }
+.add:disabled { transition: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .add { transition: opacity 80ms var(--ease-out), background-color 150ms ease, color 150ms ease; }
+  .add:enabled[data-pressed] { transform: none; opacity: .85; }
 }
 
 .add span:first-child {
