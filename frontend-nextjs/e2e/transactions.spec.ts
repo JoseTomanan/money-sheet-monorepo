@@ -176,7 +176,7 @@ entriesTest('bulk confirmation retains selections across direction filters', asy
   await expect(row).toHaveCount(0);
   await page.getByRole('button', { name: 'Delete', exact: true }).click();
   const confirmation = page.getByRole('dialog', { name: 'Delete entries' });
-  await expect(confirmation).toContainText('1 selected entries');
+  await expect(confirmation).toContainText('Delete 1 entry?');
   await confirmation.getByRole('button', { name: 'Delete', exact: true }).click();
   await page.getByRole('button', { name: 'All', exact: true }).click();
   await expect(row).toHaveCount(0);
