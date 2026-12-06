@@ -1,4 +1,21 @@
 import { test, expect } from "@playwright/test";
+
+test("command menu restores focus after keyboard and pointer dismissal", async ({ page }) => {
+  await page.goto("/");
+  const launcher = page.getByRole("button", { name: "Command menu" });
+  await page.keyboard.press("Control+k");
+  const menu = page.getByRole("dialog", { name: "Command menu" });
+  const search = menu.getByRole("combobox", { name: "Search commands" });
+  await search.fill("entry");
+  await page.keyboard.press("ArrowDown");
+  await expect(search).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(launcher).toBeFocused();
+
+  await launcher.click();
+  await menu.getByRole("button", { name: "Close command menu" }).click();
+  await expect(launcher).toBeFocused();
+});
 test("command search remains focused while arrows select and typing filters", async ({
   page,
 }) => {
