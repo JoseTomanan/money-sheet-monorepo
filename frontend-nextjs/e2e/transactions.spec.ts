@@ -108,7 +108,7 @@ entriesTest('confirms and deletes an existing entry', async ({ page }) => {
   await page.goto('/entries/?week=2026-11-29');
   const row = page.locator('[data-entry-row]').filter({ hasText: 'bon app' });
   await row.click();
-  await page.getByRole('dialog', { name: 'Edit entry' }).getByRole('button', { name: 'Delete entry' }).click();
+  await page.getByRole('dialog', { name: 'Edit entry' }).getByRole('button', { name: 'Delete entry' }).press('Enter');
   const confirmation = page.getByRole('dialog', { name: 'Delete entry' });
   await expect(confirmation).toBeVisible();
   await confirmation.getByRole('button', { name: 'Delete', exact: true }).click();
@@ -161,7 +161,7 @@ entriesTest('Ctrl+Enter cannot save the edit behind a delete confirmation', asyn
   await page.locator('[data-entry-row]').filter({ hasText: 'bon app' }).click();
   const edit = page.getByRole('dialog', { name: 'Edit entry' });
   await edit.getByLabel('Description').fill('Unsaved edit');
-  await edit.getByRole('button', { name: 'Delete entry' }).click();
+  await edit.getByRole('button', { name: 'Delete entry' }).press('Enter');
   await page.keyboard.press('Control+Enter');
   await expect(page.getByRole('dialog', { name: 'Delete entry' })).toBeVisible();
   await expect(page.getByText('Unsaved edit')).toHaveCount(0);
@@ -429,7 +429,7 @@ test('cancelling single-entry deletion returns focus to Edit', async ({ page }) 
   await page.goto('/entries/?week=2026-11-29');
   await page.locator('[data-entry-row]').filter({ hasText: 'bon app' }).click();
   const edit = page.getByRole('dialog', { name: 'Edit entry' });
-  await edit.getByRole('button', { name: 'Delete entry' }).click();
+  await edit.getByRole('button', { name: 'Delete entry' }).press('Enter');
   await page.getByRole('dialog', { name: 'Delete entry' }).getByRole('button', { name: 'Cancel' }).click();
   await expect(edit.getByRole('button', { name: 'Delete entry' })).toBeFocused();
   await expect(page.locator('[data-entry-row]').filter({ hasText: 'bon app' })).toHaveCount(1);

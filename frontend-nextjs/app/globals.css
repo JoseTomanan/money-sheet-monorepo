@@ -525,6 +525,12 @@ input:focus-visible {
 .overlay--sheet {
   z-index: 200;
 }
+.overlay--nested {
+  z-index: 202;
+}
+.settings.overlay-content--nested {
+  z-index: 203;
+}
 .sheet-surface {
   position: fixed;
   z-index: 201;
@@ -809,8 +815,8 @@ input:focus-visible {
 }
 
 @media (max-width: 1023px) {
-  .entry-edit { height: 65dvh; }
-  .entry-edit.expanded { height: 90dvh; }
+  .entry-delete-confirmation { height: 65dvh; }
+  .entry-delete-confirmation.expanded { height: 90dvh; }
   .page-heading {
     padding-bottom: 14px;
   }

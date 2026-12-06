@@ -414,17 +414,24 @@ function EntryForm({
               </div>
               </div>
               {entry && (
-                <button
-                  ref={deleteButton}
-                  className="form-delete"
-                  type="button"
-                  onClick={() => {
-                    setError("");
-                    setConfirmDelete(true);
-                  }}
-                >
-                  Delete entry
-                </button>
+                <div className="form-delete-wrap">
+                  <button
+                    ref={deleteButton}
+                    className="form-delete"
+                    type="button"
+                    onFocus={(event) => {
+                      setSnap("expanded");
+                      const target = event.currentTarget;
+                      requestAnimationFrame(() => target.scrollIntoView({ block: "nearest" }));
+                    }}
+                    onClick={() => {
+                      setError("");
+                      setConfirmDelete(true);
+                    }}
+                  >
+                    Delete entry
+                  </button>
+                </div>
               )}
               </div>
             </>

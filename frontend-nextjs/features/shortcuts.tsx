@@ -166,9 +166,9 @@ export function HelpButton({
         </button>
       </Dialog.Trigger>
       <Dialog.Portal>
-        <Dialog.Overlay className="overlay" />
+        <Dialog.Overlay className="overlay overlay--nested" />
         <Dialog.Content
-          className="settings"
+          className="settings overlay-content--nested"
           onKeyDownCapture={(event) => {
             if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
               event.preventDefault();

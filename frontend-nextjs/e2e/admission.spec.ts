@@ -100,7 +100,7 @@ test("single Delete cancels without a write, then removes only its Entry and res
   await row.press("Enter");
   const edit = page.getByRole("dialog", { name: "Edit entry" });
   const deleteEntry = edit.getByRole("button", { name: "Delete entry" });
-  await deleteEntry.click();
+  await deleteEntry.press("Enter");
   const confirm = page.getByRole("dialog", { name: "Delete entry" });
   await confirm.getByRole("button", { name: "Cancel" }).click();
   await expect(deleteEntry).toBeFocused();
