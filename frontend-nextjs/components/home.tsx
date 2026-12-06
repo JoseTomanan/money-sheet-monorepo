@@ -64,7 +64,11 @@ export function Home() {
   const entriesHref = "/entries/";
   return (
     <div className="home pb-24">
-      {store.balancesStale && <p role="status">Balances may be out of date.</p>}
+      {store.homeBalancesEstimated ? (
+        <p role="status">Estimated balances · awaiting sync</p>
+      ) : store.balancesStale ? (
+        <p role="status">{store.syncStatus.action === "Sync now" || store.syncStatus.phase === "busy" ? "Balances awaiting sync" : "Balances may be out of date."}</p>
+      ) : null}
       {store.error && (
         <LoadError message={store.error} retry={() => void store.retrySync()} />
       )}

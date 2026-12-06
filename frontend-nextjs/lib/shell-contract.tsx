@@ -35,6 +35,7 @@ type Contract = {
     id: string,
     payload?: unknown,
     returnFocus?: HTMLElement | null,
+    fallbackFocus?: HTMLElement | null,
   ) => void;
   closeOverlay: () => void;
 };
@@ -53,6 +54,7 @@ export function ShellProvider({ children }: { children: React.ReactNode }) {
   const [selectionMode, setSelectionMode] = useState(false);
   const [external, setExternalOverlay] = useState<string | null>(null);
   const focus = useRef<HTMLElement | null>(null);
+  const fallbackFocus = useRef<HTMLElement | null>(null);
   const registerCommands = useCallback<Contract["registerCommands"]>(
     (owner, items) => {
       setCommands((old) => ({ ...old, [owner]: items }));
@@ -78,7 +80,8 @@ export function ShellProvider({ children }: { children: React.ReactNode }) {
     [],
   );
   const openOverlay = useCallback<Contract["openOverlay"]>(
-    (id, payload, target) => {
+    (id, payload, target, fallback) => {
+      fallbackFocus.current = fallback ?? null;
       focus.current =
         target ??
         (document.activeElement instanceof HTMLElement
@@ -91,15 +94,16 @@ export function ShellProvider({ children }: { children: React.ReactNode }) {
   const closeOverlay = useCallback(() => {
     setActive(null);
     const target = focus.current;
+    const fallback = fallbackFocus.current;
     focus.current = null;
+    fallbackFocus.current = null;
     requestAnimationFrame(() => {
-      if (target?.isConnected) target.focus();
-      else
-        document
-          .querySelector<HTMLElement>(
+      if (target?.isConnected) target.focus({ preventScroll: true });
+      else {
+        (fallback?.isConnected ? fallback : document.querySelector<HTMLElement>(
             'nav[aria-label="Main navigation"] a[aria-current="page"]',
-          )
-          ?.focus();
+          ))?.focus({ preventScroll: true });
+      }
     });
   }, []);
   const value = useMemo<Contract>(
