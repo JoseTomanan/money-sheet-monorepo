@@ -124,8 +124,20 @@ function EntryForm({
   close: () => void;
   payload?: unknown;
 }) {
-  const entry = payload && typeof payload === "object" && "id" in payload ? payload as Entry : undefined;
-  const addOrigin = !entry && payload && typeof payload === "object" ? payload as { source?: "pointer" | "pull"; initialPull?: number; velocity?: number; touch?: boolean; keyboard?: boolean } : undefined;
+  const entry =
+    payload && typeof payload === "object" && "id" in payload
+      ? (payload as Entry)
+      : undefined;
+  const addOrigin =
+    !entry && payload && typeof payload === "object"
+      ? (payload as {
+          source?: "pointer" | "pull";
+          initialPull?: number;
+          velocity?: number;
+          touch?: boolean;
+          keyboard?: boolean;
+        })
+      : undefined;
   const keyboard = !!addOrigin?.keyboard;
   const dateInput = useRef<HTMLInputElement>(null);
   const deleteButton = useRef<HTMLButtonElement>(null);
@@ -134,41 +146,90 @@ function EntryForm({
   const swipe = useRef<ReturnType<typeof createAddEntrySwipe> | null>(null);
   const editDrag = useRef<{ id: number; state: DragState } | null>(null);
   const [snap, setSnap] = useState<Snap>("default");
-  const interaction = useRef<'pointer' | 'keyboard'>(addOrigin?.source ? 'pointer' : 'keyboard');
+  const interaction = useRef<"pointer" | "keyboard">(
+    addOrigin?.source ? "pointer" : "keyboard",
+  );
   const closing = useRef<number | null>(null);
   const openingFrames = useRef<number[]>([]);
-  function stopOpening() { openingFrames.current.forEach(cancelAnimationFrame); openingFrames.current = []; }
+  function stopOpening() {
+    openingFrames.current.forEach(cancelAnimationFrame);
+    openingFrames.current = [];
+  }
   function requestClose() {
-    if (entry || interaction.current !== 'pointer' || !sheet.current || !backdrop.current) { close(); return; }
+    if (
+      entry ||
+      interaction.current !== "pointer" ||
+      !sheet.current ||
+      !backdrop.current
+    ) {
+      close();
+      return;
+    }
     if (closing.current !== null) return;
     stopOpening();
-    sheet.current.style.pointerEvents = 'none';
-    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    sheet.current.style.pointerEvents = "none";
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const duration = reduced ? 80 : 250;
-    sheet.current.style.transition = reduced ? `opacity ${duration}ms cubic-bezier(.23,1,.32,1)` : `transform ${duration}ms cubic-bezier(.23,1,.32,1)`;
+    sheet.current.style.transition = reduced
+      ? `opacity ${duration}ms cubic-bezier(.23,1,.32,1)`
+      : `transform ${duration}ms cubic-bezier(.23,1,.32,1)`;
     backdrop.current.style.transition = `opacity ${duration}ms cubic-bezier(.23,1,.32,1)`;
-    if (reduced) sheet.current.style.opacity = '0'; else sheet.current.style.transform = 'translateY(100%)';
-    backdrop.current.style.opacity = '0';
+    if (reduced) sheet.current.style.opacity = "0";
+    else sheet.current.style.transform = "translateY(100%)";
+    backdrop.current.style.opacity = "0";
     closing.current = window.setTimeout(close, duration);
   }
-  useEffect(() => () => { stopOpening(); if (closing.current !== null) clearTimeout(closing.current); }, []);
+  useEffect(
+    () => () => {
+      stopOpening();
+      if (closing.current !== null) clearTimeout(closing.current);
+    },
+    [],
+  );
   function startOpeningMotion() {
-    if (entry || !addOrigin?.source || !sheet.current || !backdrop.current) return;
-    const node = sheet.current, overlay = backdrop.current;
+    if (entry || !addOrigin?.source || !sheet.current || !backdrop.current)
+      return;
+    const node = sheet.current,
+      overlay = backdrop.current;
     const height = node.offsetHeight || 1;
-    const pull = addOrigin.source === 'pull' ? Math.min(height, addOrigin.initialPull ?? 0) : 0;
-    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    node.style.transition = "none"; overlay.style.transition = "none";
-    if (reduced && addOrigin.source === 'pointer') node.style.opacity = '0';
-    else node.style.transform = `translateY(${height - pull}px)`;
+    const pull =
+      addOrigin.source === "pull"
+        ? Math.min(height, addOrigin.initialPull ?? 0)
+        : 0;
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    node.style.transition = "none";
+    overlay.style.transition = "none";
+    if (reduced && addOrigin.source === "pointer") node.style.opacity = "0";
+    else {
+      const restingTop = node.getBoundingClientRect().top;
+      node.style.transform = `translateY(${window.innerHeight - pull - restingTop}px)`;
+    }
     overlay.style.opacity = String(pull / height);
     let second = 0;
-    const first = requestAnimationFrame(() => { second = requestAnimationFrame(() => {
-      const duration = addOrigin.source === 'pull' ? (reduced ? 65 : Math.max(120, Math.min(250, (height - pull) / Math.max(0.4, addOrigin.velocity ?? 0)))) : (reduced ? 80 : 250);
-      node.style.transition = `${reduced && addOrigin.source === 'pointer' ? 'opacity' : 'transform'} ${duration}ms cubic-bezier(.23,1,.32,1)`;
-      overlay.style.transition = `opacity ${duration}ms cubic-bezier(.23,1,.32,1)`;
-      node.style.transform = 'translateY(0px)'; node.style.opacity = '1'; overlay.style.opacity = '1';
-    }); openingFrames.current.push(second); });
+    const first = requestAnimationFrame(() => {
+      second = requestAnimationFrame(() => {
+        const duration =
+          addOrigin.source === "pull"
+            ? reduced
+              ? 65
+              : Math.max(
+                  120,
+                  Math.min(
+                    250,
+                    (height - pull) / Math.max(0.4, addOrigin.velocity ?? 0),
+                  ),
+                )
+            : reduced
+              ? 80
+              : 250;
+        node.style.transition = `${reduced && addOrigin.source === "pointer" ? "opacity" : "transform"} ${duration}ms cubic-bezier(.23,1,.32,1)`;
+        overlay.style.transition = `opacity ${duration}ms cubic-bezier(.23,1,.32,1)`;
+        node.style.transform = "translateY(0px)";
+        node.style.opacity = "1";
+        overlay.style.opacity = "1";
+      });
+      openingFrames.current.push(second);
+    });
     openingFrames.current.push(first);
   }
   if (!swipe.current)
@@ -660,61 +721,209 @@ export function CommandMenuButton() {
 export function AddEntryButton() {
   const { activeOverlay, openOverlay, selectionMode } = useShell();
   const store = useFinancial();
-  const preview = useRef<HTMLDivElement>(null), shade = useRef<HTMLDivElement>(null);
-  const frame = useRef(0), distance = useRef(0), suppress = useRef(false);
-  const drag = useRef<{ id: number; x: number; y: number; origin: number; claimed: boolean; samples: { y: number; time: number }[] } | null>(null);
-  const disabled = !!activeOverlay || !!selectionMode || !store || store.loading || !!store.error;
+  const preview = useRef<HTMLDivElement>(null),
+    shade = useRef<HTMLDivElement>(null);
+  const frame = useRef(0),
+    distance = useRef(0),
+    suppress = useRef(false);
+  const drag = useRef<{
+    id: number;
+    x: number;
+    y: number;
+    origin: number;
+    claimed: boolean;
+    samples: { y: number; time: number }[];
+  } | null>(null);
+  const disabled =
+    !!activeOverlay ||
+    !!selectionMode ||
+    !store ||
+    store.loading ||
+    !!store.error;
   function paint(value: number) {
     distance.current = value;
     if (!preview.current || !shade.current) return;
-    preview.current.style.display = value > 0 ? 'block' : 'none';
-    shade.current.style.display = value > 0 ? 'block' : 'none';
+    preview.current.style.display = value > 0 ? "block" : "none";
+    shade.current.style.display = value > 0 ? "block" : "none";
     preview.current.style.transform = `translateY(calc(100% - ${value}px))`;
-    shade.current.style.opacity = String(Math.min(1, value / (preview.current.offsetHeight || 500)));
+    shade.current.style.opacity = String(
+      Math.min(1, value / (preview.current.offsetHeight || 500)),
+    );
   }
   function settle() {
     cancelAnimationFrame(frame.current);
-    const from = distance.current, start = performance.now();
-    const duration = matchMedia('(prefers-reduced-motion: reduce)').matches ? 65 : 190;
-    const step = (now: number) => { const progress = Math.min(1, (now - start) / duration); paint(from * (1 - progress) ** 3); if (progress < 1) frame.current = requestAnimationFrame(step); else paint(0); };
+    const from = distance.current,
+      start = performance.now();
+    const duration = matchMedia("(prefers-reduced-motion: reduce)").matches
+      ? 65
+      : 190;
+    const step = (now: number) => {
+      const progress = Math.min(1, (now - start) / duration);
+      paint(from * (1 - progress) ** 3);
+      if (progress < 1) frame.current = requestAnimationFrame(step);
+      else paint(0);
+    };
     frame.current = requestAnimationFrame(step);
   }
-  useEffect(() => { if (disabled) { drag.current = null; cancelAnimationFrame(frame.current); paint(0); } }, [disabled]);
-  useEffect(() => { const media = matchMedia('(min-width: 1024px)'); const cancel = () => { drag.current = null; cancelAnimationFrame(frame.current); paint(0); }; media.addEventListener('change', cancel); return () => { media.removeEventListener('change', cancel); cancelAnimationFrame(frame.current); }; }, []);
+  useEffect(() => {
+    if (disabled) {
+      drag.current = null;
+      cancelAnimationFrame(frame.current);
+      paint(0);
+    }
+  }, [disabled]);
+  useEffect(() => {
+    const media = matchMedia("(min-width: 1024px)");
+    const cancel = () => {
+      drag.current = null;
+      cancelAnimationFrame(frame.current);
+      paint(0);
+    };
+    media.addEventListener("change", cancel);
+    return () => {
+      media.removeEventListener("change", cancel);
+      cancelAnimationFrame(frame.current);
+    };
+  }, []);
   if (selectionMode) return null;
-  return <>
-    <div ref={shade} data-entry-preview-backdrop aria-hidden="true" inert className="overlay entry-preview-backdrop" />
-    <div ref={preview} data-entry-preview aria-hidden="true" inert className="settings entry-sheet entry-preview">
-      <div className="entry-drag-handle"><span /></div><h2>Add entry</h2><p className="muted">Record a transaction.</p>
-    </div>
-    <button className="add-launcher" aria-label="Add entry" disabled={disabled}
-      onPointerDown={(event) => {
-        if (!event.isPrimary || event.button !== 0 || disabled || matchMedia('(min-width: 1024px)').matches) return;
-        suppress.current = false; cancelAnimationFrame(frame.current); event.currentTarget.setPointerCapture(event.pointerId);
-        drag.current = { id: event.pointerId, x: event.clientX, y: event.clientY, origin: distance.current, claimed: false, samples: [{ y: event.clientY, time: event.timeStamp }] };
-      }}
-      onPointerMove={(event) => {
-        const d = drag.current; if (!d || d.id !== event.pointerId) return;
-        const dx = event.clientX - d.x, dy = event.clientY - d.y;
-        if (!d.claimed && Math.max(Math.abs(dx), Math.abs(dy)) >= 8) { if (Math.abs(dx) >= Math.abs(dy) || (d.origin === 0 && dy >= 0)) { drag.current = null; settle(); return; } d.claimed = true; }
-        if (!d.claimed) return;
-        paint(Math.max(0, d.origin - dy)); d.samples.push({ y: event.clientY, time: event.timeStamp });
-        while (d.samples.length > 2 && event.timeStamp - d.samples[1].time > 100) d.samples.shift();
-      }}
-      onPointerUp={(event) => {
-        const d = drag.current; if (!d || d.id !== event.pointerId) return; drag.current = null;
-        if (!d.claimed) { settle(); return; }
-        suppress.current = true; setTimeout(() => { suppress.current = false; }, 400);
-        const last = d.samples.at(-1)!, first = d.samples.find(sample => event.timeStamp - sample.time <= 100) ?? last;
-        const speed = (first.y - last.y) / Math.max(1, event.timeStamp - first.time), pull = distance.current;
-        if (pull >= 72 || (pull >= 32 && speed >= .55)) { paint(0); event.currentTarget.focus({ preventScroll: true }); openOverlay('add-entry', { source: 'pull', initialPull: pull, velocity: speed, touch: true }, event.currentTarget); }
-        else settle();
-      }}
-      onPointerCancel={(event) => { if (drag.current?.id === event.pointerId) { drag.current = null; settle(); } }}
-      onLostPointerCapture={(event) => { if (drag.current?.id === event.pointerId) { drag.current = null; settle(); } }}
-      onClick={(event) => { if (suppress.current) { suppress.current = false; return; } cancelAnimationFrame(frame.current); paint(0); openOverlay('add-entry', event.detail ? { source: 'pointer', touch: matchMedia('(pointer: coarse)').matches } : { keyboard: true }, event.currentTarget); }}
-    >+</button>
-  </>;
+  return (
+    <>
+      <div
+        ref={shade}
+        data-entry-preview-backdrop
+        aria-hidden="true"
+        inert
+        className="overlay entry-preview-backdrop"
+      />
+      <div
+        ref={preview}
+        data-entry-preview
+        aria-hidden="true"
+        inert
+        className="settings entry-sheet entry-preview"
+      >
+        <div className="entry-drag-handle">
+          <span />
+        </div>
+        <h2>Add entry</h2>
+        <p className="muted">Record a transaction.</p>
+      </div>
+      <button
+        className="add-launcher"
+        aria-label="Add entry"
+        disabled={disabled}
+        onPointerDown={(event) => {
+          if (
+            !event.isPrimary ||
+            event.button !== 0 ||
+            disabled ||
+            matchMedia("(min-width: 1024px)").matches
+          )
+            return;
+          suppress.current = false;
+          cancelAnimationFrame(frame.current);
+          event.currentTarget.setPointerCapture(event.pointerId);
+          drag.current = {
+            id: event.pointerId,
+            x: event.clientX,
+            y: event.clientY,
+            origin: distance.current,
+            claimed: false,
+            samples: [{ y: event.clientY, time: event.timeStamp }],
+          };
+        }}
+        onPointerMove={(event) => {
+          const d = drag.current;
+          if (!d || d.id !== event.pointerId) return;
+          const dx = event.clientX - d.x,
+            dy = event.clientY - d.y;
+          if (!d.claimed && Math.max(Math.abs(dx), Math.abs(dy)) >= 8) {
+            if (Math.abs(dx) >= Math.abs(dy) || (d.origin === 0 && dy >= 0)) {
+              drag.current = null;
+              settle();
+              return;
+            }
+            d.claimed = true;
+          }
+          if (!d.claimed) return;
+          paint(Math.max(0, d.origin - dy));
+          d.samples.push({ y: event.clientY, time: event.timeStamp });
+          while (
+            d.samples.length > 2 &&
+            event.timeStamp - d.samples[1].time > 100
+          )
+            d.samples.shift();
+        }}
+        onPointerUp={(event) => {
+          const d = drag.current;
+          if (!d || d.id !== event.pointerId) return;
+          drag.current = null;
+          if (!d.claimed) {
+            settle();
+            return;
+          }
+          suppress.current = true;
+          setTimeout(() => {
+            suppress.current = false;
+          }, 400);
+          const last = d.samples.at(-1)!,
+            first =
+              d.samples.find(
+                (sample) => event.timeStamp - sample.time <= 100,
+              ) ?? last;
+          const speed =
+              (first.y - last.y) / Math.max(1, event.timeStamp - first.time),
+            pull = distance.current;
+          if (pull >= 72 || (pull >= 32 && speed >= 0.55)) {
+            paint(0);
+            event.currentTarget.focus({ preventScroll: true });
+            openOverlay(
+              "add-entry",
+              {
+                source: "pull",
+                initialPull: pull,
+                velocity: speed,
+                touch: true,
+              },
+              event.currentTarget,
+            );
+          } else settle();
+        }}
+        onPointerCancel={(event) => {
+          if (drag.current?.id === event.pointerId) {
+            drag.current = null;
+            settle();
+          }
+        }}
+        onLostPointerCapture={(event) => {
+          if (drag.current?.id === event.pointerId) {
+            drag.current = null;
+            settle();
+          }
+        }}
+        onClick={(event) => {
+          if (suppress.current) {
+            suppress.current = false;
+            return;
+          }
+          cancelAnimationFrame(frame.current);
+          paint(0);
+          openOverlay(
+            "add-entry",
+            event.detail
+              ? {
+                  source: "pointer",
+                  touch: matchMedia("(pointer: coarse)").matches,
+                }
+              : { keyboard: true },
+            event.currentTarget,
+          );
+        }}
+      >
+        +
+      </button>
+    </>
+  );
 }
 
 export function TransactionsFeature() {
