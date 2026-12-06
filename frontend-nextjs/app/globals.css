@@ -303,20 +303,41 @@
   --overlay: var(--overlay-bg);
   --shadow: var(--shadow-card);
 }
-* {
+*, *::before, *::after {
   box-sizing: border-box;
 }
-body {
+
+html, body {
   margin: 0;
-  background: var(--app);
-  color: var(--fg);
-  font-family:
-    system-ui,
-    -apple-system,
-    sans-serif;
+  padding: 0;
+  overflow-x: hidden;
+  background: var(--app-bg);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  line-height: 1.5;
   -webkit-font-smoothing: antialiased;
+  min-height: 100dvh;
 }
-button {
+
+/* Grain adds depth to light surfaces. Dark surfaces use their fill to show elevation. */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 9999;
+  opacity: var(--grain-opacity);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 200px 200px;
+}
+
+::-webkit-scrollbar { display: none; }
+* { scrollbar-width: none; }
+
+button,
+input,
+select,
+textarea {
   font: inherit;
   color: inherit;
 }
@@ -501,6 +522,27 @@ input:focus-visible {
   background: var(--overlay);
   z-index: 10;
 }
+.overlay--sheet {
+  z-index: 200;
+}
+.sheet-surface {
+  position: fixed;
+  z-index: 201;
+  bottom: 0;
+  inset-inline: 0;
+  width: 100%;
+  max-width: var(--app-max-width);
+  max-height: 90dvh;
+  margin-inline: auto;
+  overflow-x: clip;
+  overflow-y: auto;
+  border-radius: 28px 28px 0 0;
+  padding: 0 env(safe-area-inset-right, 0px)
+    calc(2rem + env(safe-area-inset-bottom, 0px))
+    env(safe-area-inset-left, 0px);
+  background: var(--sheet-surface);
+  box-shadow: var(--shadow-sheet);
+}
 .settings {
   position: fixed;
   z-index: 11;
@@ -649,16 +691,17 @@ input:focus-visible {
   min-width: 0;
 }
 @font-face {
-  font-family: RobotoMono;
+  font-family: "Roboto Mono";
   src: url("/fonts/RobotoMono-VariableFont_wght.woff2") format("woff2");
   font-weight: 100 700;
+  font-style: normal;
   font-display: swap;
 }
 .hero-amount,
 .entry-amount,
 .category-amount,
 .entry-date {
-  font-family: RobotoMono, ui-monospace, monospace;
+  font-family: var(--font-mono);
 }
 .banner {
   height: 44px;
@@ -865,8 +908,7 @@ input:focus-visible {
 }
 .summary-value strong {
   font:
-    700 20px RobotoMono,
-    monospace;
+    700 20px var(--font-mono);
 }
 .summary-change {
   margin-top: 2px;
@@ -883,8 +925,7 @@ input:focus-visible {
 .summary-chart text {
   fill: var(--muted-foreground);
   font:
-    9px RobotoMono,
-    monospace;
+    9px var(--font-mono);
 }
 .pace-legend {
   display: flex;
@@ -1006,7 +1047,7 @@ input:focus-visible {
 .stats-flow strong,
 .stats-net strong,
 .stats-category strong {
-  font-family: RobotoMono, monospace;
+  font-family: var(--font-mono);
   font-size: 15px;
 }
 .stats-net {
@@ -1067,8 +1108,7 @@ input:focus-visible {
 .stats-category-line small {
   color: var(--muted-foreground);
   font:
-    11px RobotoMono,
-    monospace;
+    11px var(--font-mono);
 }
 .stats-category-line strong {
   min-width: 84px;
@@ -1130,8 +1170,7 @@ input:focus-visible {
 }
 .summary-columns section .section-heading span {
   font:
-    600 11px RobotoMono,
-    monospace;
+    600 11px var(--font-mono);
 }
 
 .add-launcher { position: fixed; right: max(1rem, env(safe-area-inset-right)); bottom: calc(6rem + env(safe-area-inset-bottom)); z-index: 10; width: 44px; height: 44px; border-radius: 50%; background: var(--accent); color: white; font-size: 1.5rem; }
