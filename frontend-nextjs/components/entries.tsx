@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from "react";
 import { createPortal } from "react-dom";
 import {
   weekStartOf,
@@ -20,7 +20,9 @@ const weekScrollPositions = new Map<string, number>();
 
 export function Entries() {
   const selectButton = useRef<HTMLButtonElement>(null);
-  const cancelButton = useRef<HTMLButtonElement>(null);
+  const desktopCancelButton = useRef<HTMLButtonElement>(null);
+  const mobileCancelButton = useRef<HTMLButtonElement>(null);
+  const bulkDeleteButton = useRef<HTMLButtonElement>(null);
   const view = useRef<HTMLDivElement>(null);
   const [weekPickerOpen, setWeekPickerOpen] = useState(false);
   const [weekSlot, setWeekSlot] = useState<HTMLElement | null>(null);
@@ -33,6 +35,7 @@ export function Entries() {
   const [category, setCategory] = useState("");
 
   const [selected, setSelected] = useState<Set<number>>(new Set());
+  const [selectionBarMotion, setSelectionBarMotion] = useState(false);
   const store = useFinancial();
   const hasSnapshot = store?.hasSnapshot;
   const shell = useShell();
@@ -171,14 +174,27 @@ export function Entries() {
       else next.add(id);
       return next;
     });
-  const cancel = () => {
+  const isPointerAction = (event?: MouseEvent<HTMLButtonElement>) =>
+    Boolean(event?.nativeEvent.isTrusted && event.detail > 0);
+  const cancel = (event?: MouseEvent<HTMLButtonElement>) => {
+    setSelectionBarMotion(isPointerAction(event));
     setSelectMode(false);
     setSelected(new Set());
-    requestAnimationFrame(() => selectButton.current?.focus());
+    requestAnimationFrame(() =>
+      selectButton.current?.focus({ preventScroll: true }),
+    );
   };
+  const openBulkDelete = (returnFocus = bulkDeleteButton.current) =>
+    shell.openOverlay(
+      "delete-entries",
+      { entries: selectedEntries, onAccepted: cancel },
+      returnFocus,
+      bulkDeleteButton.current,
+    );
   useEffect(() => {
     const keyboard = (event: KeyboardEvent) => {
       if (!selectMode || shell.activeOverlay || event.defaultPrevented || event.repeat) return;
+      if (selectionBarMotion) setSelectionBarMotion(false);
       const target = event.target as HTMLElement;
       if (target.closest("input, textarea, select, [contenteditable=true]"))
         return;
@@ -207,10 +223,7 @@ export function Entries() {
         selectedEntries.length
       ) {
         event.preventDefault();
-        shell.openOverlay("delete-entries", {
-          entries: selectedEntries,
-          onAccepted: cancel,
-        });
+        openBulkDelete();
       }
     };
     window.addEventListener("keydown", keyboard);
@@ -245,6 +258,37 @@ export function Entries() {
           />,
           weekSlot,
         )}
+      <div
+        className={selectMode ? "bulk-selection-bar selection-bar" : "bulk-selection-bar"}
+        data-open={selectMode}
+        data-motion={selectionBarMotion || undefined}
+        aria-hidden={!selectMode}
+        inert={!selectMode}
+      >
+        <button
+          ref={mobileCancelButton}
+          className="bulk-mobile-cancel"
+          onClick={cancel}
+        >
+          Cancel
+        </button>
+        <span className="bulk-selected-count">{selectedEntries.length} selected</span>
+        <button
+          ref={bulkDeleteButton}
+          className="bulk-delete-action"
+          disabled={!selectedEntries.length}
+          onClick={(event) => openBulkDelete(event.currentTarget)}
+        >
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <polyline points="3 6 5 6 21 6" />
+            <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+            <path d="M10 11v6" />
+            <path d="M14 11v6" />
+            <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
+          </svg>
+          Delete
+        </button>
+      </div>
       <div className="entries-heading">
         <div className="entries-title">
           <h1>Entries</h1>
@@ -263,7 +307,15 @@ export function Entries() {
           </svg>
           Redistribute
         </button>
-        {!selectMode && (
+        {selectMode ? (
+          <button
+            ref={desktopCancelButton}
+            className="bulk-desktop-cancel"
+            onClick={cancel}
+          >
+            Cancel
+          </button>
+        ) : (
           <button
             ref={selectButton}
             aria-label="Enter bulk-select mode"
@@ -271,9 +323,16 @@ export function Entries() {
               const moveFocus =
                 event.detail === 0 &&
                 document.activeElement === event.currentTarget;
+              setSelectionBarMotion(isPointerAction(event));
               setSelectMode(true);
-              if (moveFocus)
-                requestAnimationFrame(() => cancelButton.current?.focus());
+              if (moveFocus) {
+                requestAnimationFrame(() => {
+                  const action = window.matchMedia("(min-width: 1024px)").matches
+                    ? desktopCancelButton.current
+                    : mobileCancelButton.current;
+                  action?.focus({ preventScroll: true });
+                });
+              }
             }}
           >
             Select
@@ -281,33 +340,15 @@ export function Entries() {
         )}
       </div>
       {selectMode && (
-        <>
+        <div className="bulk-select-controls">
           <button
             className="bulk-select-all"
+            data-all-selected={allSelected || undefined}
             onClick={() => setSelected(allSelected ? new Set() : new Set(eligible.map((e) => e.id)))}
           >
             {allSelected ? "Clear all" : "Select all"}
           </button>
-          <div className="selection-bar">
-            <button ref={cancelButton} className="bulk-mobile-cancel" onClick={cancel}>
-              Cancel
-            </button>
-            <span>{selectedEntries.length} selected</span>
-            <button
-              className="bulk-delete-action"
-              aria-label="Delete"
-              disabled={!selectedEntries.length}
-              onClick={() =>
-                shell.openOverlay("delete-entries", {
-                  entries: selectedEntries,
-                  onAccepted: cancel,
-                })
-              }
-            >
-              Delete <span aria-hidden="true">({selectedEntries.length})</span>
-            </button>
-          </div>
-        </>
+        </div>
       )}
       <div className="entries-body">
         <div className="entries-filters">
@@ -424,6 +465,15 @@ export function Entries() {
                         }
                       }}
                     >
+                      {selectMode && (
+                        <span className="bulk-checkbox" aria-hidden="true">
+                          {selected.has(entry.id) && (
+                            <svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                              <polyline points="2 6 5 9 10 3" />
+                            </svg>
+                          )}
+                        </span>
+                      )}
                       <EntryRow
                         entry={entry}
                         position={positions[i]}

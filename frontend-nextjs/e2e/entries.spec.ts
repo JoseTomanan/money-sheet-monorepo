@@ -338,9 +338,7 @@ for (const width of [390, 1280]) {
     const row = page.getByRole("checkbox").first();
     await row.click();
     await expect(row).toHaveAttribute("aria-checked", "true");
-    expect(
-      await row.evaluate((el) => getComputedStyle(el, "::before").content),
-    ).toContain("\u2713");
+    await expect(row.locator(".bulk-checkbox svg")).toBeVisible();
     await expect(
       page.getByRole("button", { name: "Add entry", exact: true }),
     ).toHaveCount(0);

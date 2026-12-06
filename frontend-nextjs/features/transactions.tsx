@@ -10,7 +10,8 @@ import * as Dialog from "@radix-ui/react-dialog";
 import { useShell } from "../lib/shell-contract";
 import { useFinancial } from "../lib/financial";
 import { entryAmount } from "../../frontend/src/lib/amountField";
-import { isEditable } from "../../frontend/src/lib/keyboard";
+import { entryCountLabel } from "../../frontend/src/lib/entrySelection";
+import { guardEscape, isEditable } from "../../frontend/src/lib/keyboard";
 import { TagPicker } from "./tag-picker";
 import { createEntryWorkflow } from "../../frontend/src/lib/entryWorkflow";
 import type {
@@ -447,48 +448,56 @@ function DeleteEntries({
   payload: unknown;
 }) {
   const store = useFinancial();
+  const [open, setOpen] = useState(true);
   const [error, setError] = useState("");
+  const accepted = useRef(false);
   const { entries, onAccepted } = payload as {
     entries: Entry[];
     onAccepted: () => void;
   };
   return (
-    <Dialog.Root
-      open
-      onOpenChange={(open) => {
-        if (!open) close();
-      }}
-    >
+    <Dialog.Root open={open} onOpenChange={setOpen}>
       <Dialog.Portal>
-        <Dialog.Overlay className="overlay" />
+        <Dialog.Overlay className="overlay overlay--sheet bulk-confirm-overlay" />
         <Dialog.Content
-          className="settings bulk-confirm"
-          onCloseAutoFocus={(event) => event.preventDefault()}
+          className="sheet-surface bulk-confirm"
+          onEscapeKeyDown={guardEscape}
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            if (open) return;
+            close();
+            if (accepted.current) onAccepted();
+          }}
         >
-          <div className="bulk-confirm-handle" aria-hidden="true" />
-          <Dialog.Title aria-label="Delete entries">Delete {entries.length} {entries.length === 1 ? "entry" : "entries"}?</Dialog.Title>
-          <Dialog.Description>
-            This action cannot be undone. The selected {entries.length === 1 ? "entry" : "entries"} will be permanently removed.
-          </Dialog.Description>
-          {error && <p role="alert">{error}</p>}
+          <div className="bulk-confirm-handle" aria-hidden="true"><span /></div>
+          <div className="bulk-confirm-header">
+            <Dialog.Title aria-label="Delete entries">Delete {entryCountLabel(entries.length)}?</Dialog.Title>
+          </div>
+          <div className="bulk-confirm-body">
+            <Dialog.Description>
+              This action cannot be undone. The selected {entries.length === 1 ? "entry" : "entries"} will be permanently removed.
+            </Dialog.Description>
+            {error && <p role="alert">{error}</p>}
+          </div>
           <div className="bulk-confirm-actions">
             <button
               type="button"
               aria-label="Delete"
               onClick={() => {
+                if (!open) return;
                 const result = store?.submitDeleteEntries(
                   entries.map((entry) => entry.id),
                 );
                 if (result?.accepted) {
-                  onAccepted();
-                  close();
+                  accepted.current = true;
+                  setOpen(false);
                 } else
                   setError(result?.error ?? "Could not delete these entries.");
               }}
             >
               Delete {entries.length === 1 ? "entry" : `${entries.length} entries`}
             </button>
-            <button type="button" onClick={close}>Cancel</button>
+            <Dialog.Close asChild><button type="button">Cancel</button></Dialog.Close>
           </div>
         </Dialog.Content>
       </Dialog.Portal>

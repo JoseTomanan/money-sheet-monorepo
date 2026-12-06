@@ -1111,34 +1111,6 @@ input:focus-visible {
   cursor: pointer;
 }
 
-/* Bulk selection colors and checks build on the shared Entries rows. */
-.entries-view [aria-checked="true"] .entry {
-  background: color-mix(in srgb, var(--accent) 12%, var(--card));
-}
-.entries-view [role="checkbox"] .entry {
-  padding-left: 38px;
-}
-.entries-view [role="checkbox"]::before {
-  content: "";
-  position: absolute;
-  z-index: 1;
-  left: 12px;
-  top: 17px;
-  width: 16px;
-  height: 16px;
-  border: 2px solid var(--border);
-  border-radius: 5px;
-}
-.entries-view [role="checkbox"][aria-checked="true"]::before {
-  content: "?";
-  color: white;
-  background: var(--accent);
-  border-color: var(--accent);
-  font-size: 12px;
-  line-height: 12px;
-  text-align: center;
-}
-
 .load-error { margin: 20px 16px; padding: 20px; border: 1px solid #dc2626; border-radius: 14px; background: var(--card); overflow-wrap: anywhere; }
 .load-error p { color: var(--muted-foreground); }
 
@@ -1151,15 +1123,6 @@ input:focus-visible {
 .latest-card:focus-visible, .section-heading a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 main { padding-bottom: calc(120px + env(safe-area-inset-bottom)); }
 
-.selection-bar { position: fixed; z-index: 4; bottom: calc(84px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); width: min(calc(100% - 32px), 448px); display: flex; align-items: center; justify-content: space-between; gap: 2px; padding: 4px 6px; border: 1px solid var(--border); border-radius: 14px; background: var(--card); box-shadow: var(--shadow); }
-.selection-bar span { white-space: nowrap; font-size: 12px; }
-.selection-bar button { font-size: 12px; padding: 0 7px; white-space: nowrap; }
-.entries-view [role="checkbox"][aria-checked="true"]::before { content: "\2713"; }
-@media (min-width: 1024px) {
-  .selection-bar { width: min(100%, 960px); bottom: 64px; }
-}
-@media (min-width: 1280px) { .selection-bar { width: min(100%, 1120px); } }
-.selection-bar button:last-child { color: var(--destructive); background: var(--destructive-tint-strong); border: 1px solid var(--destructive-tint-border-strong); }
 .shortcut-switch { display: flex; align-items: center; gap: 8px; margin: 12px 0; }
 [role="option"][aria-selected="true"] { outline: 2px solid var(--ring); outline-offset: 2px; }
 [role="option"] { padding: 10px 12px; border-radius: 8px; cursor: pointer; }
