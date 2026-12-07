@@ -21,9 +21,8 @@ import "./settings.css";
 
 type Preference = "system" | "light" | "dark";
 
-function dockPressFeedback(link: HTMLAnchorElement | null) {
-  if (link) return pressFeedback(link).destroy;
-}
+const pressControls =
+  'button, a[href^="/"], [data-entry-row], [role="option"], label:has(> input:is([type="checkbox"], [type="radio"]):enabled)';
 
 function SettingsPanel() {
   const returnFocus = useRef<HTMLElement | null>(null);
@@ -489,6 +488,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const [month, setMonth] = useState("");
   const pathname = usePathname();
   const router = useRouter();
+  useEffect(() => pressFeedback(document.documentElement, pressControls).destroy, []);
   useEffect(() => {
     setMonth(
       new Date().toLocaleString("en-PH", { month: "long", year: "numeric" }),
@@ -545,7 +545,6 @@ export function Shell({ children }: { children: React.ReactNode }) {
             <nav className="dock" aria-label="Main navigation">
               <Link
                 href="/"
-                ref={dockPressFeedback}
                 aria-current={pathname === "/" ? "page" : undefined}
               >
                 <span className="dock-icon" aria-hidden="true">
@@ -557,7 +556,6 @@ export function Shell({ children }: { children: React.ReactNode }) {
               </Link>
               <Link
                 href="/entries/"
-                ref={dockPressFeedback}
                 aria-current={
                   pathname.startsWith("/entries") ? "page" : undefined
                 }
@@ -571,7 +569,6 @@ export function Shell({ children }: { children: React.ReactNode }) {
               </Link>
               <Link
                 href="/summary/"
-                ref={dockPressFeedback}
                 aria-current={
                   pathname.startsWith("/summary") ? "page" : undefined
                 }

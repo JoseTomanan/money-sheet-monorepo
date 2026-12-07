@@ -12,7 +12,6 @@ import { useFinancial } from "../lib/financial";
 import { entryAmount } from "../../frontend/src/lib/amountField";
 import { entryCountLabel } from "../../frontend/src/lib/entrySelection";
 import { guardEscape, isEditable } from "../../frontend/src/lib/keyboard";
-import { pressFeedback } from "../../frontend/src/lib/pressFeedback";
 import { TagPicker } from "./tag-picker";
 import { createEntryWorkflow } from "../../frontend/src/lib/entryWorkflow";
 import type {
@@ -27,10 +26,6 @@ import {
   type DragState,
   type Snap,
 } from "../../frontend/src/lib/dragGesture";
-
-function splitPressFeedback(button: HTMLButtonElement | null) {
-  if (button) return pressFeedback(button).destroy;
-}
 
 function EntryForm({
   close,
@@ -523,7 +518,6 @@ function EntryForm({
                   </span>
                 )}
                 <button
-                  ref={splitPressFeedback}
                   className={splitStyles.add}
                   aria-label="Add split"
                   type="button"
