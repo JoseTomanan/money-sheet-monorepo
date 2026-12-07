@@ -82,7 +82,6 @@
   cursor: pointer;
 }
 
-.sync-close:hover { color: var(--foreground); }
 .sync-details { margin-top: 12px; overflow-wrap: anywhere; }
 .sync-phase { margin: 0; font-size: 16px; font-weight: 600; line-height: 24px; }
 .sync-description { margin: 8px 0 0; font-size: 14px; line-height: 1.625; }
@@ -100,7 +99,10 @@
   cursor: pointer;
 }
 
-.sync-action:hover { background: var(--modal-divider, var(--border)); }
+@media (hover: hover) and (pointer: fine) {
+  .sync-close:hover { color: var(--foreground); }
+  .sync-action:hover { background: var(--modal-divider, var(--border)); }
+}
 :is(.sync-trigger, .sync-close, .sync-action):focus-visible { outline: 2px solid var(--accent); }
 .sync-trigger:focus-visible { outline-offset: -2px; }
 .sync-close:focus-visible { outline-offset: 0; }
