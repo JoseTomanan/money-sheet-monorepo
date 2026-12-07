@@ -40,8 +40,8 @@
   cursor: pointer;
 }
 
-.keyboard-help-trigger:hover {
-  color: var(--foreground);
+@media (hover: hover) and (pointer: fine) {
+  .keyboard-help-trigger:hover { color: var(--foreground); }
 }
 
 .keyboard-help-trigger:focus-visible,
@@ -153,7 +153,7 @@
   cursor: pointer;
 }
 
-.keyboard-help-switch:focus-within {
+.keyboard-help-switch:has(input:focus-visible) {
   outline: 2px solid var(--accent);
 }
 
