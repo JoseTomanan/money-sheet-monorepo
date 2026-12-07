@@ -59,6 +59,51 @@ test("main navigation opens Entries and browser Back returns Home", async ({
   await expect(page.getByText("On hand")).toBeVisible();
 });
 
+for (const width of [390, 1280]) {
+  test(`Entries keeps its layout when loading finishes at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 850 });
+    await page.emulateMedia({ reducedMotion: "reduce", colorScheme: width === 390 ? "dark" : "light" });
+    await seedConnection(page);
+    const entriesResponse = Promise.withResolvers<void>();
+    await interceptGas(page, async ({ action, route }) => {
+      if (action === "getCategories") {
+        await route.fulfill({ json: { categories: { FOOD: [] } } });
+        return true;
+      }
+      if (action !== "getEntries") return;
+      await entriesResponse.promise;
+      await route.fulfill({ json: { entries: [{
+        id: 1, row: 2, date: "2026-12-01", direction: "O", tag: "FOOD",
+        mainCategory: "FOOD", description: "Lunch", amount: 10,
+      }] } });
+      return true;
+    });
+
+    try {
+      await page.goto("/");
+      await page.getByRole("link", { name: "Entries", exact: true }).click();
+      const loading = page.getByRole("status", { name: "Loading your money sheet" });
+      await expect(loading).toBeVisible();
+      await expect(loading.getByRole("button")).toHaveCount(0);
+      const regions = [".entries-heading", ".entries-direction", ".entry"];
+      const measure = () => Promise.all([
+        page.locator(".topbar").boundingBox(),
+        ...regions.map((region) => page.locator("main").locator(region).first().boundingBox({ timeout: 2000 })),
+      ]);
+      const before = await measure();
+
+      entriesResponse.resolve();
+      await expect(page.getByRole("heading", { name: "Entries" })).toBeVisible();
+      await expect(page.getByRole("button", { name: /Choose week/ })).toBeVisible();
+      await expect(page.getByRole("group", { name: "Category" }).getByRole("button", { name: /Food/ })).toBeVisible();
+      await expect(loading).toHaveCount(0);
+      expect(await measure()).toEqual(before);
+    } finally {
+      entriesResponse.resolve();
+    }
+  });
+}
+
 test("legacy Entries bookmark opens the corresponding Sunday and preserves setup query", async ({
   page,
 }) => {
