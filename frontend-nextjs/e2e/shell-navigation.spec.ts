@@ -81,7 +81,7 @@ for (const width of [390, 1280])
     });
   }
 
-test.describe("touch dock", () => {
+test.describe("touch controls", () => {
   test.use({ viewport: { width: 390, height: 700 }, hasTouch: true, isMobile: true });
 
   test("shows a subdued fill on touch-down and clears it on cancel", async ({ page }) => {
@@ -106,6 +106,58 @@ test.describe("touch dock", () => {
     await entries.tap();
     await expect(page).toHaveURL(/\/entries\//);
   });
+
+  for (const colorScheme of ["light", "dark"] as const) {
+    test(`shell and Entries controls give immediate press feedback in ${colorScheme} mode`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+      await page.goto("/entries/");
+      const cdp = await page.context().newCDPSession(page);
+      const settings = page.getByRole("button", { name: "Settings" });
+      const select = page.getByRole("button", { name: "Enter bulk-select mode" });
+      const controls = [
+        [settings, "background-color"],
+        [page.getByRole("button", { name: /^Sync status:/ }), "background-color"],
+        [page.getByRole("button", { name: "Add entry", exact: true }), "opacity"],
+        [page.getByRole("button", { name: "Redistribute", exact: true }), "background-color"],
+        [select, "background-color"],
+        [page.getByRole("button", { name: /^Choose week/ }), "background-color"],
+        [page.locator("[data-entry-row]").first(), "opacity"],
+      ] as const;
+
+      for (const [control, feedback] of controls) {
+        await expect(control).toBeEnabled();
+        await control.scrollIntoViewIfNeeded();
+        const box = (await control.boundingBox())!;
+        const point = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+        const idle = await control.evaluate((element, property) => {
+          const style = getComputedStyle(element);
+          return { feedback: style.getPropertyValue(property), shadow: style.boxShadow };
+        }, feedback);
+
+        await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [point] });
+        await expect(control).toHaveAttribute("data-pressed", "");
+        await expect(control).not.toHaveCSS(feedback, idle.feedback);
+        await expect(control).toHaveCSS("box-shadow", idle.shadow);
+        await expect(control).toHaveCSS("outline-style", "none");
+        await expect(control).toHaveCSS("-webkit-tap-highlight-color", "rgba(0, 0, 0, 0)");
+        await expect(control).toHaveCSS("user-select", "none");
+
+        await cdp.send("Input.dispatchTouchEvent", { type: "touchCancel", touchPoints: [] });
+        await expect(control).not.toHaveAttribute("data-pressed");
+        await expect(control).toHaveCSS(feedback, idle.feedback);
+      }
+
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+      await settings.tap();
+      const dialog = page.getByRole("dialog", { name: "Settings" });
+      await expect(dialog).toBeVisible();
+      await expect(dialog.getByRole("textbox", { name: "GAS URL" })).toHaveCSS("user-select", "auto");
+      await dialog.getByRole("button", { name: "Close settings" }).tap();
+      await expect(dialog).toBeHidden();
+      await select.tap();
+      await expect(page.getByRole("checkbox").first()).toBeVisible();
+    });
+  }
 });
 
 test("Scroll to top follows reduced motion and hides at the top", async ({
