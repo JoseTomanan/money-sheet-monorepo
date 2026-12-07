@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import "./launcher.css";
 import Link from "next/link";
@@ -488,6 +488,32 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const [month, setMonth] = useState("");
   const pathname = usePathname();
   const router = useRouter();
+  const main = useRef<HTMLElement>(null);
+  const dockDestination = useRef<string | null>(null);
+
+  function trackDockNavigation(event: MouseEvent<HTMLAnchorElement>) {
+    const { detail, button, altKey, ctrlKey, metaKey, shiftKey, currentTarget } = event;
+    dockDestination.current =
+      detail > 0 && button === 0 && !altKey && !ctrlKey && !metaKey && !shiftKey
+        && currentTarget.pathname !== pathname
+        ? currentTarget.pathname
+        : null;
+  }
+
+  useLayoutEffect(() => {
+    const destination = dockDestination.current;
+    dockDestination.current = null;
+    const content = main.current;
+    if (pathname !== destination || !content?.animate) return;
+
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const animation = content.animate(
+      [{ opacity: reduced ? 0.9 : 0.65 }, { opacity: 1 }],
+      { duration: 160, easing: getComputedStyle(content).getPropertyValue("--ease-out").trim() },
+    );
+    return () => animation.cancel();
+  }, [pathname]);
+
   useEffect(() => pressFeedback(document.documentElement, pressControls).destroy, []);
   useEffect(() => {
     setMonth(
@@ -538,13 +564,14 @@ export function Shell({ children }: { children: React.ReactNode }) {
               <SettingsPanel />
             </div>
           </header>
-          <main>{children}</main>
+          <main ref={main}>{children}</main>
           <ScrollToTop pathname={pathname} />
           <AddEntryButton />
           <div className="dock-position">
             <nav className="dock" aria-label="Main navigation">
               <Link
                 href="/"
+                onClick={trackDockNavigation}
                 aria-current={pathname === "/" ? "page" : undefined}
               >
                 <span className="dock-icon" aria-hidden="true">
@@ -556,6 +583,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
               </Link>
               <Link
                 href="/entries/"
+                onClick={trackDockNavigation}
                 aria-current={
                   pathname.startsWith("/entries") ? "page" : undefined
                 }
@@ -569,6 +597,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
               </Link>
               <Link
                 href="/summary/"
+                onClick={trackDockNavigation}
                 aria-current={
                   pathname.startsWith("/summary") ? "page" : undefined
                 }
