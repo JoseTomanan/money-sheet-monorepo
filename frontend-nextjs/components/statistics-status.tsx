@@ -11,7 +11,9 @@ export function StatisticsStatus() {
       ? "Balances awaiting first update"
       : store.balancesStale || store.statisticsAwaitingSync
         ? "Balances awaiting sync"
-        : null;
+        : store.statsStale
+          ? "Statistics awaiting sync"
+          : null;
   return message ? <p className="stats-status" role="status">{message}</p> : null;
 }
 

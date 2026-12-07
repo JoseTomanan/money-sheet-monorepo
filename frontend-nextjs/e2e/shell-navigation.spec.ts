@@ -28,7 +28,7 @@ test("Home links support keyboard navigation to current week and Summary", async
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/summary\/$/);
   await expect(page.getByText("Funds health").first()).toBeVisible();
-  await page.getByRole("link", { name: /Deeper stats/ }).click();
+  await page.getByRole("link", { name: "Deeper statistics" }).click();
   await expect(
     page.getByRole("link", { name: "Back to Summary" }).first(),
   ).toBeVisible();

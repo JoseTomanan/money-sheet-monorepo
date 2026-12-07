@@ -17,7 +17,7 @@ test("Deeper stats changes rolling windows using the sheet totals", async ({
   page,
 }) => {
   await page.goto("/summary/");
-  await page.getByRole("link", { name: /Deeper stats/ }).click();
+  await page.getByRole("link", { name: "Deeper statistics" }).click();
   await expect(
     page.getByRole("heading", { name: "Deeper stats" }),
   ).toBeVisible();
@@ -33,7 +33,7 @@ test("Summary navigation, history and legacy bookmarks use native paths", async 
   await page.goto("/");
   await page.getByRole("link", { name: "Summary", exact: true }).click();
   await expect(page).toHaveURL(/\/summary\/$/);
-  await page.getByRole("link", { name: /Deeper stats/ }).click();
+  await page.getByRole("link", { name: "Deeper statistics" }).click();
   await expect(
     page.getByRole("link", { name: "Summary", exact: true }),
   ).toHaveAttribute("aria-current", "page");
@@ -79,7 +79,7 @@ for (const width of [390, 1280])
           () => document.documentElement.scrollWidth <= innerWidth,
         ),
       ).toBeTruthy();
-      await page.getByRole("link", { name: /Deeper stats/ }).click();
+      await page.getByRole("link", { name: "Deeper statistics" }).click();
       await expect(page.getByText("Where it went")).toBeVisible();
       expect(
         await page.evaluate(

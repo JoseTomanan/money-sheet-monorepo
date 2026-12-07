@@ -1,4 +1,4 @@
-﻿import { test, expect } from "@playwright/test";
+import { test, expect } from "@playwright/test";
 import type { Page, Route } from "@playwright/test";
 const url = "https://fixture.invalid/exec";
 async function seedConnection(page: Page) {
@@ -86,7 +86,7 @@ test("retains confirmed sheet statistics and reports stale after a malformed ref
   });
   await page.goto("/summary/");
   await expect(page.getByText("₱7,654.00")).toBeVisible();
-  await page.getByRole("link", { name: /Deeper stats/ }).click();
+  await page.getByRole("link", { name: "Deeper statistics" }).click();
   await expect(page.getByText("₱1,234.00")).toBeVisible();
   await page.getByRole("radio", { name: "3 months" }).check();
   await expect(page.getByText("₱4,567.00")).toBeVisible();
@@ -119,7 +119,7 @@ test("cold unavailable statistics leave confirmed budgets and Home usable", asyn
   await expect(
     page.getByText("Statistics unavailable", { exact: false }).first(),
   ).toBeVisible();
-  await page.getByRole("link", { name: /Deeper stats/ }).click();
+  await page.getByRole("link", { name: "Deeper statistics" }).click();
   await expect(
     page.getByText("Statistics unavailable.", { exact: false }),
   ).toBeVisible();
