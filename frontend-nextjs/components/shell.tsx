@@ -409,7 +409,11 @@ function HeaderContext({
   if (pathname.startsWith("/entries")) {
     return (
       <div id="entries-week-slot">
-        {loading && !coldError && <span className="home-context-placeholder" aria-hidden="true" />}
+        {!store?.hasSnapshot && !coldError && (
+          <span className="entries-week-placeholder" aria-hidden="true">
+            <span className="home-context-placeholder" />
+          </span>
+        )}
       </div>
     );
   }
