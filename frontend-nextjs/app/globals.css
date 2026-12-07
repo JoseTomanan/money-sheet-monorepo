@@ -343,6 +343,28 @@ textarea {
   color: inherit;
 }
 
+/* App controls draw their own pointer feedback. Keep text fields and content selectable. */
+:where(button, a[href^="/"], [data-entry-row], [role="option"],
+       label:has(> input:is([type="checkbox"], [type="radio"]))) {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: manipulation;
+}
+
+:where([data-pressed]:not(:disabled, [aria-disabled="true"])) {
+  opacity: .8;
+}
+
+.icon-button[data-pressed]:enabled,
+.sync-trigger[data-pressed]:enabled,
+.entries-heading > button[data-pressed]:enabled,
+#entries-week-slot [data-week-trigger][data-pressed]:enabled {
+  background-color: color-mix(in oklab, var(--foreground) 8%, transparent);
+  opacity: 1;
+}
+
 /* Match the Svelte Tailwind reset for native date fields. */
 ::-webkit-datetime-edit {
   display: inline-flex;
@@ -376,8 +398,10 @@ input:focus-visible {
   border-radius: 50%;
   cursor: pointer;
 }
-.icon-button:hover {
-  background: var(--border);
+@media (hover: hover) and (pointer: fine) {
+  .icon-button:hover:not([data-pressed]) {
+    background: var(--border);
+  }
 }
 .page-heading {
   padding: 12px 20px 0;
@@ -688,9 +712,7 @@ input:focus-visible {
 .entry-amount.negative { color: var(--destructive); font-weight: 600; }
 .skeleton-title,
 .skeleton-label,
-.skeleton-money,
-.skeleton-row,
-.skeleton-chip {
+.skeleton-row {
   background: var(--border);
   border-radius: 8px;
 }
@@ -702,26 +724,16 @@ input:focus-visible {
   height: 10px;
   width: 100px;
 }
-.skeleton-money {
-  height: 44px;
-  width: 180px;
-  margin-top: 8px;
-}
 .skeleton-row {
   height: 14px;
   flex: 1;
-}
-.skeleton-chip {
-  width: 96px;
-  height: 60px;
-  flex: none;
 }
 @keyframes shimmer {
   0%, 100% { opacity: 0.4; }
   50% { opacity: 0.8; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  :is(.loading-entries, .home.skeleton) :is(.skeleton-title, .skeleton-label, .skeleton-money, .skeleton-row, .skeleton-chip) {
+  :is(.loading-entries, .home.skeleton) :is(.skeleton-title, .skeleton-label, .skeleton-row) {
     animation: shimmer 1s ease-in-out infinite;
   }
 }
@@ -881,7 +893,7 @@ main { padding-bottom: calc(120px + env(safe-area-inset-bottom)); }
   line-height: 1.5;
   font-variant-numeric: tabular-nums;
 }
-.entries-heading > button {
+.entries-heading > :is(button, .loading-entry-action) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -895,10 +907,10 @@ main { padding-bottom: calc(120px + env(safe-area-inset-bottom)); }
   font-weight: 500;
   line-height: 1.5;
 }
-.entries-heading > .entries-redistribute {
-  padding-inline: 4px;
+.entries-heading > button {
   border-radius: var(--radius-sm);
 }
+.entries-heading > .entries-redistribute { padding-inline: 4px; }
 
 .entries-filters {
   position: sticky;
@@ -927,7 +939,7 @@ main { padding-bottom: calc(120px + env(safe-area-inset-bottom)); }
   border-radius: var(--radius-md);
   background: var(--segment-track, var(--muted));
 }
-.entries-direction button {
+.entries-direction :is(button, .loading-filter-option) {
   min-height: 44px;
   min-width: 44px;
   padding: 0 8px;
@@ -938,7 +950,7 @@ main { padding-bottom: calc(120px + env(safe-area-inset-bottom)); }
   line-height: 16px;
   white-space: nowrap;
 }
-.entries-direction button[aria-pressed="true"] {
+.entries-direction :is(button[aria-pressed="true"], .loading-filter-option:first-child) {
   background: var(--segment-selected, var(--card));
   color: var(--foreground);
   box-shadow: 0 1px 3px 0 rgb(0 0 0 / .1), 0 1px 2px -1px rgb(0 0 0 / .1);
@@ -953,7 +965,7 @@ main { padding-bottom: calc(120px + env(safe-area-inset-bottom)); }
   overflow-x: auto;
   scrollbar-width: none;
 }
-.entries-categories button {
+.entries-categories :is(button, .loading-filter-option) {
   display: flex;
   flex: none;
   align-items: center;
@@ -969,7 +981,7 @@ main { padding-bottom: calc(120px + env(safe-area-inset-bottom)); }
   white-space: nowrap;
   transition: background .15s, color .15s;
 }
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .entries-categories button:hover { background: var(--muted); }
 }
 .entries-categories button[aria-pressed="true"] {
@@ -1059,6 +1071,7 @@ main { padding-bottom: calc(120px + env(safe-area-inset-bottom)); }
   min-width: 44px;
   padding: 0;
   border: 0;
+  border-radius: var(--radius-sm);
   background: transparent;
   color: var(--muted-foreground);
   cursor: pointer;
@@ -1075,6 +1088,11 @@ main { padding-bottom: calc(120px + env(safe-area-inset-bottom)); }
   margin-left: 1px;
   opacity: .7;
   pointer-events: none;
+}
+.entries-week-placeholder {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
 }
 .week-options {
   position: fixed;
@@ -1119,7 +1137,7 @@ main { padding-bottom: calc(120px + env(safe-area-inset-bottom)); }
   color: var(--accent);
   font-weight: 500;
 }
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .week-options button[data-week-key]:not([aria-current]):hover,
   .week-options-more:hover,
   .week-options-advanced button:hover {
@@ -1182,7 +1200,9 @@ main { padding-bottom: calc(120px + env(safe-area-inset-bottom)); }
   .app:has(.entries-view) .topbar { padding: 24px 24px 0; }
   .entries-heading { padding-inline: 24px; padding-bottom: 12px; }
   .entries-title h1 { font-size: 30px; }
-  .entries-heading > button, #entries-week-slot [data-week-trigger] {
+  .entries-heading > :is(button, .loading-entry-action),
+  #entries-week-slot [data-week-trigger],
+  .entries-week-placeholder {
     min-height: 32px;
     min-width: 0;
   }
@@ -1214,7 +1234,7 @@ main { padding-bottom: calc(120px + env(safe-area-inset-bottom)); }
     gap: 2px;
     overflow: visible;
   }
-  .entries-categories button { min-height: 32px; min-width: 0; }
+  .entries-categories :is(button, .loading-filter-option) { min-height: 32px; min-width: 0; }
   .entries-list { margin: 0; padding-bottom: 72px; }
   .entries-view:has(.selection-bar) .entries-list { padding-bottom: 140px; }
 }

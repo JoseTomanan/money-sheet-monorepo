@@ -147,6 +147,7 @@
   justify-content: flex-end;
   gap: 4px;
   margin-top: 2px;
+  min-height: 1lh;
   color: var(--muted-foreground);
 }
 
@@ -205,6 +206,7 @@
   display: block;
   width: 100%;
   height: auto;
+  aspect-ratio: 320 / 110;
 }
 
 .summary-chart text {
@@ -500,18 +502,32 @@
   .summary-skeleton { animation: shimmer 1s ease-in-out infinite; }
 }
 
-.summary-title-skeleton { width: 160px; height: 28px; }
-.summary-dot-skeleton { width: 10px; height: 10px; border-radius: var(--radius-pill); }
+.summary-skeleton.summary-dot {
+  --category-light: var(--border);
+  --category-dark: var(--border);
+  border-radius: var(--radius-pill);
+}
+.summary-title-skeleton,
+.summary-section-skeleton,
+.summary-value-skeleton,
+.summary-pace-headline-skeleton {
+  display: inline-block;
+  vertical-align: middle;
+}
+.summary-title-skeleton { width: 120px; height: 23px; }
+.summary-route-skeleton { width: 88px; height: 10px; }
 .summary-name-skeleton { width: 90px; height: 14px; }
 .summary-value-skeleton { width: 80px; height: 18px; }
 .summary-section-skeleton { width: 100px; height: 10px; }
-.pace-card-loading { padding-block: 16px; }
-.pace-skeleton { height: 110px; }
+.summary-pace-headline-skeleton { width: 106px; height: 10px; }
+.pace-legend-loading { min-height: calc(1lh + 8px); }
+.pace-legend-loading > span { width: 68px; height: 8px; }
+.pace-legend-loading > span + span { width: 46px; }
+.pace-legend-loading > span::before { content: none; }
 
 .summary-change-skeleton {
-  display: inline-block;
-  width: 64px;
-  height: 12px;
+  width: 96px;
+  height: 10px;
   border-radius: 4px;
 }
 

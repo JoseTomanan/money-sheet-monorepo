@@ -6,25 +6,56 @@ import "./financial-load-state.css";
 export function EntriesLoading() {
   return (
     <div
-      className="loading-entries"
+      className="entries-view loading-entries"
       role="status"
       aria-label="Loading your money sheet"
     >
-      <div className="loading-heading" aria-hidden="true">
-        <div className="skeleton-title" />
+      <div className="entries-heading" aria-hidden="true">
+        <div className="entries-title">
+          <h1><span className="skeleton-title" /></h1>
+          <span className="entries-count"><span className="skeleton-label" /></span>
+        </div>
+        <span className="entries-redistribute loading-entry-action"><span className="skeleton-label" /></span>
+        <span className="loading-entry-action"><span className="skeleton-label" /></span>
       </div>
-      <div className="loading-filters" aria-hidden="true">
-        {[0, 1, 2].map((filter) => <div className="skeleton-chip" key={filter} />)}
-      </div>
-      <div className="loading-subheading skeleton-title" aria-hidden="true" />
-      <div className="loading-rows" aria-hidden="true">
-        {Array.from({ length: 6 }, (_, row) => (
-          <div className="flex items-center gap-3 py-2" key={row}>
-            <div className="loading-date skeleton-label" />
-            <div className="skeleton-row" />
-            <div className="loading-amount skeleton-row" />
+      <div className="entries-body" aria-hidden="true">
+        <div className="entries-filter-panel">
+          <div className="entries-filters">
+            <div className="entries-direction">
+              {[24, 52, 48].map((width) => (
+                <span className="loading-filter-option" key={width}>
+                  <span className="skeleton-label" style={{ width }} />
+                </span>
+              ))}
+            </div>
+            <div className="entries-categories">
+              {[28, 52, 64, 44].map((width) => (
+                <span className="loading-filter-option" key={width}>
+                  <span className="skeleton-label" style={{ width }} />
+                </span>
+              ))}
+            </div>
           </div>
-        ))}
+        </div>
+        <div className="entries-list">
+          <div className="entries-date-groups">
+            {[[96, 134], [124], [148, 86, 110]].map((widths) => (
+              <div className="date-group" key={widths[0]}>
+                {widths.map((width) => (
+                  <div className="entry" key={width}>
+                    <span className="entry-date"><span className="skeleton-label" /></span>
+                    <span className="entry-stripe skeleton-label" />
+                    <span className="entry-description-band">
+                      <span className="skeleton-row" style={{ width }} />
+                    </span>
+                    <span className="entry-amount-wrap"><span className="skeleton-row" /></span>
+                  </div>
+                ))}
+              </div>
+            ))}
+            <span className="entries-add entries-add-populated"><span className="skeleton-label" /></span>
+          </div>
+        </div>
       </div>
     </div>
   );

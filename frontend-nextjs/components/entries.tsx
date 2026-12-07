@@ -447,7 +447,7 @@ export function Entries() {
                             ? toggle(entry.id)
                             : shell.openOverlay(
                                 "edit-entry",
-                                entry,
+                                { entry, pointer: e.detail > 0 },
                                 e.currentTarget,
                                 selectButton.current,
                               );

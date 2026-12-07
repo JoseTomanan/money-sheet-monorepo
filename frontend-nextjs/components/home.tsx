@@ -25,37 +25,54 @@ export function Home() {
         aria-label="Loading your money sheet"
       >
         <div className="page-heading">
-          <div className="skeleton-title" />
+          <h1 aria-hidden="true"><span className="skeleton-title" /></h1>
         </div>
         <div className="columns">
           <div>
-            <div className="hero home-hero-placeholder">
-              <div className="skeleton-label" />
-              <div className="skeleton-money" />
+            <div className="hero card-hero">
+              <div className="home-card-label"><span className="skeleton-label" /></div>
+              <div className="hero-amount">
+                <span><span className="skeleton-label" /></span>
+              </div>
             </div>
-            <div className="home-section-placeholder">
-              <div className="skeleton-label" />
+            <div className="section-heading">
+              <h2 aria-hidden="true"><span className="skeleton-label" /></h2>
+              <span className="skeleton-label home-link-placeholder" />
             </div>
-            <div className="entries home-rows-placeholder">
-              {[0, 1].map((row) => (
-                <div className="home-row-placeholder" key={row}>
-                  <div className="skeleton-label" />
-                  <div className="skeleton-row" />
-                  <div className="skeleton-row" />
+            <div className="entries latest-card">
+              {[88, 64].map((width) => (
+                <div className="entry" key={width}>
+                  <span className="entry-date"><span className="skeleton-label" /></span>
+                  <span className="entry-stripe skeleton-label" />
+                  <div className="entry-description-band">
+                    <span className="skeleton-row" style={{ width }} />
+                  </div>
+                  <span className="entry-amount-wrap"><span className="skeleton-row" /></span>
                 </div>
               ))}
             </div>
           </div>
-          <div>
-            <div className="home-section-placeholder">
-              <div className="skeleton-label" />
+          <section className="categories">
+            <div className="section-heading">
+              <h2 aria-hidden="true"><span className="skeleton-label" /></h2>
+              <span className="skeleton-label home-link-placeholder" />
             </div>
-            <div className="home-chips-placeholder">
-              {[0, 1, 2, 3, 4].map((n) => (
-                <div className="skeleton-chip" key={n} />
-              ))}
+            <div className="home-category-rail">
+              <div className="category-list">
+                {CATEGORY_ORDER.map((key) => (
+                  <div className="category" key={key}>
+                    <div className="category-label">
+                      <span className="dot skeleton-label" />
+                      <span className="skeleton-label" />
+                    </div>
+                    <div className="category-amount">
+                      <span><span className="skeleton-label" /></span>
+                    </div>
+                  </div>
+                ))}
+              </div>
             </div>
-          </div>
+          </section>
         </div>
       </div>
     );

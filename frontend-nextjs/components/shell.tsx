@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import "./launcher.css";
 import Link from "next/link";
@@ -12,6 +12,7 @@ import {
 import { RealAdapter, userMessage } from "../../frontend/src/lib/adapter-real";
 import { ShellProvider, useShell } from "../lib/shell-contract";
 import { normalizeHomeHash, normalizeEntriesHash } from "../lib/routing.mjs";
+import { pressFeedback } from "../../frontend/src/lib/pressFeedback";
 import { FeatureWiring } from "./feature-wiring";
 import { AddEntryButton, CommandMenuButton } from "../features/transactions";
 import { SyncStatus } from "./sync-status";
@@ -19,6 +20,10 @@ import { HelpButton, useCharacterShortcuts } from "../features/shortcuts";
 import "./settings.css";
 
 type Preference = "system" | "light" | "dark";
+
+const pressControls =
+  'button, a[href^="/"], [data-entry-row], [role="option"], label:has(> input:is([type="checkbox"], [type="radio"]):enabled)';
+
 function SettingsPanel() {
   const returnFocus = useRef<HTMLElement | null>(null);
   const { setExternalOverlay, registerCommands } = useShell();
@@ -409,7 +414,11 @@ function HeaderContext({
   if (pathname.startsWith("/entries")) {
     return (
       <div id="entries-week-slot">
-        {loading && !coldError && <span className="home-context-placeholder" aria-hidden="true" />}
+        {!store?.hasSnapshot && !coldError && (
+          <span className="entries-week-placeholder" aria-hidden="true">
+            <span className="home-context-placeholder" />
+          </span>
+        )}
       </div>
     );
   }
@@ -479,6 +488,33 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const [month, setMonth] = useState("");
   const pathname = usePathname();
   const router = useRouter();
+  const main = useRef<HTMLElement>(null);
+  const dockDestination = useRef<string | null>(null);
+
+  function trackDockNavigation(event: MouseEvent<HTMLAnchorElement>) {
+    const { detail, button, altKey, ctrlKey, metaKey, shiftKey, currentTarget } = event;
+    dockDestination.current =
+      detail > 0 && button === 0 && !altKey && !ctrlKey && !metaKey && !shiftKey
+        && currentTarget.pathname !== pathname
+        ? currentTarget.pathname
+        : null;
+  }
+
+  useLayoutEffect(() => {
+    const destination = dockDestination.current;
+    dockDestination.current = null;
+    const content = main.current;
+    if (pathname !== destination || !content?.animate) return;
+
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const animation = content.animate(
+      [{ opacity: reduced ? 0.9 : 0.65 }, { opacity: 1 }],
+      { duration: 160, easing: getComputedStyle(content).getPropertyValue("--ease-out").trim() },
+    );
+    return () => animation.cancel();
+  }, [pathname]);
+
+  useEffect(() => pressFeedback(document.documentElement, pressControls).destroy, []);
   useEffect(() => {
     setMonth(
       new Date().toLocaleString("en-PH", { month: "long", year: "numeric" }),
@@ -528,12 +564,16 @@ export function Shell({ children }: { children: React.ReactNode }) {
               <SettingsPanel />
             </div>
           </header>
-          <main>{children}</main>
+          <main ref={main}>{children}</main>
           <ScrollToTop pathname={pathname} />
           <AddEntryButton />
           <div className="dock-position">
             <nav className="dock" aria-label="Main navigation">
-              <Link href="/" aria-current={pathname === "/" ? "page" : undefined}>
+              <Link
+                href="/"
+                onClick={trackDockNavigation}
+                aria-current={pathname === "/" ? "page" : undefined}
+              >
                 <span className="dock-icon" aria-hidden="true">
                   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                     <path d="M3 9.5L12 3l9 6.5V21a1 1 0 0 1-1 1h-5v-7h-6v7H4a1 1 0 0 1-1-1V9.5z" />
@@ -543,6 +583,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
               </Link>
               <Link
                 href="/entries/"
+                onClick={trackDockNavigation}
                 aria-current={
                   pathname.startsWith("/entries") ? "page" : undefined
                 }
@@ -556,6 +597,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
               </Link>
               <Link
                 href="/summary/"
+                onClick={trackDockNavigation}
                 aria-current={
                   pathname.startsWith("/summary") ? "page" : undefined
                 }
