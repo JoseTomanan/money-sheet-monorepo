@@ -232,15 +232,11 @@ export function Entries() {
   if (!store?.hasSnapshot) {
     if (!store?.error) return <FinancialLoading entries />;
     return (
-      <>
-        <div className="page-heading">
-          <h1>Entries</h1>
-        </div>
-        <LoadError
-          message={store.error}
-          retry={() => void store.refreshAll()}
-        />
-      </>
+      <LoadError
+        title="Entries"
+        message={store.error}
+        retry={() => void store.refreshAll()}
+      />
     );
   }
   return (

@@ -592,7 +592,7 @@ test("failed refresh retains confirmed balances and marks them stale", async ({
   await page.getByRole("button", { name: "Sync status" }).click();
   await page.getByRole("button", { name: "Refresh data" }).click();
   await page.getByRole("button", { name: "Close sync status" }).click();
-  await expect(page.getByText("Balances may be out of date")).toBeVisible();
+  await expect(page.getByText("Balances awaiting sync")).toBeVisible();
   await expect(page.getByText("1,234.00")).toBeVisible();
 });
 

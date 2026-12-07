@@ -15,7 +15,7 @@ export function Home() {
   const store = useFinancial();
   if (store?.error && !store.hasSnapshot)
     return (
-      <LoadError message={store.error} retry={() => void store.retrySync()} />
+      <LoadError title="Home" message={store.error} retry={() => void store.refreshAll()} />
     );
   if (!store?.hasSnapshot || store.loading)
     return (
@@ -77,7 +77,7 @@ export function Home() {
       {store.homeBalancesEstimated ? (
         <p className="home-balance-status" role="status">Estimated balances · awaiting sync</p>
       ) : store.balancesStale ? (
-        <p className="home-balance-status" role="status">{store.syncStatus.action === "Sync now" || store.syncStatus.phase === "busy" ? "Balances awaiting sync" : "Balances may be out of date."}</p>
+        <p className="home-balance-status" role="status">Balances awaiting sync</p>
       ) : null}
       <div className="columns">
         <div>

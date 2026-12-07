@@ -1,7 +1,6 @@
 ﻿"use client";
 import { useEffect, useRef, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
-import { X } from "lucide-react";
 import { useFinancial } from "../lib/financial";
 import { useShell } from "../lib/shell-contract";
 import "./sync-status.css";
@@ -120,21 +119,24 @@ export function SyncStatus() {
           }}
           className="sync-trigger"
           aria-label={`Sync status: ${status.phase}`}
+          aria-description={status.detail}
+          title={status.detail}
+          data-sync-phase={status.phase}
         >
-          <span className={`sync-dot ${status.phase}`} aria-hidden="true" />
+          <span className={`sync-dot ${status.phase}`} data-sync-dot aria-hidden="true" />
         </button>
       </Dialog.Trigger>
       <Dialog.Portal>
         <Dialog.Overlay
           ref={overlay}
-          className="overlay"
+          className="sync-overlay"
           onPointerDown={() => {
             interaction.current = "pointer";
           }}
         />
         <Dialog.Content
           ref={content}
-          className="settings sync-panel"
+          className="sync-panel"
           data-sync-motion={motion ? "pointer" : undefined}
           onOpenAutoFocus={enter}
           onPointerDownCapture={() => {
@@ -148,22 +150,24 @@ export function SyncStatus() {
             }
           }}
         >
-          <div className="settings-heading">
+          <div className="sync-heading">
             <Dialog.Title>Sync status</Dialog.Title>
             <Dialog.Close asChild>
-              <button className="icon-button" aria-label="Close sync status">
-                <X size={20} aria-hidden="true" />
+              <button className="sync-close" aria-label="Close sync status">
+                <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                  <path d="m6 6 12 12M6 18 18 6" />
+                </svg>
               </button>
             </Dialog.Close>
           </div>
           <section className="sync-details" role="status" aria-label="Sync details">
-          <h3 className={`sync-phase ${status.phase}`}>{phaseLabel}</h3>
-          <Dialog.Description>{status.detail}</Dialog.Description>
-          {workflow.lastUpdated != null && (
-            <p>
-              Last updated <time dateTime={new Date(workflow.lastUpdated).toISOString()}>{new Date(workflow.lastUpdated).toLocaleTimeString("en-PH", { hour: "numeric", minute: "2-digit" })}</time>
-            </p>
-          )}
+            <h3 className={`sync-phase ${status.phase}`}>{phaseLabel}</h3>
+            <Dialog.Description className="sync-description">{status.detail}</Dialog.Description>
+            {workflow.lastUpdated != null && (
+              <p className="sync-updated">
+                Last updated <time dateTime={new Date(workflow.lastUpdated).toISOString()}>{new Date(workflow.lastUpdated).toLocaleTimeString("en-PH", { hour: "numeric", minute: "2-digit" })}</time>
+              </p>
+            )}
           </section>
           {status.action && (
             <button className="sync-action" onClick={() => void workflow.retrySync()}>

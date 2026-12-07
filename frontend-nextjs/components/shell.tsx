@@ -404,13 +404,25 @@ function HeaderContext({
   month: string;
 }) {
   const store = useFinancial();
+  const coldError = !!store?.error && !store.hasSnapshot;
+  const loading = !store?.hasSnapshot || store.loading;
+  if (pathname.startsWith("/entries")) {
+    return (
+      <div id="entries-week-slot">
+        {loading && !coldError && <span className="home-context-placeholder" aria-hidden="true" />}
+      </div>
+    );
+  }
+  if (coldError) return null;
   if (pathname === "/") {
-    return !store?.hasSnapshot || store.loading
+    return loading
       ? <span className="home-context-placeholder" aria-hidden="true" />
       : <span>{month}</span>;
   }
   if (pathname === "/summary/" || pathname === "/summary")
-    return <span>Funds health</span>;
+    return loading
+      ? <span className="home-context-placeholder" aria-hidden="true" />
+      : <span>Funds health</span>;
   return <Link className="stats-back" href="/summary/" aria-label="Back to Summary"><span aria-hidden="true">‹</span> Summary</Link>;
 }
 function ScrollToTop({ pathname }: { pathname: string }) {
@@ -498,16 +510,12 @@ export function Shell({ children }: { children: React.ReactNode }) {
         <FeatureWiring />
         <MockBanner />
         <div className="app">
+          <SyncStatus />
           <header className="topbar flex items-center justify-between">
             <div className="brand text-muted-foreground">
-              {pathname.startsWith("/entries") ? (
-                <div id="entries-week-slot" />
-              ) : (
-                <HeaderContext pathname={pathname} month={month} />
-              )}
+              <HeaderContext pathname={pathname} month={month} />
             </div>
             <div className="header-actions">
-              <SyncStatus />
               <CommandMenuButton />
               <HelpButton className="icon-button desktop-help-slot" />
               <SettingsPanel />
