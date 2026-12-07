@@ -347,69 +347,71 @@ export function Entries() {
         </div>
       )}
       <div className="entries-body">
-        <div className="entries-filters">
-          <div
-            className="entries-direction"
-            role="group"
-            aria-label="Direction"
-          >
-            {(
-              [
-                ["all", "All"],
-                ["O", "Outgoing"],
-                ["I", "Incoming"],
-              ] as const
-            ).map(([value, label]) => (
-              <button
-                key={value}
-                type="button"
-                aria-pressed={direction === value}
-                onClick={() => {
-                  setDirection(value);
-                  setCategory("");
-                }}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-          {Object.keys(store.categories).length > 0 && (
+        <div className="entries-filter-panel">
+          <div className="entries-filters">
             <div
-              className="entries-categories"
+              className="entries-direction"
               role="group"
-              aria-label="Category"
+              aria-label="Direction"
             >
-              <button aria-pressed={!category} onClick={() => setCategory("")}>
-                All <span>{directionEntries.length}</span>
-              </button>
-              {CATEGORY_ORDER.filter((key) =>
-                Object.hasOwn(store.categories, key) &&
-                directionEntries.some((entry) => entry.mainCategory === key),
-              ).map((key) => (
+              {(
+                [
+                  ["all", "All"],
+                  ["O", "Outgoing"],
+                  ["I", "Incoming"],
+                ] as const
+              ).map(([value, label]) => (
                 <button
-                  key={key}
-                  aria-pressed={category === key}
-                  onClick={() => setCategory(category === key ? "" : key)}
-                  style={{
-                    "--category-dot": CATEGORIES[key].dot,
-                    "--category-dark-dot": CATEGORIES[key].darkDot,
-                    "--category-color": CATEGORIES[key].color,
-                    "--category-dark-color": CATEGORIES[key].darkColor,
-                  } as React.CSSProperties}
+                  key={value}
+                  type="button"
+                  aria-pressed={direction === value}
+                  onClick={() => {
+                    setDirection(value);
+                    setCategory("");
+                  }}
                 >
-                  <span className="entries-category-dot" aria-hidden="true" />
-                  {CATEGORIES[key].label}{" "}
-                  <span>
-                    {
-                      directionEntries.filter(
-                        (entry) => entry.mainCategory === key,
-                      ).length
-                    }
-                  </span>
+                  {label}
                 </button>
               ))}
             </div>
-          )}
+            {Object.keys(store.categories).length > 0 && (
+              <div
+                className="entries-categories"
+                role="group"
+                aria-label="Category"
+              >
+                <button aria-pressed={!category} onClick={() => setCategory("")}>
+                  All <span>{directionEntries.length}</span>
+                </button>
+                {CATEGORY_ORDER.filter((key) =>
+                  Object.hasOwn(store.categories, key) &&
+                  directionEntries.some((entry) => entry.mainCategory === key),
+                ).map((key) => (
+                  <button
+                    key={key}
+                    aria-pressed={category === key}
+                    onClick={() => setCategory(category === key ? "" : key)}
+                    style={{
+                      "--category-dot": CATEGORIES[key].dot,
+                      "--category-dark-dot": CATEGORIES[key].darkDot,
+                      "--category-color": CATEGORIES[key].color,
+                      "--category-dark-color": CATEGORIES[key].darkColor,
+                    } as React.CSSProperties}
+                  >
+                    <span className="entries-category-dot" aria-hidden="true" />
+                    {CATEGORIES[key].label}{" "}
+                    <span>
+                      {
+                        directionEntries.filter(
+                          (entry) => entry.mainCategory === key,
+                        ).length
+                      }
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
         <div className="entries-list">
           <div className="entries-date-groups">

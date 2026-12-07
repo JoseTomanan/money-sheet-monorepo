@@ -901,7 +901,8 @@ main { padding-bottom: calc(120px + env(safe-area-inset-bottom)); }
 }
 
 .entries-filters {
-  position: relative;
+  position: sticky;
+  top: 0;
   z-index: 5;
   display: flex;
   flex-direction: column;
@@ -1192,19 +1193,21 @@ main { padding-bottom: calc(120px + env(safe-area-inset-bottom)); }
     gap: 16px;
     padding-inline: 24px;
   }
-  .entries-filters {
+  .entries-filter-panel {
     position: sticky;
     top: 0;
     max-height: 100dvh;
-    gap: 4px;
     overflow-y: auto;
     scrollbar-width: none;
-    padding: 12px;
-    border: 0;
     border-radius: var(--radius-lg);
     background: var(--card);
     box-shadow: var(--shadow-card);
-    backdrop-filter: none;
+  }
+  .entries-filters {
+    position: static;
+    gap: 4px;
+    padding: 12px;
+    border-bottom: 0;
   }
   .entries-categories {
     flex-direction: column;
