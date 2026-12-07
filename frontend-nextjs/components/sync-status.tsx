@@ -14,27 +14,19 @@ export function SyncStatus() {
   const interaction = useRef<"pointer" | "keyboard">("keyboard");
   const content = useRef<HTMLDivElement>(null);
   const overlay = useRef<HTMLDivElement>(null);
-  const timer = useRef<number | null>(null);
-  const openingFrames = useRef<number[]>([]);
-  const baseTransform = useRef("");
-
-  function stopOpening() {
-    openingFrames.current.forEach(cancelAnimationFrame);
-    openingFrames.current = [];
-  }
+  const closing = useRef<Promise<unknown> | null>(null);
 
   useEffect(
     () => () => {
-      stopOpening();
-      if (timer.current !== null) clearTimeout(timer.current);
+      closing.current = null;
     },
     [],
   );
 
   function finishClose() {
+    closing.current = null;
     setOpen(false);
     setExternalOverlay(null);
-    timer.current = null;
   }
 
   function changeOpen(next: boolean) {
@@ -44,7 +36,6 @@ export function SyncStatus() {
       setExternalOverlay("sync");
       return;
     }
-    stopOpening();
     if (
       interaction.current !== "pointer" ||
       !content.current ||
@@ -53,51 +44,16 @@ export function SyncStatus() {
       finishClose();
       return;
     }
-    if (timer.current !== null) return;
-    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const duration = reduced ? 80 : 200;
-    if (!motion) {
-      baseTransform.current = getComputedStyle(content.current).transform;
-      if (baseTransform.current === "none") baseTransform.current = "";
-    }
+    if (closing.current) return;
+    const surfaces = [content.current, overlay.current];
     content.current.style.pointerEvents = "none";
-    content.current.style.transition = reduced
-      ? `opacity ${duration}ms cubic-bezier(.23,1,.32,1)`
-      : `opacity ${duration}ms cubic-bezier(.23,1,.32,1), transform ${duration}ms cubic-bezier(.23,1,.32,1)`;
-    overlay.current.style.transition = `opacity ${duration}ms cubic-bezier(.23,1,.32,1)`;
-    content.current.style.opacity = "0";
-    if (!reduced)
-      content.current.style.transform = `${baseTransform.current} scale(.97)`;
-    overlay.current.style.opacity = "0";
-    timer.current = window.setTimeout(finishClose, duration);
-  }
-
-  function enter() {
-    if (!motion || !content.current || !overlay.current) return;
-    const node = content.current;
-    const shade = overlay.current;
-    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const duration = reduced ? 80 : 200;
-    baseTransform.current = getComputedStyle(node).transform;
-    if (baseTransform.current === "none") baseTransform.current = "";
-    node.style.transition = "none";
-    shade.style.transition = "none";
-    node.style.opacity = "0";
-    shade.style.opacity = "0";
-    if (!reduced) node.style.transform = `${baseTransform.current} scale(.97)`;
-    const first = requestAnimationFrame(() => {
-      const second = requestAnimationFrame(() => {
-        node.style.transition = reduced
-          ? `opacity ${duration}ms cubic-bezier(.23,1,.32,1)`
-          : `opacity ${duration}ms cubic-bezier(.23,1,.32,1), transform ${duration}ms cubic-bezier(.23,1,.32,1)`;
-        shade.style.transition = `opacity ${duration}ms cubic-bezier(.23,1,.32,1)`;
-        node.style.opacity = "1";
-        node.style.transform = baseTransform.current;
-        shade.style.opacity = "1";
-      });
-      openingFrames.current.push(second);
+    for (const surface of surfaces) surface.dataset.syncClosing = "";
+    const transitions = surfaces.flatMap((surface) => surface.getAnimations());
+    const finished = Promise.allSettled(transitions.map((transition) => transition.finished));
+    closing.current = finished;
+    void finished.then(() => {
+      if (closing.current === finished) finishClose();
     });
-    openingFrames.current.push(first);
   }
 
   if (!status) return null;
@@ -111,11 +67,8 @@ export function SyncStatus() {
     <Dialog.Root open={open} onOpenChange={changeOpen}>
       <Dialog.Trigger asChild>
         <button
-          onPointerDown={() => {
-            interaction.current = "pointer";
-          }}
-          onKeyDown={() => {
-            interaction.current = "keyboard";
+          onClick={(event) => {
+            interaction.current = event.detail > 0 ? "pointer" : "keyboard";
           }}
           className="sync-trigger"
           aria-label={`Sync status: ${status.phase}`}
@@ -130,6 +83,7 @@ export function SyncStatus() {
         <Dialog.Overlay
           ref={overlay}
           className="sync-overlay"
+          data-sync-motion={motion ? "pointer" : undefined}
           onPointerDown={() => {
             interaction.current = "pointer";
           }}
@@ -138,16 +92,12 @@ export function SyncStatus() {
           ref={content}
           className="sync-panel"
           data-sync-motion={motion ? "pointer" : undefined}
-          onOpenAutoFocus={enter}
           onPointerDownCapture={() => {
             interaction.current = "pointer";
           }}
           onKeyDownCapture={() => {
             interaction.current = "keyboard";
-            if (timer.current !== null) {
-              clearTimeout(timer.current);
-              finishClose();
-            }
+            if (closing.current) finishClose();
           }}
         >
           <div className="sync-heading">
