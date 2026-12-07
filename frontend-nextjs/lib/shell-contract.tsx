@@ -2,6 +2,7 @@
 import {
   createContext,
   useContext,
+  useEffect,
   useMemo,
   useState,
   useCallback,
@@ -38,6 +39,7 @@ type Contract = {
     fallbackFocus?: HTMLElement | null,
   ) => void;
   closeOverlay: () => void;
+  runAfterOverlayCloses: (run: () => void) => void;
 };
 const Context = createContext<Contract | null>(null);
 export function useShell() {
@@ -55,6 +57,7 @@ export function ShellProvider({ children }: { children: React.ReactNode }) {
   const [external, setExternalOverlay] = useState<string | null>(null);
   const focus = useRef<HTMLElement | null>(null);
   const fallbackFocus = useRef<HTMLElement | null>(null);
+  const finishClosing = useRef<(() => void) | null>(null);
   const registerCommands = useCallback<Contract["registerCommands"]>(
     (owner, items) => {
       setCommands((old) => ({ ...old, [owner]: items }));
@@ -91,21 +94,30 @@ export function ShellProvider({ children }: { children: React.ReactNode }) {
     },
     [],
   );
-  const closeOverlay = useCallback(() => {
-    setActive(null);
+  const runAfterOverlayCloses = useCallback((run?: () => void) => {
     const target = focus.current;
     const fallback = fallbackFocus.current;
     focus.current = null;
     fallbackFocus.current = null;
-    requestAnimationFrame(() => {
+    finishClosing.current = () => {
       if (target?.isConnected) target.focus({ preventScroll: true });
       else {
         (fallback?.isConnected ? fallback : document.querySelector<HTMLElement>(
             'nav[aria-label="Main navigation"] a[aria-current="page"]',
           ))?.focus({ preventScroll: true });
       }
-    });
+      run?.();
+    };
+    setActive(null);
   }, []);
+  const closeOverlay = useCallback(() => runAfterOverlayCloses(), [runAfterOverlayCloses]);
+  useEffect(() => {
+    if (active) return;
+    // Restore focus after the dialog unmounts and releases its focus trap.
+    const finish = finishClosing.current;
+    finishClosing.current = null;
+    finish?.();
+  }, [active]);
   const value = useMemo<Contract>(
     () => ({
       commands: Object.values(commands).flat(),
@@ -117,6 +129,7 @@ export function ShellProvider({ children }: { children: React.ReactNode }) {
       registerOverlay,
       openOverlay,
       closeOverlay,
+      runAfterOverlayCloses,
     }),
     [
       commands,
@@ -127,6 +140,7 @@ export function ShellProvider({ children }: { children: React.ReactNode }) {
       registerOverlay,
       openOverlay,
       closeOverlay,
+      runAfterOverlayCloses,
     ],
   );
   const Renderer = active && renderers[active.id];

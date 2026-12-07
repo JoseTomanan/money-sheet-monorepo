@@ -9,7 +9,7 @@ const groups = ["Actions", "Navigation", "Sync"] as const;
 const order = ["add-entry", "redistribute", "settings", "home", "navigate-entries", "summary", "sync"];
 
 export function CommandMenu({ close }: { close: () => void }) {
-  const { commands } = useShell();
+  const { commands, runAfterOverlayCloses } = useShell();
   const [query, setQuery] = useState("");
   const [activeId, setActiveId] = useState<string>();
   const [modifier, setModifier] = useState("Ctrl");
@@ -28,8 +28,7 @@ export function CommandMenu({ close }: { close: () => void }) {
   function invoke(command: ShellCommand) {
     if (command.available === false || activating.current) return;
     activating.current = true;
-    close();
-    requestAnimationFrame(() => command.run());
+    runAfterOverlayCloses(command.run);
   }
 
   return (
