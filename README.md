@@ -1,6 +1,6 @@
 # money-sheet-monorepo
 
-> **[Live app →](https://josetomanan.github.io/money-sheet-monorepo/)**
+> **Next.js cutover draft (#395).** Everything below describes the repository and app after the production cutover. The cutover is still pending. Next.js is on `staging-nextjs`, and the [live app](https://josetomanan.github.io/money-sheet-monorepo/) still runs Svelte.
 
 A mobile-friendly personal finance tracker for people who already live in Google Sheets — built so you can log and review your finances from your phone without wrestling with the Sheets mobile app.
 
@@ -20,7 +20,7 @@ Google Sheets is great for personal finance tracking on a desktop. On mobile, it
 
 ## How it works
 
-Google Sheets acts as the database. A Google Apps Script web app is deployed as an HTTP API over the spreadsheet — reads are unauthenticated, writes require a shared secret. The Svelte 5 frontend calls that API directly from the browser and is deployed as a static site to GitHub Pages. No traditional backend server, no infrastructure to maintain.
+Google Sheets acts as the database. A Google Apps Script web app exposes an HTTP API over the spreadsheet. Reads are unauthenticated and writes require a shared secret. The statically exported Next.js frontend calls that API directly from the browser.
 
 ## Setup
 
@@ -44,13 +44,15 @@ Click **Deploy** and copy the web app URL.
 
 ### 4. Configure the app
 
-Open the Money Sheet app (your GitHub Pages URL). On first launch the app opens in **Mock mode** — a demo populated with sample data so you can look around before connecting anything. Nothing you enter in Mock mode is saved to a spreadsheet.
+Open the Money Sheet app. On first launch the app opens in **Mock mode** — a demo populated with sample data so you can look around before connecting anything. Nothing you enter in Mock mode is saved to a spreadsheet.
 
 When you're ready to connect, click **Exit** in the `Mock mode` banner across the top. The **Connect your spreadsheet** screen then appears — paste your web app URL and API secret into the fields and click **Save**.
 
 That's it. The app is connected to your spreadsheet.
 
 Pending saves and cached data belong to the exact web app URL. Changing URLs keeps the previous destination's work recoverable; return to that URL to sync it. Updating only its API secret preserves pending saves.
+
+Next.js stores Connections and pending work separately from the legacy Svelte app. Use Settings to connect your spreadsheet in Next.js.
 
 If the app reports older pending saves with no known destination, open Settings, save their original web app URL and secret, then choose **Confirm original destination and recover**. Confirm only when that URL is their original destination. Sync any newer pending work on that Connection first. Older work stays on the device until associated; it is never delivered automatically to a newly configured URL.
 
@@ -112,8 +114,8 @@ action explicitly to retry queued work or refresh through the existing sync owne
 |---|---|
 | Database | Google Sheets |
 | Backend | Google Apps Script (TypeScript via clasp) |
-| Frontend | Svelte 5 + Vite + Tailwind v4 |
-| Hosting | GitHub Pages |
+| Frontend | Next.js App Router + React + Tailwind v4 |
+| Frontend delivery | Static export |
 | CI/CD | GitHub Actions |
 
 ## Repo structure
@@ -121,23 +123,15 @@ action explicitly to retry queued work or refresh through the existing sync owne
 ```
 money-sheet-monorepo/
 ├── clasp/      # GAS TypeScript source
-├── frontend/   # Svelte 5 SPA
-├── frontend-nextjs/ # Next.js staging sibling, independent package
+├── frontend-nextjs/ # Production frontend
+├── frontend/       # Legacy Svelte app and shared TypeScript workflows
 ├── docs/adr/   # Architecture decision records
 └── CONTEXT.md  # Domain glossary
 ```
 
-Each package is independent with its own `package.json`. On `staging-nextjs`, `frontend/` is the runnable Svelte reference and `frontend-nextjs/` is its in-progress Next.js sibling. For setup, independent ports, static export, synthetic fixtures and comparison, see the [Next.js contributor guide](frontend-nextjs/README.md). General agent instructions are in [CLAUDE.md](CLAUDE.md).
+The production frontend is `frontend-nextjs/` on `main`. The legacy Svelte app in `frontend/` runs independently for maintenance and parity checks. Each package has its own `package.json`. See the [Next.js contributor guide](frontend-nextjs/README.md) for setup, static export, synthetic fixtures, and comparison. General agent instructions live in [CLAUDE.md](CLAUDE.md).
 
-From `frontend/`, run `npm run check`, `npm run test:run`, and `npm run build`.
-The PR browser gate runs `npm run test:e2e`, then
-`npm run test:e2e:connection`. Install Chromium
-first with `npx playwright install chromium`. Both suites own port 1111 and must
-run sequentially with the dev server stopped. They clear Vite Connection
-credentials, block unhandled external HTTP, and exclude the optional live API
-spec. The second suite intercepts fake HTTP destinations; neither requires a real
-spreadsheet. Failure traces and screenshots are uploaded as `browser-evidence`
-in CI; routine screenshots stay in `frontend/test-results/`.
+From `frontend-nextjs/`, run `npm run typecheck`, `npm test`, and `npm run build`. Install Chromium with `npx playwright install chromium`, then run `npm run test:e2e` against the static export. Browser checks use Mock Mode, synthetic fixtures, or intercepted GAS requests. For changes to shared workflows, also run the relevant checks in `frontend/`.
 
 The behavior baseline for the redesign includes admission/refusal and deferred
 delivery, atomic Redistribution, picker reset, semantic focus, keyboard row

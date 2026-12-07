@@ -5,6 +5,8 @@ description: How changes are classified, gated, and reviewed in money-sheet-mono
 
 # Change control for money-sheet-monorepo
 
+> **Next.js cutover draft (#395).** This skill describes the repository after cutover. Today Next.js is on `staging-nextjs`, and `main` still publishes Svelte to GitHub Pages.
+
 Repo root: `/Users/jdtomanan/Documents/GitHub/money-sheet-monorepo`. Volatile facts verified as of 2026-07-10.
 
 ## The three non-negotiables (owner's unwritten rules, now written)
@@ -31,20 +33,18 @@ Never weaken, delete, or `@ts-ignore` a parity test or type-level parity guard t
 - **Never append `Co-Authored-By`** to commits or PRs — owner handles attribution elsewhere.
 - Commit/push only when asked; branch off `main` first if on it.
 
-## Gates: CI and deploy (as of 2026-07-10)
+## CI and deployment gates
 
-`ci.yml` runs on every PR and push to `main` — all three jobs must pass before merge:
+Use the applicable jobs in `ci.yml` and `nextjs-ci.yml` for merge evidence:
 
 | Job | cwd | Commands |
 |---|---|---|
 | clasp | `clasp/` | `npx tsc --noEmit` && `npm run test:run` |
-| frontend | `frontend/` | `npm run check` (svelte-check) && `npm run test:run` |
+| Production Next.js | `frontend-nextjs/` | `npm run typecheck`, `npm test`, `npm run build`, and export browser checks |
+| Legacy Svelte | `frontend/` | `npm run check` (svelte-check) && `npm run test:run` |
 | tests | `tests/` | `npm run typecheck` only (live integration suite needs GAS creds, deliberately not in CI) |
 
-Deploys — push to **`main`**, path-filtered (root AGENTS.md says `master`; that is **stale** — all three workflows declare `branches: [main]`):
-- `gas-deploy.yml`: paths `clasp/**` → `npm run build` → `clasp push -f` → `clasp deploy` to a hardcoded deploymentId (secret `CLASP_CREDENTIALS`). Also `workflow_dispatch`.
-- `pages-deploy.yml`: paths `frontend/**` → build → GitHub Pages. Also `workflow_dispatch`.
-- Corollary: **merging to main IS deploying**. A clasp merge goes live on the real spreadsheet's API immediately.
+The production frontend on `main` is the static export from `frontend-nextjs/`. See the [contributor guide](../../../frontend-nextjs/README.md) for verification. The GAS workflow runs after a PR that changes `clasp/**` merges to `main` and redeploys the configured Apps Script targets (ADR-0015).
 
 ## Triage-label lifecycle (`docs/agents/triage-labels.md`)
 
@@ -61,9 +61,9 @@ Deploys — push to **`main`**, path-filtered (root AGENTS.md says `master`; tha
 | Change class | Issue first | Gates before merge | Deploy effect |
 |---|---|---|---|
 | Docs-only (`*.md`, ADRs) | Optional | CI still runs; conventional `docs:` commit | None |
-| Frontend-only | Yes | `frontend/`: `npm run check` + `npm run test:run`; e2e (`npm run test:e2e`) if UI flow touched | Pages deploy on merge |
+| Frontend-only | Yes | Run Next.js typecheck and unit tests, plus static export browser checks for affected flows. Run legacy checks for legacy or shared changes. | Production frontend uses the Next.js export |
 | clasp-only | Yes | `clasp/`: `npx tsc --noEmit` + `npm run test:run`; consider shakedown (below) | **Live GAS API redeploys on merge** |
-| Cross-package contract change (wire types, week logic, tag validation) | Yes, always | ALL of: clasp tsc+tests, frontend check+tests, `tests/` `npm run typecheck`, runtime parity (`frontend/src/lib/parity.test.ts` runs inside frontend `test:run`) — change both packages in one PR and preserve the surviving guards | Both deploys fire |
+| Cross-package contract change (wire types, week logic, tag validation) | Yes, always | Run clasp checks, Next.js and legacy Svelte checks, integration typecheck, and the existing runtime parity guards. Update affected packages in one PR. | Depends on the packages changed |
 | Spreadsheet-template change (sheet layout, columns, MASTER formulas, Categories) | Yes + likely ADR | No CI can catch this — manual verification against a live/copy sheet; update `CONTEXT.md` + root AGENTS.md layout table | Immediate on the sheet itself |
 
 **Shakedown caution**: `frontend/` `npm run shakedown` runs live CRUD against the **real** spreadsheet (creds from gitignored local files — never quote values). Run only deliberately, as a final gate on clasp mutation changes. Details, sweep behavior, and the full test-suite inventory: see `money-sheet-validation-and-qa`.

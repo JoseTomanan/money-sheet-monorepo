@@ -5,6 +5,8 @@ description: Catalog of every configuration axis in money-sheet-monorepo — Con
 
 # Config and flags catalog
 
+> **Next.js cutover draft (#395).** This skill describes the repository after cutover. Today Next.js is on `staging-nextjs`, and `main` still publishes Svelte to GitHub Pages.
+
 Every knob in this repo, its default, its owner, and how to change it safely. Volatile facts date-stamped (as of 2026-07-10). Line numbers drift — re-verify with the Provenance commands.
 
 ## Axis 1 — Config sheet keys (spreadsheet-scoped settings)
@@ -19,7 +21,11 @@ The **Config sheet** is a 2-column key→value sheet in the spreadsheet (col A k
 
 Guards: GAS `getConfig()` (`clasp/src/8_config.ts`) returns `{}` when the sheet is missing (legacy spreadsheets) — the frontend fallback masks provisioning gaps. `parseConfigRows` skips rows with empty keys. `ensureConfigSheet` (called by `setup()` in `clasp/src/7_setup.ts`) is a no-op when the sheet exists — it never re-seeds new defaults into old spreadsheets.
 
-## Axis 2 — Vite env vars (frontend build/dev-time)
+## Axis 2 — Frontend environment
+
+Next.js starts in Mock Mode in a fresh browser context. Configure a real Connection through Settings. `NEXT_PUBLIC_STORAGE_MODE=fixture-svelte` is a build-time switch for synthetic fixtures. See the [Next.js contributor guide](../../../frontend-nextjs/README.md) for commands.
+
+### Legacy Svelte Vite variables
 
 Read from `frontend/.env` and `frontend/.env.local` (Vite standard precedence: `.env.local` overrides `.env`; both gitignored per `frontend/.gitignore`). Committed template: `frontend/.env.example`. **Never commit real values** — the real GAS URL and API secret live only in gitignored local files.
 
@@ -30,7 +36,11 @@ Read from `frontend/.env` and `frontend/.env.local` (Vite standard precedence: `
 
 Also gates the live `store-sync.test.ts` (skips without `VITE_GAS_URL`, requires `VITE_MOCK !== "true"`), and `frontend/e2e/api.spec.ts` skips without `VITE_GAS_URL`.
 
-## Axis 3 — localStorage keys (device-scoped state)
+## Axis 3 — Browser storage
+
+Next.js uses `next_ms_connection`, `next_ms_mock_dismissed`, `next_ms_character_shortcuts`, and `next_ms_queue_legacy_owner`. Its queue and cache use `next_ms_queue:v2:<JSON URL>` and `next_ms_cache:v2:<JSON URL>`. The theme uses `theme-preference`.
+
+### Legacy Svelte keys
 
 | Key | Shape | Owner module |
 |---|---|---|
@@ -58,8 +68,8 @@ Open issue #95 (as of 2026-07-10) proposes word-based secrets — UUID is curren
 | `clasp/.clasp.json` | `scriptId`, `rootDir: "./dist"` | committed; push targets `dist/` only |
 | `clasp/src/appsscript.json` | `timeZone: "Asia/Manila"`, `runtimeVersion: "V8"`, `webapp.executeAs: "USER_DEPLOYING"`, `webapp.access: "ANYONE_ANONYMOUS"`, `oauthScopes: [spreadsheets, script.external_request]` | copied to `dist/` by the build's strip-exports step |
 | `.github/workflows/gas-deploy.yml` | **hardcoded** `--deploymentId AKfycbxdLiLC…` in the deploy step; secret `CLASP_CREDENTIALS` → `~/.clasprc.json` | changing the deployment means editing this workflow |
-| `frontend/vite.config.ts` | `base: "/money-sheet-monorepo/"` | GitHub Pages project path; Vercel serves the same build at `/` via rewrites-free static hosting |
-| `vercel.json` (repo root) | `buildCommand`/`outputDirectory`/`installCommand` all pointed at `frontend/` | alternate host of the same frontend build |
+| `frontend-nextjs/next.config.ts` | `output: "export"`, `trailingSlash: true` | Next.js static export |
+| `frontend/vite.config.ts` | `base: "/money-sheet-monorepo/"` | Legacy Svelte base path |
 | `tests/.env` | `GAS_URL`, `API_SECRET` (template `tests/.env.example`; gitignored) | consumed by `tests/src/client.ts` `requireEnv`, and by `frontend/shakedown/playwright.config.ts` which loads `../../tests/.env` |
 
 ## Checklist — add a Config sheet key end-to-end

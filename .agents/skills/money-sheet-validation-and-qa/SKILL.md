@@ -5,31 +5,34 @@ description: Choose and run the right money-sheet-monorepo validation evidence: 
 
 # Validation and QA
 
+> **Next.js cutover draft (#395).** This skill describes the repository after cutover. Today Next.js is on `staging-nextjs`, and `main` still publishes Svelte to GitHub Pages.
+
 Match the evidence to the change. Run commands from the package named below; this repo has independent npm packages, not a root workspace.
 
 
-## Next.js staging sibling
+## Production frontend
 
-`frontend-nextjs/` is another independent package on `staging-nextjs`. Use Node 24, `npm ci`, `npm run typecheck`, `npm test`, `npm run build`, and `npm run test:e2e` from that package. Next dev uses 3111; browser tests serve the export at `/` on 3112 or `NEXT_TEST_PORT`. Svelte retains port 1111 and `/money-sheet-monorepo/`. See [the Next.js contributor guide](../../../frontend-nextjs/README.md) and [Next.js skill](../money-sheet-nextjs/SKILL.md) for Mock Mode, fixture-only storage compatibility and credential-free intercepted GAS checks. `.github/workflows/nextjs-ci.yml` is the Next CI source of truth.
+`frontend-nextjs/` is the production frontend on `main`. Use Node 24. See the [Next.js contributor guide](../../../frontend-nextjs/README.md) for local development on port 3111, static export checks on port 3112, and credential-free fixtures.
 
 ## Evidence map
 
 | Change | Required evidence | Add when behavior changes |
 |---|---|---|
 | `clasp/` implementation | `npx tsc --noEmit` and `npm run test:run` | focused `src/**/*.test.ts` unit test with injected GAS collaborators |
-| `frontend/` logic or UI | `npm run check` and `npm run test:run` | focused Vitest test; component test for rendered behavior |
-| User flow, keyboard behavior, layout, or selectors | frontend checks plus `npm run test:e2e` | Mock Mode Playwright spec in `frontend/e2e/` |
+| Next.js app or UI | In `frontend-nextjs/`, run `npm run typecheck` and `npm test` | Build and run `npm run test:e2e` for an affected user flow |
+| Legacy Svelte logic or UI | In `frontend/`, run `npm run check` and `npm run test:run` | Targeted Vitest or legacy Playwright spec |
+| Shared frontend workflow | Run applicable checks in both frontend packages | Cover the affected behavior in both consumers |
 | Wire types, tag validation, or week logic crossing packages | all clasp and frontend checks plus `cd tests && npm run typecheck` | preserve the type guards and `frontend/src/lib/parity.test.ts`; update both sides together |
 | Real GAS and spreadsheet mutation path | normal local checks; then an explicitly authorized live test | `cd tests && npm test` for integration, or `cd frontend && npm run shakedown` for full CRUD |
 
-CI runs the first three package-level checks on every push/PR. It deliberately does not run live integration tests because they need credentials.
+Use the applicable jobs in the workflow files for CI evidence. Browser tests cover Mock Mode and intercepted GAS.
 
 ## Tight local loop
 
 1. Start with the smallest affected test file, then run its package suite.
-2. Run type checking before declaring success; frontend `svelte-check` and clasp TypeScript checks catch different drift.
+2. Run the package type checks. Next.js uses `npm run typecheck`, legacy Svelte uses `npm run check`, and clasp uses `npx tsc --noEmit`.
 3. For cross-package behavior, run all contract/parity gates. A failed guard means the implementation drifted, not that the guard should be relaxed.
-4. Use Mock Mode E2E for deterministic browser coverage. `npm run test:e2e` starts or reuses port 1111 with `VITE_MOCK=true`; it must never need real credentials.
+4. Use Mock Mode or intercepted GAS for browser checks. Next.js Playwright serves the static export. Legacy Svelte Playwright uses Vite with `VITE_MOCK=true`.
 
 ## Live-test boundary
 
@@ -52,8 +55,8 @@ For a backend mutation change, shakedown is a final confidence check, never a su
 
 ```bash
 cd clasp && npx tsc --noEmit && npm run test:run
-cd frontend && npm run check && npm run test:run
-cd frontend && npm run test:e2e
+cd frontend-nextjs && npm run typecheck && npm test
+cd frontend-nextjs && npm run build && npm run test:e2e
 cd tests && npm run typecheck
 ```
 

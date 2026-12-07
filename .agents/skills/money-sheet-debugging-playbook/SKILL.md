@@ -5,7 +5,9 @@ description: Symptom-to-triage runbook for money-sheet-monorepo failure modes. U
 
 # Money-Sheet Debugging Playbook
 
-Symptom-first triage for this repo (GAS backend in `clasp/`, Svelte 5 SPA in `frontend/`).
+> **Next.js cutover draft (#395).** This skill describes the repository after cutover. Today Next.js is on `staging-nextjs`, and `main` still publishes Svelte to GitHub Pages.
+
+Start frontend investigations in `frontend-nextjs/`. `frontend/` contains the legacy Svelte app and shared TypeScript workflows. GAS lives in `clasp/`.
 All paths repo-relative; run commands from the stated directory. Facts verified as of 2026-07-10.
 
 ## Step 0 — Bisect frontend vs backend
@@ -20,7 +22,7 @@ All paths repo-relative; run commands from the stated directory. Facts verified 
      -d '{"action":"validate","secret":"'"$API_SECRET"'"}' "$GAS_URL"
    ```
    Backend healthy but app broken → frontend bug. Curl broken → backend/sheet bug.
-2. **Run the frontend in Mock Mode** (no network at all): `cd frontend && VITE_MOCK=true npm run dev -- --port 1111`.
+2. Run Next.js in Mock Mode. From `frontend-nextjs/`, run `npm run dev` and open `http://localhost:3111/` in a fresh browser context. See the [contributor guide](../../../frontend-nextjs/README.md) for intercepted GAS and legacy Svelte comparison.
    Bug reproduces in mock → pure frontend logic. Only in real mode → adapter/network/backend.
 
 ## Symptom table
@@ -30,11 +32,11 @@ All paths repo-relative; run commands from the stated directory. Facts verified 
 | Entries vanish / appear in wrong week near midnight | UTC-vs-local date drift (saga #93→#108) | `cd frontend && npx vitest run src/lib/format.test.ts src/lib/groupEntries.test.ts`; grep for `toISOString` in date paths — there must be none | `format.ts today()` (local wall-clock), `groupEntries.ts weekStartOf` |
 | Budgets / ON HAND all zeros | `getMaster` header scan misses columns, or Category not in hardcoded allow-list `clasp/src/3_master.ts:19` (issue #15) | `curl -sL "$GAS_URL?action=getMaster"` — empty `budgets:{}` with a populated MASTER sheet confirms; check MASTER row 2 headers are contiguous and uppercase-match the list | `clasp/src/3_master.ts` (known weak point: 7-category hardcode silently drops unknown columns) |
 | Save disabled / entry can't be edited after a Categories sheet edit | Orphaned Tag — Tag no longer in Categories mapping (issue #123, PR #124) | `curl -sL "$GAS_URL?action=getCategories"` and check the entry's Tag exists as Subcategory or bare Category; two independent validators block: `frontend/src/lib/entryForm.svelte.ts saveDisabled` + `clasp/src/lib/dispatch.ts checkTagDirection` | Restore the Categories row, or retag the entry. OPEN: MASTER VLOOKUP `#N/A` on orphaned Tag is explicitly unfixed |
-| e2e specs fail right after a UI change | Selector drift (saga: PR #102 deleted `.split-toggle-btn`, broke 7 specs) | `cd frontend && npm run test:e2e` — read the failing locator, then grep the class/testid in `src/components/` | Update selectors in `frontend/e2e/*.spec.ts`; treat e2e as part of the UI change |
-| Half a split saved | Should be impossible since ADR-0008 (atomic `addEntries`, one lock, validate-then-write) | Inspect `localStorage.ms_queue` for a stuck `addBatch` item; confirm the write went through `addEntries` not N× `addEntry` | If truly partial, this violates ADR-0008 — escalate; see `money-sheet-failure-archaeology` saga E |
+| Browser tests fail after a UI change | Selector drift or interaction regression | Build the Next.js export and run the affected Playwright spec | Trace the rendered behavior to the React component or feature |
+| Half a split saved | `addEntries` is atomic under ADR-0008 | Inspect the matching Connection's queue for a stuck `addBatch` and verify delivery used `addEntries` | A partial write violates ADR-0008. See `money-sheet-failure-archaeology` saga E. |
 | App hangs on load, then "Request timed out." | GAS cold start exceeding the 15s client timeout (`REQUEST_TIMEOUT_MS` in `adapter-real.ts:48`) | Time it: `time curl -sL "$GAS_URL?action=getEntries" -o /dev/null`; retry — warm runs are much faster | Platform behavior, not a bug per se — see `money-sheet-gas-limits-campaign` |
 | "unauthorized" | Secret mismatch, or client reading the legacy `error` field wrong | Curl `{"action":"validate","secret":...}` (above). Read `code` field: `code:"auth"` ⇒ real secret mismatch. Secret is GAS Script Property `API_SECRET` | Reconcile secret in Script Properties vs `frontend/.env` / Settings Connection |
-| Mutations lost or duplicated offline | Queue coalescing rules or frozen `addBatch` (ADR-0004) | Inspect `localStorage.ms_queue`; check rules in `frontend/src/lib/queue.ts` (edit+add→merged add; edit+edit→merged patch; delete+add→both dropped; addBatch legs frozen until synced) | `queue.ts`, `offlineMutation.ts`, `mutationEngine.ts` |
+| Mutations lost or duplicated offline | Queue coalescing or frozen `addBatch` (ADR-0004) | Inspect the matching Connection's queue and its Mutation IDs | Shared queue and financial workflow modules |
 | Typed `100-50`, got `10050` | Amount-input sanitise/evaluate asymmetry (saga #101/#104, fix 89284ae) | `cd frontend && npx vitest run src/lib/formula.test.ts`; note `sanitizeAmountInput` keeps `+-*/()` but `evaluateFormula` accepts ONLY a `+`/`-` chain and `SUM(...)` — `*` `/` fail on blur by design | `frontend/src/lib/formula.ts` (`resolveAmountOnBlur`) |
 | Lock timeout on writes | DocumentLock contention — every mutation takes `waitLock(10_000)` (`clasp/src/2_entries.ts`) | Reproduce with concurrent writes; see saga #92 (update/delete once had NO lock) | `2_entries.ts runExclusive`; measurement recipes in `money-sheet-diagnostics-and-tooling` |
 
@@ -50,16 +52,16 @@ POST failures return `{ok:false, error, code, message}` (`clasp/src/lib/dispatch
 
 | Key | Holds | Debug move |
 |---|---|---|
-| `ms_queue` | Offline Queue items (`add`/`addBatch`/`edit`/`delete`) | Stuck mutations live here; clearing it DISCARDS unsent writes |
-| `ms_cache` | Cache-first snapshot of entries/master/categories/config | Stale UI after backend change → clear and reload |
-| `ms_connection` | Connection (GAS URL + secret) | Missing → `ConnectionMissingError`; contains the secret — don't paste into logs |
-| `ms_mock_dismissed` | Mock Dismissal flag | Predicate: `envMock \|\| (no Connection && !ms_mock_dismissed)` (`connection.svelte.ts:33-37`). "Why is it in Mock Mode?" starts here |
+| `next_ms_queue:v2:<JSON URL>` | Pending work for the exact Connection URL | Inspect the matching destination and preserve unsent items |
+| `next_ms_cache:v2:<JSON URL>` | Confirmed cache for the exact Connection URL | Compare with GAS reads and inspect refresh or reconciliation |
+| `next_ms_connection` | Saved Connection | Inspect the saved URL and keep the secret out of logs |
+| `next_ms_mock_dismissed` | Mock Dismissal | Check this alongside the Connection. Legacy Svelte uses the corresponding unprefixed keys. |
 
 ## Traps
 
 - **Two week-start algorithms — do not conflate.** `weekStartSunday(d, tz)` (`clasp/src/lib/weeks.ts:43`) is instant-based, Asia/Manila, drives sheet autohide. `weekStartOfStr(dateStr)` (`weeks.ts:12`) is pure YYYY-MM-DD arithmetic, parity-tested against frontend `weekStartOf` (`groupEntries.ts:10`). "Fixing" one with the other reintroduces TZ drift.
-- **Set reactivity needs reassignment.** In `frontend/src/lib/store.svelte.ts:31-35`, `$state` Sets are rebuilt (`pendingIds = new Set([...])`), never `.add()`-mutated. In-place mutation silently kills reactivity.
-- **Adapter is selected per call, not at import.** `api.ts:24-25`: `adapter() = _override ?? (mockMode.current ? mock : real)`. Capturing an adapter reference at module load breaks mock/real switching and tests.
+- **Legacy Svelte reactivity.** `store.svelte.ts` reassigns reactive Sets after updates. Next.js subscribes to the shared financial workflow through its provider.
+- **Adapter selection follows the active Connection and mode.** The Next.js financial provider and legacy Svelte store supply the browser environment to the shared workflow.
 - **No OPTIONS preflight in devtools.** POSTs are `Content-Type: text/plain` precisely to avoid CORS preflight against GAS. An absent OPTIONS request is normal, not a clue.
 - **GAS URLs redirect.** Curl without `-L` returns an HTML 302 page, not JSON — a classic false "backend is broken".
 
