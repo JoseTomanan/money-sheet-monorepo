@@ -688,9 +688,7 @@ input:focus-visible {
 .entry-amount.negative { color: var(--destructive); font-weight: 600; }
 .skeleton-title,
 .skeleton-label,
-.skeleton-money,
-.skeleton-row,
-.skeleton-chip {
+.skeleton-row {
   background: var(--border);
   border-radius: 8px;
 }
@@ -702,26 +700,16 @@ input:focus-visible {
   height: 10px;
   width: 100px;
 }
-.skeleton-money {
-  height: 44px;
-  width: 180px;
-  margin-top: 8px;
-}
 .skeleton-row {
   height: 14px;
   flex: 1;
-}
-.skeleton-chip {
-  width: 96px;
-  height: 60px;
-  flex: none;
 }
 @keyframes shimmer {
   0%, 100% { opacity: 0.4; }
   50% { opacity: 0.8; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  :is(.loading-entries, .home.skeleton) :is(.skeleton-title, .skeleton-label, .skeleton-money, .skeleton-row, .skeleton-chip) {
+  :is(.loading-entries, .home.skeleton) :is(.skeleton-title, .skeleton-label, .skeleton-row) {
     animation: shimmer 1s ease-in-out infinite;
   }
 }
