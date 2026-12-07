@@ -721,7 +721,7 @@ input:focus-visible {
   50% { opacity: 0.8; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  :is(.financial-loading, .home.skeleton) :is(.skeleton-title, .skeleton-label, .skeleton-money, .skeleton-row, .skeleton-chip) {
+  :is(.loading-entries, .home.skeleton) :is(.skeleton-title, .skeleton-label, .skeleton-money, .skeleton-row, .skeleton-chip) {
     animation: shimmer 1s ease-in-out infinite;
   }
 }
