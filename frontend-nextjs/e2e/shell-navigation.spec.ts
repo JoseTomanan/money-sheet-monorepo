@@ -81,6 +81,33 @@ for (const width of [390, 1280])
     });
   }
 
+test.describe("touch dock", () => {
+  test.use({ viewport: { width: 390, height: 700 }, hasTouch: true, isMobile: true });
+
+  test("shows a subdued fill on touch-down and clears it on cancel", async ({ page }) => {
+    await page.goto("/");
+    const entries = page
+      .getByRole("navigation", { name: "Main navigation" })
+      .getByRole("link", { name: "Entries" });
+    const box = (await entries.boundingBox())!;
+    const point = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    const idleFill = await entries.evaluate((link) => getComputedStyle(link).backgroundColor);
+    const cdp = await page.context().newCDPSession(page);
+
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [point] });
+    await expect(entries).toHaveAttribute("data-pressed", "");
+    await expect(entries).not.toHaveCSS("background-color", idleFill);
+    await expect(entries).toHaveCSS("box-shadow", "none");
+    await expect(entries).toHaveCSS("-webkit-tap-highlight-color", "rgba(0, 0, 0, 0)");
+    await expect(page).toHaveURL(/\/$/);
+
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchCancel", touchPoints: [] });
+    await expect(entries).toHaveCSS("background-color", idleFill);
+    await entries.tap();
+    await expect(page).toHaveURL(/\/entries\//);
+  });
+});
+
 test("Scroll to top follows reduced motion and hides at the top", async ({
   page,
 }) => {
