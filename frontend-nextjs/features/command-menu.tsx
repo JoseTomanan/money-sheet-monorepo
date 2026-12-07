@@ -108,7 +108,9 @@ export function CommandMenu({ close }: { close: () => void }) {
                         aria-disabled={disabled}
                         aria-describedby={reason ? `command-reason-${command.id}` : undefined}
                         key={command.id}
-                        onPointerMove={() => { if (!disabled) setActiveId(command.id); }}
+                        onPointerMove={(event) => {
+                          if (!disabled && event.buttons === 0) setActiveId(command.id);
+                        }}
                         onClick={() => invoke(command)}
                       >
                         <span>{command.label}</span>
