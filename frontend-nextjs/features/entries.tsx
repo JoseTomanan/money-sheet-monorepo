@@ -12,8 +12,8 @@ export function EntriesFeature() {
         {
           id: "navigate-entries",
           group: "Navigation",
-          label: "Go to Entries",
-          keywords: ["transactions", "week"],
+          label: "Entries",
+          keywords: ["go", "transactions", "week"],
           run: () => router.push("/entries/"),
         },
       ]),

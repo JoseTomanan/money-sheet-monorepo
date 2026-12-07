@@ -1,7 +1,7 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
-import { Home, List, ChartPie, Settings, X, ArrowUp } from "lucide-react";
+import "./launcher.css";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -15,10 +15,12 @@ import { normalizeHomeHash, normalizeEntriesHash } from "../lib/routing.mjs";
 import { FeatureWiring } from "./feature-wiring";
 import { AddEntryButton, CommandMenuButton } from "../features/transactions";
 import { SyncStatus } from "./sync-status";
-import { CharacterShortcutsSwitch, HelpButton } from "../features/shortcuts";
+import { HelpButton, useCharacterShortcuts } from "../features/shortcuts";
+import "./settings.css";
 
 type Preference = "system" | "light" | "dark";
 function SettingsPanel() {
+  const returnFocus = useRef<HTMLElement | null>(null);
   const { setExternalOverlay, registerCommands } = useShell();
   const env = useConnectionEnvironment();
   const financial = useFinancial();
@@ -33,6 +35,7 @@ function SettingsPanel() {
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [shortcutsEnabled, setShortcutsEnabled] = useCharacterShortcuts();
   useEffect(() => {
     if (gate) setExternalOverlay("settings");
     else if (!open) setExternalOverlay(null);
@@ -42,9 +45,11 @@ function SettingsPanel() {
       registerCommands("settings-sync", [
         {
           id: "settings",
-          group: "Navigation",
+          group: "Actions",
           label: "Settings",
+          keywords: ["connection", "theme", "keyboard"],
           run: () => {
+            returnFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
             setGasUrl(env?.connections.connection.current?.gasUrl ?? "");
             setSecret(env?.connections.connection.current?.apiSecret ?? "");
             setError("");
@@ -56,12 +61,13 @@ function SettingsPanel() {
         {
           id: "sync",
           group: "Sync",
-          label: financial?.syncStatus.action || "Sync",
+          label: financial?.syncStatus.action || "Sync unavailable",
+          keywords: ["retry", "recover", "refresh", "sync"],
           run: () => {
             void financial?.retrySync();
           },
           available: !!financial?.syncStatus.action,
-          unavailableReason: "Connect a spreadsheet first.",
+          unavailableReason: "Sync is currently unavailable.",
         },
       ]),
     [
@@ -116,70 +122,147 @@ function SettingsPanel() {
       }}
     >
       <Dialog.Trigger asChild>
-        <button className="icon-button" aria-label="Settings">
-          <Settings size={20} />
+        <button className="icon-button header-settings" aria-label="Settings">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="3" />
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09A1.65 1.65 0 0 0 15 4.6a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+          </svg>
+          <span>Settings</span>
         </button>
       </Dialog.Trigger>
       <Dialog.Portal>
-        <Dialog.Overlay className="overlay" />
-        <Dialog.Content className="settings settings-panel">
-          <div className="settings-heading">
-            <Dialog.Title>
-              {gate ? "Connect your spreadsheet" : "Settings"}
-            </Dialog.Title>
-            {!gate && (
-              <Dialog.Close asChild>
-                <button className="icon-button" aria-label="Close settings">
-                  <X size={20} />
-                </button>
-              </Dialog.Close>
-            )}
-          </div>
-          <Dialog.Description className="muted">
-            Manage your Connection and preferences on this device.
-          </Dialog.Description>
+        <Dialog.Overlay className={`overlay ${gate ? "settings-gate-overlay" : "overlay--sheet settings-sheet-overlay"}`} />
+        <Dialog.Content
+          className={`settings-panel ${gate ? "settings-gate" : "sheet-surface settings-sheet"}`}
+          onOpenAutoFocus={(event) => {
+            if (gate) {
+              event.preventDefault();
+              (event.currentTarget as HTMLElement).focus();
+            }
+          }}
+          onCloseAutoFocus={(event) => {
+            const target = returnFocus.current;
+            returnFocus.current = null;
+            if (target?.isConnected && target !== document.body) {
+              event.preventDefault();
+              target.focus({ preventScroll: true });
+            }
+          }}
+        >
+          {gate ? (
+            <div className="settings-gate-header">
+              <div className="settings-wordmark">
+                <span aria-hidden="true">🌻</span>
+                <span>I/O money</span>
+              </div>
+              <Dialog.Title asChild>
+                <h1>Connect your spreadsheet</h1>
+              </Dialog.Title>
+              <Dialog.Description className="settings-gate-intro">
+                Follow these steps to get started:
+              </Dialog.Description>
+              <ol className="settings-steps" role="list">
+                <li>
+                  <span aria-hidden="true">1.</span>
+                  <span>
+                    <a href="https://docs.google.com/spreadsheets/d/1dW0X378z9MXCqZ9YK2oxCqk3FjX6TUP2h7yLSdjmd6g/template/preview" target="_blank" rel="noopener noreferrer">Copy the template</a>
+                    {" — opens a pre-configured Google Sheet with the script included."}
+                  </span>
+                </li>
+                <li>
+                  <span aria-hidden="true">2.</span>
+                  <span>In your sheet, open Connection → Show connection details. Your unique secret is automatically created; copy it.</span>
+                </li>
+                <li>
+                  <span aria-hidden="true">3.</span>
+                  <span>Deploy as a <strong>web app</strong> (execute as Me, access Anyone) — copy the URL.</span>
+                </li>
+                <li>
+                  <span aria-hidden="true">4.</span>
+                  <span>Paste the URL and secret into the fields below.</span>
+                </li>
+              </ol>
+            </div>
+          ) : (
+            <>
+              <div className="settings-handle" aria-hidden="true"><span /></div>
+              <div className="settings-heading">
+                <Dialog.Title>Settings</Dialog.Title>
+                <Dialog.Close asChild>
+                  <button type="button" className="settings-dismiss" aria-label="Close settings">
+                    Done
+                  </button>
+                </Dialog.Close>
+              </div>
+              <Dialog.Description className="settings-description">
+                Manage your Connection and preferences on this device.
+              </Dialog.Description>
+            </>
+          )}
           <div className="settings-layout">
-            <fieldset className="settings-connection">
-              <legend>Connection</legend>
-              <label className="settings-url">
-                GAS web app URL
-                <input
-                  aria-label="GAS web app URL"
-                  value={gasUrl}
-                  onChange={(event) => setGasUrl(event.target.value)}
-                />
-              </label>
-              <div className="settings-secret">
-                <label htmlFor="settings-secret">API secret</label>
-                <div className="settings-secret-control">
+            <section className="settings-connection" role="group" aria-label="Connection">
+              <h2>Connection Settings</h2>
+              <div className="settings-fields">
+                <div className="settings-url">
+                  <label className="settings-label" htmlFor="settings-gas-url">GAS URL</label>
                   <input
-                    id="settings-secret"
-                    type={showSecret ? "text" : "password"}
-                    autoComplete="current-password"
-                    value={secret}
-                    onChange={(event) => setSecret(event.target.value)}
+                    id="settings-gas-url"
+                    placeholder="https://script.google.com/macros/s/…/exec"
+                    autoComplete="off"
+                    autoCorrect="off"
+                    spellCheck={false}
+                    value={gasUrl}
+                    onChange={(event) => setGasUrl(event.target.value)}
                   />
+                </div>
+                <div className="settings-divider" aria-hidden="true" />
+                <div className="settings-secret">
+                  <div>
+                    <label className="settings-label" htmlFor="settings-secret">API Secret</label>
+                    <input
+                      id="settings-secret"
+                      type={showSecret ? "text" : "password"}
+                      autoComplete="current-password"
+                      placeholder="your-api-secret"
+                      value={secret}
+                      onChange={(event) => setSecret(event.target.value)}
+                    />
+                  </div>
                   <button
                     type="button"
                     aria-label={showSecret ? "Hide secret" : "Show secret"}
                     onClick={() => setShowSecret((value) => !value)}
                   >
-                    {showSecret ? "Hide" : "Show"}
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      {showSecret ? (
+                        <>
+                          <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94" />
+                          <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19" />
+                          <line x1="1" y1="1" x2="23" y2="23" />
+                        </>
+                      ) : (
+                        <>
+                          <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                          <circle cx="12" cy="12" r="3" />
+                        </>
+                      )}
+                    </svg>
                   </button>
                 </div>
               </div>
-              {error && <p role="alert">{error}</p>}
               <button
+                type="button"
                 className="settings-save"
                 disabled={saving || !gasUrl.trim() || !secret.trim()}
                 onClick={() => void save()}
               >
-                <span aria-live="polite">
-                  {saving ? "Checking\u2026" : "Save Connection"}
-                </span>
+                <span aria-live="polite">{saving ? "Checking…" : "Save"}</span>
               </button>
+              {error && <p className="settings-error" role="alert">{error}</p>}
               {env?.connections.connection.current && (
                 <button
+                  type="button"
+                  className="settings-copy"
                   onClick={() => {
                     const connection = env.connections.connection.current;
                     if (!connection) return;
@@ -206,12 +289,12 @@ function SettingsPanel() {
               {financial?.legacyWork && env?.connections.connection.current && (
                 <div className="settings-legacy">
                   <p>
-                    Older pending saves are retained without a known
-                    destination. Associate them only if this URL is their
-                    original destination.
+                    Older pending saves are retained but have no known destination.
+                    Associate them only if this saved GAS URL is their original destination.
                   </p>
                   <p>{env.connections.connection.current.gasUrl}</p>
                   <button
+                    type="button"
                     onClick={() => {
                       if (
                         window.confirm(
@@ -225,48 +308,64 @@ function SettingsPanel() {
                   </button>
                 </div>
               )}
-            </fieldset>
+            </section>
             <div className="settings-preferences">
-              <fieldset className="settings-keyboard">
-                <legend>Keyboard</legend>
-                <CharacterShortcutsSwitch />
-                <HelpButton context="Settings" className="settings-help" />
-              </fieldset>
-              <fieldset>
-                <legend>Appearance</legend>
-                <div className="theme-options">
-                  {(["system", "light", "dark"] as const).map((value) => (
-                    <label key={value}>
-                      <input
-                        type="radio"
-                        name="theme"
-                        checked={preference === value}
-                        onChange={() => choose(value)}
-                      />
-                      <span>{value[0].toUpperCase() + value.slice(1)}</span>
-                    </label>
-                  ))}
+              <section className="settings-keyboard" role="group" aria-labelledby="settings-keyboard-title">
+                <div className="settings-keyboard-heading">
+                  <h2 id="settings-keyboard-title">Keyboard</h2>
+                  <HelpButton context="Settings" className="settings-help" />
                 </div>
-              </fieldset>
-              <fieldset>
-                <legend>Spreadsheet Settings</legend>
-                <div className="settings-hint">
-                  <strong>Currency symbol</strong>
+                <label className="settings-shortcut-switch">
+                  <span>Enable character shortcuts</span>
+                  <input
+                    type="checkbox"
+                    role="switch"
+                    aria-describedby="settings-shortcut-description"
+                    checked={shortcutsEnabled}
+                    onChange={(event) => setShortcutsEnabled(event.target.checked)}
+                  />
+                  <span className="settings-switch-track" aria-hidden="true" />
+                </label>
+                <p className="settings-shortcut-description" id="settings-shortcut-description">
+                  Shift+N, ?, and G sequences. Saved for this browser/device. Tab, arrows, and Ctrl/Cmd shortcuts remain available.
+                </p>
+              </section>
+              <section className="settings-appearance" role="group" aria-labelledby="settings-appearance-title">
+                <h2 id="settings-appearance-title">Appearance</h2>
+                <div className="settings-field-card">
+                  <p className="settings-label" id="settings-theme-label">Theme</p>
+                  <div className="settings-theme-options" role="radiogroup" aria-labelledby="settings-theme-label">
+                    {(["system", "light", "dark"] as const).map((value) => (
+                      <label key={value}>
+                        <input
+                          type="radio"
+                          name="theme"
+                          checked={preference === value}
+                          onChange={() => choose(value)}
+                        />
+                        <span>{value[0].toUpperCase() + value.slice(1)}</span>
+                      </label>
+                    ))}
+                  </div>
+                </div>
+              </section>
+              <section className="settings-spreadsheet" role="group" aria-labelledby="settings-spreadsheet-title">
+                <h2 id="settings-spreadsheet-title">Spreadsheet Settings</h2>
+                <div className="settings-field-card">
+                  <p className="settings-label">Currency symbol</p>
                   <p>
-                    Change the value in the <em>currency</em> row of the{" "}
-                    <strong>Config</strong> sheet. It is picked up on the next
-                    load.
+                    Set in the <strong>Config</strong> sheet of your spreadsheet — change the value in the <em>currency</em> row.
+                    Picked up automatically on next load.
                   </p>
                 </div>
-                <div className="settings-hint">
-                  <strong>Subcategories</strong>
+                <div className="settings-field-card">
+                  <p className="settings-label">Subcategories</p>
                   <p>
-                    Add or remove Subcategories in the{" "}
-                    <strong>Categories</strong> sheet. Changes are picked up
-                    automatically.
+                    Add or remove subcategories by editing the <strong>Categories</strong> sheet directly.
+                    Changes are picked up automatically.
                   </p>
                 </div>
-              </fieldset>
+              </section>
             </div>
           </div>
         </Dialog.Content>
@@ -279,7 +378,8 @@ function MockBanner() {
   useFinancial();
   return env?.connections.mockMode.current ? (
     <div className="banner">
-      You're viewing mock data{" "}
+      <span>Mock mode</span>
+      <span aria-hidden="true">·</span>
       <button
         onClick={() => {
           const prefix =
@@ -303,44 +403,75 @@ function HeaderContext({
   pathname: string;
   month: string;
 }) {
-  if (pathname === "/") return <span>{month}</span>;
+  const store = useFinancial();
+  const coldError = !!store?.error && !store.hasSnapshot;
+  const loading = !store?.hasSnapshot || store.loading;
+  if (pathname.startsWith("/entries")) {
+    return (
+      <div id="entries-week-slot">
+        {loading && !coldError && <span className="home-context-placeholder" aria-hidden="true" />}
+      </div>
+    );
+  }
+  if (coldError) return null;
+  if (pathname === "/") {
+    return loading
+      ? <span className="home-context-placeholder" aria-hidden="true" />
+      : <span>{month}</span>;
+  }
   if (pathname === "/summary/" || pathname === "/summary")
-    return <span>Funds health</span>;
-  return <Link href="/summary/">Back to Summary</Link>;
+    return loading
+      ? <span className="home-context-placeholder" aria-hidden="true" />
+      : <span>Funds health</span>;
+  return (
+    <Link className="summary-route-link" href="/summary/" aria-label="Back to Summary">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <polyline points="15 18 9 12 15 6" />
+      </svg>
+      Summary
+    </Link>
+  );
 }
 function ScrollToTop({ pathname }: { pathname: string }) {
   const store = useFinancial();
-  const { selectionMode } = useShell();
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
-    const update = () => setScrolled(window.scrollY > 200);
+    const update = () =>
+      setScrolled(
+        (document.querySelector<HTMLElement>(".app:has(.entries-view)")?.scrollTop ??
+          window.scrollY) > 200,
+      );
     update();
-    window.addEventListener("scroll", update, { passive: true });
-    return () => window.removeEventListener("scroll", update);
+    window.addEventListener("scroll", update, { passive: true, capture: true });
+    return () => window.removeEventListener("scroll", update, true);
   }, [pathname]);
   if (
     !store?.hasSnapshot ||
     store.loading ||
     store.error ||
-    !scrolled ||
-    selectionMode
+    !scrolled
   )
     return null;
   return (
     <button
       className="scroll-top"
+      type="button"
       aria-label="Scroll to top"
-      onClick={() =>
-        window.scrollTo({
+      onClick={() => {
+        const scrollOwner =
+          document.querySelector<HTMLElement>(".app:has(.entries-view)") ?? window;
+        scrollOwner.scrollTo({
           top: 0,
           behavior: window.matchMedia("(prefers-reduced-motion: reduce)")
             .matches
             ? "instant"
             : "smooth",
-        })
-      }
+        });
+      }}
     >
-      <ArrowUp size={20} />
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <polyline points="18 15 12 9 6 15" />
+      </svg>
     </button>
   );
 }
@@ -386,16 +517,12 @@ export function Shell({ children }: { children: React.ReactNode }) {
         <FeatureWiring />
         <MockBanner />
         <div className="app">
+          <SyncStatus />
           <header className="topbar flex items-center justify-between">
             <div className="brand text-muted-foreground">
-              {pathname.startsWith("/entries") ? (
-                <div id="entries-week-slot" />
-              ) : (
-                <HeaderContext pathname={pathname} month={month} />
-              )}
+              <HeaderContext pathname={pathname} month={month} />
             </div>
             <div className="header-actions">
-              <SyncStatus />
               <CommandMenuButton />
               <HelpButton className="icon-button desktop-help-slot" />
               <SettingsPanel />
@@ -404,30 +531,44 @@ export function Shell({ children }: { children: React.ReactNode }) {
           <main>{children}</main>
           <ScrollToTop pathname={pathname} />
           <AddEntryButton />
-          <nav className="dock" aria-label="Main navigation">
-            <Link href="/" aria-current={pathname === "/" ? "page" : undefined}>
-              <Home size={19} />
-              <span>Home</span>
-            </Link>
-            <Link
-              href="/entries/"
-              aria-current={
-                pathname.startsWith("/entries") ? "page" : undefined
-              }
-            >
-              <List size={19} />
-              <span>Entries</span>
-            </Link>
-            <Link
-              href="/summary/"
-              aria-current={
-                pathname.startsWith("/summary") ? "page" : undefined
-              }
-            >
-              <ChartPie size={19} />
-              <span>Summary</span>
-            </Link>
-          </nav>
+          <div className="dock-position">
+            <nav className="dock" aria-label="Main navigation">
+              <Link href="/" aria-current={pathname === "/" ? "page" : undefined}>
+                <span className="dock-icon" aria-hidden="true">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M3 9.5L12 3l9 6.5V21a1 1 0 0 1-1 1h-5v-7h-6v7H4a1 1 0 0 1-1-1V9.5z" />
+                  </svg>
+                </span>
+                <span className="dock-label">Home</span>
+              </Link>
+              <Link
+                href="/entries/"
+                aria-current={
+                  pathname.startsWith("/entries") ? "page" : undefined
+                }
+              >
+                <span className="dock-icon" aria-hidden="true">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M4 7h16M4 12h16M4 17h10" />
+                  </svg>
+                </span>
+                <span className="dock-label">Entries</span>
+              </Link>
+              <Link
+                href="/summary/"
+                aria-current={
+                  pathname.startsWith("/summary") ? "page" : undefined
+                }
+              >
+                <span className="dock-icon" aria-hidden="true">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M6 20v-7M12 20V4M18 20V9" />
+                  </svg>
+                </span>
+                <span className="dock-label">Summary</span>
+              </Link>
+            </nav>
+          </div>
         </div>
       </ShellProvider>
     </FinancialProvider>

@@ -314,5 +314,5 @@ test('explains incomplete redistribution selections', async ({ page }) => {
   await page.getByRole('button', { name: 'Redistribute', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Redistribute Funds' });
   await expect(dialog.getByRole('button', { name: 'Redistribute', exact: true })).toBeDisabled();
-  await expect(dialog.getByText('Choose a source Category.')).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'Redistribute', exact: true })).toHaveAccessibleDescription('Choose a source Category.');
 });

@@ -1,25 +1,29 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from "react";
 import { createPortal } from "react-dom";
 import {
   weekStartOf,
   compareEntriesForDisplay,
   splitRunPositions,
   groupEntriesByDate,
-  weekLabel,
 } from "../../frontend/src/lib/groupEntries";
 import { CATEGORIES, CATEGORY_ORDER } from "../../frontend/src/lib/theme";
 import { today } from "../../frontend/src/lib/format";
 import { useFinancial } from "../lib/financial";
 import { EntryRow } from "./entry-row";
-import { FinancialLoading, LoadError } from "./financial-load-state";
+import { EntriesLoading, LoadError } from "./financial-load-state";
 import { useShell } from "../lib/shell-contract";
 import { normalizeWeek } from "../lib/routing.mjs";
+import { WeekPicker } from "./week-picker";
+
+const weekScrollPositions = new Map<string, number>();
 
 export function Entries() {
   const selectButton = useRef<HTMLButtonElement>(null);
-  const cancelButton = useRef<HTMLButtonElement>(null);
-  const weekTrigger = useRef<HTMLButtonElement>(null);
+  const desktopCancelButton = useRef<HTMLButtonElement>(null);
+  const mobileCancelButton = useRef<HTMLButtonElement>(null);
+  const bulkDeleteButton = useRef<HTMLButtonElement>(null);
+  const view = useRef<HTMLDivElement>(null);
   const [weekPickerOpen, setWeekPickerOpen] = useState(false);
   const [weekSlot, setWeekSlot] = useState<HTMLElement | null>(null);
   useEffect(
@@ -31,11 +35,25 @@ export function Entries() {
   const [category, setCategory] = useState("");
 
   const [selected, setSelected] = useState<Set<number>>(new Set());
+  const [selectionBarMotion, setSelectionBarMotion] = useState(false);
   const store = useFinancial();
+  const hasSnapshot = store?.hasSnapshot;
   const shell = useShell();
   const selectMode = shell.selectionMode;
   const setSelectMode = shell.setSelectionMode;
   useEffect(() => () => setSelectMode(false), [setSelectMode]);
+  useLayoutEffect(() => {
+    if (!hasSnapshot || !week) return;
+    const scrollOwner = view.current?.closest<HTMLElement>(".app");
+    if (!scrollOwner) return;
+    const trackScroll = () => {
+      weekScrollPositions.set(week, scrollOwner.scrollTop);
+    };
+    scrollOwner.scrollTop = weekScrollPositions.get(week) ?? 0;
+    trackScroll();
+    scrollOwner.addEventListener("scroll", trackScroll, { passive: true });
+    return () => scrollOwner.removeEventListener("scroll", trackScroll);
+  }, [hasSnapshot, week]);
   useEffect(() => {
     const navigate = (event: KeyboardEvent) => {
       if (
@@ -88,6 +106,7 @@ export function Entries() {
         url.searchParams.set("week", selected);
         window.history.replaceState(window.history.state, "", url);
       }
+      setWeekPickerOpen(false);
       setWeek(selected);
     };
     read();
@@ -104,9 +123,11 @@ export function Entries() {
     .sort(compareEntriesForDisplay);
   const changeWeek = (value: string) => {
     const selected = normalizeWeek(value, weekStartOf(today()));
+    if (selected === week) return;
     const url = new URL(window.location.href);
     url.searchParams.set("week", selected);
     window.history.pushState(window.history.state, "", url);
+    weekScrollPositions.delete(selected);
     setWeek(selected);
   };
   const shiftWeek = (days: number) => {
@@ -153,14 +174,27 @@ export function Entries() {
       else next.add(id);
       return next;
     });
-  const cancel = () => {
+  const isPointerAction = (event?: MouseEvent<HTMLButtonElement>) =>
+    Boolean(event?.nativeEvent.isTrusted && event.detail > 0);
+  const cancel = (event?: MouseEvent<HTMLButtonElement>) => {
+    setSelectionBarMotion(isPointerAction(event));
     setSelectMode(false);
     setSelected(new Set());
-    requestAnimationFrame(() => selectButton.current?.focus());
+    requestAnimationFrame(() =>
+      selectButton.current?.focus({ preventScroll: true }),
+    );
   };
+  const openBulkDelete = (returnFocus = bulkDeleteButton.current) =>
+    shell.openOverlay(
+      "delete-entries",
+      { entries: selectedEntries, onAccepted: cancel },
+      returnFocus,
+      bulkDeleteButton.current,
+    );
   useEffect(() => {
     const keyboard = (event: KeyboardEvent) => {
       if (!selectMode || shell.activeOverlay || event.defaultPrevented || event.repeat) return;
+      if (selectionBarMotion) setSelectionBarMotion(false);
       const target = event.target as HTMLElement;
       if (target.closest("input, textarea, select, [contenteditable=true]"))
         return;
@@ -189,124 +223,95 @@ export function Entries() {
         selectedEntries.length
       ) {
         event.preventDefault();
-        shell.openOverlay("delete-entries", {
-          entries: selectedEntries,
-          onAccepted: cancel,
-        });
+        openBulkDelete();
       }
     };
     window.addEventListener("keydown", keyboard);
     return () => window.removeEventListener("keydown", keyboard);
   });
   if (!store?.hasSnapshot) {
-    if (!store?.error) return <FinancialLoading />;
+    if (!store?.error) return <EntriesLoading />;
     return (
-      <>
-        <div className="page-heading">
-          <h1>Entries</h1>
-        </div>
-        <LoadError
-          message={store.error}
-          retry={() => void store.refreshAll()}
-        />
-      </>
+      <LoadError
+        title="Entries"
+        message={store.error}
+        retry={() => void store.refreshAll()}
+      />
     );
   }
   return (
-    <div className="home entries-view">
+    <div className="entries-view" ref={view}>
       {weekSlot &&
         createPortal(
-          <>
-            <div
-              className="week-picker"
-              onBlur={(e) => {
-                if (!e.currentTarget.contains(e.relatedTarget))
-                  setWeekPickerOpen(false);
-              }}
-              onKeyDown={(e) => {
-                if (e.key === "Escape") {
-                  e.stopPropagation();
-                  setWeekPickerOpen(false);
-                  (
-                    e.currentTarget.querySelector(
-                      "[data-week-trigger]",
-                    ) as HTMLElement
-                  )?.focus();
-                }
-              }}
-            >
-              <button
-                ref={weekTrigger}
-                data-week-trigger
-                aria-expanded={weekPickerOpen}
-                aria-label={`Choose week, ${week ? weekLabel(week) : ""}`}
-                onClick={() => setWeekPickerOpen(!weekPickerOpen)}
-              >
-                {week ? weekLabel(week) : "Choose week"}
-              </button>
-              <div className="week-options" hidden={!weekPickerOpen}>
-                <div>This week</div>
-                {[currentWeek, ...weeks.filter((w) => w !== currentWeek)].map(
-                  (key) => (
-                    <button
-                      key={key}
-                      data-week-key={key}
-                      aria-current={key === week ? "true" : undefined}
-                      onClick={() => {
-                        changeWeek(key);
-                        setWeekPickerOpen(false);
-                        requestAnimationFrame(() =>
-                          weekTrigger.current?.focus(),
-                        );
-                      }}
-                    >
-                      {weekLabel(key)}
-                    </button>
-                  ),
-                )}
-                <label>
-                  Week{" "}
-                  <input
-                    type="date"
-                    value={week}
-                    onChange={(e) => changeWeek(e.target.value)}
-                  />
-                </label>
-                <button onClick={() => changeWeek(weekStartOf(today()))}>
-                  Current week
-                </button>
-              </div>
-            </div>
-            <button
-              aria-label="Previous week"
-              disabled={!week}
-              onClick={() => shiftWeek(-7)}
-            >
-              &lt;
-            </button>
-            <button
-              aria-label="Next week"
-              disabled={!week}
-              onClick={() => shiftWeek(7)}
-            >
-              &gt;
-            </button>
-          </>,
+          <WeekPicker
+            week={week}
+            currentWeek={currentWeek}
+            pastWeeks={weeks.filter((key) => key !== currentWeek)}
+            open={weekPickerOpen}
+            setOpen={setWeekPickerOpen}
+            onSelect={changeWeek}
+            onShift={shiftWeek}
+          />,
           weekSlot,
         )}
-      <div className="entries-heading">
-        <h1>
-          Entries <span className="entries-count">{entries.length}</span>
-        </h1>
+      <div
+        className={selectMode ? "bulk-selection-bar selection-bar" : "bulk-selection-bar"}
+        data-open={selectMode}
+        data-motion={selectionBarMotion || undefined}
+        aria-hidden={!selectMode}
+        inert={!selectMode}
+      >
         <button
+          ref={mobileCancelButton}
+          className="bulk-mobile-cancel"
+          onClick={cancel}
+        >
+          Cancel
+        </button>
+        <span className="bulk-selected-count">{selectedEntries.length} selected</span>
+        <button
+          ref={bulkDeleteButton}
+          className="bulk-delete-action"
+          disabled={!selectedEntries.length}
+          onClick={(event) => openBulkDelete(event.currentTarget)}
+        >
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <polyline points="3 6 5 6 21 6" />
+            <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+            <path d="M10 11v6" />
+            <path d="M14 11v6" />
+            <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
+          </svg>
+          Delete
+        </button>
+      </div>
+      <div className="entries-heading">
+        <div className="entries-title">
+          <h1>Entries</h1>
+          <span className="entries-count">{entries.length}</span>
+        </div>
+        <button
+          className="entries-redistribute"
           disabled={store.loading}
           onClick={(e) =>
             shell.openOverlay("redistribute", undefined, e.currentTarget)
           }
         >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M7 16V4m0 0L3 8m4-4 4 4" />
+            <path d="M17 8v12m0 0 4-4m-4 4-4-4" />
+          </svg>
           Redistribute
         </button>
-        {!selectMode && (
+        {selectMode ? (
+          <button
+            ref={desktopCancelButton}
+            className="bulk-desktop-cancel"
+            onClick={cancel}
+          >
+            Cancel
+          </button>
+        ) : (
           <button
             ref={selectButton}
             aria-label="Enter bulk-select mode"
@@ -314,9 +319,16 @@ export function Entries() {
               const moveFocus =
                 event.detail === 0 &&
                 document.activeElement === event.currentTarget;
+              setSelectionBarMotion(isPointerAction(event));
               setSelectMode(true);
-              if (moveFocus)
-                requestAnimationFrame(() => cancelButton.current?.focus());
+              if (moveFocus) {
+                requestAnimationFrame(() => {
+                  const action = window.matchMedia("(min-width: 1024px)").matches
+                    ? desktopCancelButton.current
+                    : mobileCancelButton.current;
+                  action?.focus({ preventScroll: true });
+                });
+              }
             }}
           >
             Select
@@ -324,99 +336,85 @@ export function Entries() {
         )}
       </div>
       {selectMode && (
-        <div className="selection-bar">
-          <button ref={cancelButton} onClick={cancel}>
-            Cancel
-          </button>
+        <div className="bulk-select-controls">
           <button
-            onClick={() =>
-              setSelected(
-                allSelected ? new Set() : new Set(eligible.map((e) => e.id)),
-              )
-            }
+            className="bulk-select-all"
+            data-all-selected={allSelected || undefined}
+            onClick={() => setSelected(allSelected ? new Set() : new Set(eligible.map((e) => e.id)))}
           >
             {allSelected ? "Clear all" : "Select all"}
-          </button>
-          <span>{selectedEntries.length} selected</span>
-          <button
-            disabled={!selectedEntries.length}
-            onClick={() =>
-              shell.openOverlay("delete-entries", {
-                entries: selectedEntries,
-                onAccepted: cancel,
-              })
-            }
-          >
-            Delete
           </button>
         </div>
       )}
       <div className="entries-body">
-        <div className="entries-filters">
-          <div
-            className="entries-direction"
-            role="group"
-            aria-label="Direction"
-          >
-            {(
-              [
-                ["all", "All"],
-                ["O", "Outgoing"],
-                ["I", "Incoming"],
-              ] as const
-            ).map(([value, label]) => (
-              <button
-                key={value}
-                type="button"
-                aria-pressed={direction === value}
-                onClick={() => {
-                  setDirection(value);
-                  setCategory("");
-                }}
+        <div className="entries-filter-panel">
+          <div className="entries-filters">
+            <div
+              className="entries-direction"
+              role="group"
+              aria-label="Direction"
+            >
+              {(
+                [
+                  ["all", "All"],
+                  ["O", "Outgoing"],
+                  ["I", "Incoming"],
+                ] as const
+              ).map(([value, label]) => (
+                <button
+                  key={value}
+                  type="button"
+                  aria-pressed={direction === value}
+                  onClick={() => {
+                    setDirection(value);
+                    setCategory("");
+                  }}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            {Object.keys(store.categories).length > 0 && (
+              <div
+                className="entries-categories"
+                role="group"
+                aria-label="Category"
               >
-                {label}
-              </button>
-            ))}
-          </div>
-          <div
-            className="entries-categories"
-            role="group"
-            aria-label="Category"
-          >
-            <button aria-pressed={!category} onClick={() => setCategory("")}>
-              All <span>{directionEntries.length}</span>
-            </button>
-            {CATEGORY_ORDER.filter((key) =>
-              directionEntries.some((entry) => entry.mainCategory === key),
-            ).map((key) => (
-              <button
-                key={key}
-                aria-pressed={category === key}
-                onClick={() => setCategory(category === key ? "" : key)}
-              >
-                {CATEGORIES[key].label}{" "}
-                <span>
-                  {
-                    directionEntries.filter(
-                      (entry) => entry.mainCategory === key,
-                    ).length
-                  }
-                </span>
-              </button>
-            ))}
+                <button aria-pressed={!category} onClick={() => setCategory("")}>
+                  All <span>{directionEntries.length}</span>
+                </button>
+                {CATEGORY_ORDER.filter((key) =>
+                  Object.hasOwn(store.categories, key) &&
+                  directionEntries.some((entry) => entry.mainCategory === key),
+                ).map((key) => (
+                  <button
+                    key={key}
+                    aria-pressed={category === key}
+                    onClick={() => setCategory(category === key ? "" : key)}
+                    style={{
+                      "--category-dot": CATEGORIES[key].dot,
+                      "--category-dark-dot": CATEGORIES[key].darkDot,
+                      "--category-color": CATEGORIES[key].color,
+                      "--category-dark-color": CATEGORIES[key].darkColor,
+                    } as React.CSSProperties}
+                  >
+                    <span className="entries-category-dot" aria-hidden="true" />
+                    {CATEGORIES[key].label}{" "}
+                    <span>
+                      {
+                        directionEntries.filter(
+                          (entry) => entry.mainCategory === key,
+                        ).length
+                      }
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         </div>
         <div className="entries-list">
-          {!entries.length && !selectMode && (
-            <button
-              onClick={(e) =>
-                shell.openOverlay("add-entry", undefined, e.currentTarget)
-              }
-            >
-              + ADD ENTRY
-            </button>
-          )}
-          <div className="entries">
+          <div className="entries-date-groups">
             {dateGroups.map((group) => {
               const positions = splitRunPositions(group);
               return (
@@ -465,26 +463,37 @@ export function Entries() {
                         }
                       }}
                     >
+                      {selectMode && (
+                        <span className="bulk-checkbox" aria-hidden="true">
+                          {selected.has(entry.id) && (
+                            <svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                              <polyline points="2 6 5 9 10 3" />
+                            </svg>
+                          )}
+                        </span>
+                      )}
                       <EntryRow
                         entry={entry}
                         position={positions[i]}
                         currency={store?.config.currency ?? "\u20b1"}
                       />
-                      {store?.localIds.has(entry.id) && (
-                        <span className="entry-pending">Pending sync</span>
-                      )}
-                      {store?.busyIds.has(entry.id) &&
-                        !store.localIds.has(entry.id) && (
-                          <span className="entry-pending">Saving</span>
-                        )}
-                      {store?.deletePendingIds.has(entry.id) && (
-                        <span className="entry-pending">Deleting</span>
-                      )}
                     </div>
                   ))}
                 </div>
               );
             })}
+            {week && !selectMode && (
+              <button
+                className={
+                  "entries-add" + (entries.length && !store.error ? " entries-add-populated" : "")
+                }
+                onClick={(e) =>
+                  shell.openOverlay("add-entry", undefined, e.currentTarget)
+                }
+              >
+                + ADD ENTRY
+              </button>
+            )}
           </div>
         </div>
       </div>

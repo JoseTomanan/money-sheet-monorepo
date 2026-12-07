@@ -55,7 +55,7 @@ for (const operation of ["Edit", "Delete"] as const) {
           await amount.fill("1000-1");
           await page.keyboard.press("Control+Enter");
         } else {
-          await edit.getByRole("button", { name: "Delete entry" }).click();
+          await edit.getByRole("button", { name: "Delete entry" }).press("Enter");
           await page.getByRole("dialog", { name: "Delete entry" }).getByRole("button", { name: "Delete", exact: true }).click();
         }
         await expect(page.getByRole("dialog")).toHaveCount(0);

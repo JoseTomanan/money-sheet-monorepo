@@ -23,7 +23,7 @@ for (const width of [390, 1280]) {
         try {
           await page.goto(path);
           const loading = page.getByRole("status", { name: "Loading your money sheet" });
-          const placeholders = loading.locator('[class*="skeleton-"]');
+          const placeholders = loading.locator('[class*="skeleton-"], .summary-skeleton');
           await expect(placeholders.first()).toBeVisible();
           const inspect = () => placeholders.evaluateAll((elements) => elements.map((element) => {
             const rect = element.getBoundingClientRect();

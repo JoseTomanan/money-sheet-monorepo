@@ -10,16 +10,14 @@ test("Entries opens a selected week from the static export", async ({
 }) => {
   await page.goto("/entries/?week=2026-11-29");
   await expect(page.getByRole("heading", { name: "Entries" })).toBeVisible();
-  await expect(page.getByLabel("Week", { exact: true })).toHaveValue(
-    "2026-11-29",
-  );
+  await expect(page.locator("[data-week-trigger]")).toContainText("Nov 29");
+  await expect(page).toHaveURL(/week=2026-11-29/);
 });
 
 test("missing week defaults to the current Sunday", async ({ page }) => {
   await page.goto("/entries/");
-  await expect(page.getByLabel("Week", { exact: true })).toHaveValue(
-    "2026-11-29",
-  );
+  await expect(page.locator("[data-week-trigger]")).toContainText("Nov 29");
+  await expect(page).toHaveURL(/week=2026-11-29/);
 });
 
 test("the selected week shows its fixture entries in sheet order", async ({
@@ -33,6 +31,22 @@ test("the selected week shows its fixture entries in sheet order", async ({
   expect(descriptions.findIndex((s) => s.includes("bon app"))).toBeLessThan(
     descriptions.findIndex((s) => s.includes("safe travels")),
   );
+});
+
+test("inline Add is available for populated and empty weeks and restores focus", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 850 });
+  await page.goto("/entries/?week=2026-11-29");
+  const add = page.getByRole("button", { name: "+ ADD ENTRY" });
+  await expect(page.locator("[data-entry-row]").first()).toBeVisible();
+  await expect(add).toBeVisible();
+  await add.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(add).toBeFocused();
+  await page.goto("/entries/?week=2026-01-04");
+  await expect(page.locator("[data-entry-row]")).toHaveCount(0);
+  await expect(add).toBeVisible();
 });
 
 test("main navigation opens Entries and browser Back returns Home", async ({
@@ -51,32 +65,29 @@ test("legacy Entries bookmark opens the corresponding Sunday and preserves setup
   await page.goto("/?setup=1#/entries/2026-12-03");
   await expect(page.getByRole("heading", { name: "Entries" })).toBeVisible();
   await expect(page).toHaveURL(/\/entries\/\?setup=1&week=2026-11-29$/);
-  await expect(page.getByLabel("Week", { exact: true })).toHaveValue(
-    "2026-11-29",
-  );
+  await expect(page.locator("[data-week-trigger]")).toContainText("Nov 29");
+  await expect(page).toHaveURL(/week=2026-11-29/);
 });
 
 test("week changes normalize and participate in browser history", async ({
   page,
 }) => {
   await page.goto("/entries/?week=2026-12-03&view=compact");
-  await expect(page.getByLabel("Week", { exact: true })).toHaveValue(
-    "2026-11-29",
-  );
+  await expect(page.locator("[data-week-trigger]")).toContainText("Nov 29");
+  await expect(page).toHaveURL(/week=2026-11-29/);
   await page.getByRole("button", { name: /Choose week/ }).click();
+  await page.getByRole("button", { name: "More week options" }).click();
   await page.getByLabel("Week", { exact: true }).fill("2026-12-10");
   await expect(page.getByLabel("Week", { exact: true })).toHaveValue(
     "2026-12-06",
   );
   await expect(page).toHaveURL(/week=2026-12-06.*view=compact/);
   await page.goBack();
-  await expect(page.getByLabel("Week", { exact: true })).toHaveValue(
-    "2026-11-29",
-  );
+  await expect(page.locator("[data-week-trigger]")).toContainText("Nov 29");
+  await expect(page).toHaveURL(/week=2026-11-29/);
   await page.goForward();
-  await expect(page.getByLabel("Week", { exact: true })).toHaveValue(
-    "2026-12-06",
-  );
+  await expect(page.locator("[data-week-trigger]")).toContainText("Dec 6");
+  await expect(page).toHaveURL(/week=2026-12-06/);
 });
 
 test("arrow keys traverse Entries rows", async ({ page }) => {
@@ -134,10 +145,9 @@ test("category filters constrain entries and toggle off", async ({ page }) => {
 test("current week control returns to this Sunday", async ({ page }) => {
   await page.goto("/entries/?week=2026-11-01");
   await page.getByRole("button", { name: /Choose week/ }).click();
-  await page.getByRole("button", { name: "Current week" }).click();
-  await expect(page.getByLabel("Week", { exact: true })).toHaveValue(
-    "2026-11-29",
-  );
+  await page.locator('[data-week-key="2026-11-29"]').click();
+  await expect(page.locator("[data-week-trigger]")).toContainText("Nov 29");
+  await expect(page).toHaveURL(/week=2026-11-29/);
   await expect(page).toHaveURL(/week=2026-11-29/);
 });
 
@@ -178,14 +188,13 @@ test("Entries offers redistribution", async ({ page }) => {
 
 test("week arrows move by seven days", async ({ page }) => {
   await page.goto("/entries/?week=2026-11-29");
+  await page.getByRole("button", { name: /Choose week/ }).click();
+  await page.getByRole("button", { name: "More week options" }).click();
   await page.getByRole("button", { name: "Previous week" }).click();
-  await expect(page.getByLabel("Week", { exact: true })).toHaveValue(
-    "2026-11-22",
-  );
+  await expect(page.getByLabel("Week", { exact: true })).toHaveValue("2026-11-22");
   await page.getByRole("button", { name: "Next week" }).click();
-  await expect(page.getByLabel("Week", { exact: true })).toHaveValue(
-    "2026-11-29",
-  );
+  await expect(page.locator("[data-week-trigger]")).toContainText("Nov 29");
+  await expect(page).toHaveURL(/week=2026-11-29/);
 });
 
 test("bulk selection supports keyboard select all and Escape", async ({
@@ -225,9 +234,8 @@ test("week picker lists current and available weeks", async ({ page }) => {
   await page.getByRole("button", { name: /Choose week/ }).click();
   await expect(page.getByText("This week", { exact: true })).toBeVisible();
   await page.locator('[data-week-key="2026-11-29"]').click();
-  await expect(page.getByLabel("Week", { exact: true })).toHaveValue(
-    "2026-11-29",
-  );
+  await expect(page.locator("[data-week-trigger]")).toContainText("Nov 29");
+  await expect(page).toHaveURL(/week=2026-11-29/);
 });
 
 test("browser Back to Home does not add a week parameter", async ({ page }) => {
@@ -243,9 +251,8 @@ test("invalid week falls back to the current week and normalizes the URL", async
   page,
 }) => {
   await page.goto("/entries/?week=2026-02-30&view=compact");
-  await expect(page.getByLabel("Week", { exact: true })).toHaveValue(
-    "2026-11-29",
-  );
+  await expect(page.locator("[data-week-trigger]")).toContainText("Nov 29");
+  await expect(page).toHaveURL(/week=2026-11-29/);
   await expect(page).toHaveURL(/week=2026-11-29&view=compact$/);
 });
 
@@ -293,8 +300,11 @@ test("category All resets the filter and counts span weeks for the selected dire
   await expect(
     page.locator("[data-entry-row]").filter({ hasText: "safe travels" }),
   ).toBeVisible();
+  await page.getByRole("button", { name: /Choose week/ }).click();
+  await page.getByRole("button", { name: "More week options" }).click();
   await page.getByRole("button", { name: "Previous week" }).click();
   await expect(food).toHaveText(count);
+  await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Incoming", exact: true }).click();
   await expect(all).toContainText(/\d+/);
   await expect(all).toHaveAttribute("aria-pressed", "true");
@@ -328,22 +338,24 @@ for (const width of [390, 1280]) {
     const row = page.getByRole("checkbox").first();
     await row.click();
     await expect(row).toHaveAttribute("aria-checked", "true");
-    expect(
-      await row.evaluate((el) => getComputedStyle(el, "::before").content),
-    ).toContain("\u2713");
+    await expect(row.locator(".bulk-checkbox svg")).toBeVisible();
     await expect(
       page.getByRole("button", { name: "Add entry", exact: true }),
     ).toHaveCount(0);
-    await page.evaluate(() => window.scrollTo(0, 400));
+    const list = page.locator(".app:has(.entries-view)");
+    await list.evaluate((element) => element.scrollTo(0, 400));
     await expect
-      .poll(() => page.evaluate(() => window.scrollY))
+      .poll(() => list.evaluate((element) => element.scrollTop))
       .toBeGreaterThan(200);
-    await expect(
-      page.getByRole("group", { name: "Direction" }),
-    ).toBeInViewport();
-    await expect(
-      page.getByRole("button", { name: "Cancel", exact: true }),
-    ).toBeInViewport();
+    const direction = page.getByRole("group", { name: "Direction" });
+    const cancel = page.getByRole("button", { name: "Cancel", exact: true });
+    if (width === 390) {
+      await expect(direction).not.toBeInViewport();
+      await expect(cancel).toBeInViewport();
+    } else {
+      await expect(direction).toBeInViewport();
+      await expect(cancel).not.toBeInViewport();
+    }
     await expect(
       page.getByRole("button", { name: "Delete", exact: true }),
     ).toBeInViewport();
@@ -351,10 +363,12 @@ for (const width of [390, 1280]) {
       expect(
         (await page.locator(".entries-filters").boundingBox())!.width,
       ).toBe(256);
-    await page.getByRole("button", { name: "Cancel", exact: true }).click();
+    await cancel.click();
     await expect(
       page.getByRole("button", { name: "Add entry", exact: true }),
     ).toBeVisible();
+    await direction.scrollIntoViewIfNeeded();
+    await expect(direction).toBeInViewport();
   });
 }
 
@@ -395,7 +409,8 @@ test("confirmed bulk Delete sends only the selected eligible Entry", async ({
   await page.locator('[data-entry-row="11"]').click();
   await page.getByRole("button", { name: "Delete", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "Delete entries" });
-  await expect(dialog).toContainText("Delete 1 selected entries?");
+  await expect(dialog).toContainText("Delete 1 entry?");
+  await expect(dialog).toContainText("permanently removed");
   await expect
     .poll(() => requests.filter((r) => r.action === "deleteEntry").length)
     .toBe(0);
@@ -408,7 +423,13 @@ test("confirmed bulk Delete sends only the selected eligible Entry", async ({
   });
 });
 
-test("bulk confirmation cancellation restores focus to Delete", async ({ page }) => {
+test("bulk confirmation cancellation retains the selection without a delete and restores focus", async ({ page }) => {
+  const requests = await interceptGas(page, async ({ action, route }) => {
+    if (action !== "getEntries") return;
+    await route.fulfill({ json: { entries: [{ id: 11, row: 2, date: "2026-12-01", tag: "FOOD", mainCategory: "FOOD", description: "Selected", direction: "O", amount: 10 }] } });
+    return true;
+  });
+  await seedConnection(page);
   await page.goto("/entries/?week=2026-11-29");
   await page.getByRole("button", { name: "Enter bulk-select mode" }).click();
   await page.getByRole("checkbox").first().click();
@@ -417,8 +438,10 @@ test("bulk confirmation cancellation restores focus to Delete", async ({ page })
   await page.keyboard.press("Enter");
   const dialog = page.getByRole("dialog", { name: "Delete entries" });
   await expect(dialog).toBeVisible();
-  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await page.keyboard.press("Escape");
   await expect(deleteAction).toBeFocused();
+  await expect(page.getByRole("checkbox", { checked: true })).toHaveCount(1);
+  expect(requests.filter((request) => request.action === "deleteEntry")).toHaveLength(0);
 });
 
 for (const reducedMotion of ["reduce", "no-preference"] as const) {
@@ -438,3 +461,43 @@ for (const reducedMotion of ["reduce", "no-preference"] as const) {
     await expect(trigger).toBeFocused();
   });
 }
+
+test("Entries keeps the last row clear and restores the scroll after browser Back", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 850 });
+  await interceptGas(page, async ({ action, route }) => {
+    if (action !== "getEntries") return;
+    await route.fulfill({
+      json: {
+        entries: Array.from({ length: 30 }, (_, index) => ({
+          id: index + 1,
+          row: index + 2,
+          date: "2026-12-01",
+          tag: "FOOD",
+          mainCategory: "FOOD",
+          description: `Scroll fixture ${index + 1}`,
+          direction: "O",
+          amount: 5,
+        })),
+      },
+    });
+    return true;
+  });
+  await seedConnection(page);
+  await page.goto("/entries/?week=2026-11-29");
+  const lastRow = page.locator("[data-entry-row]").last();
+  const scrollArea = page.locator(".app:has(.entries-view)");
+  await expect(lastRow).toBeVisible();
+  const offset = await scrollArea.evaluate((element) => {
+    element.scrollTop = element.scrollHeight;
+    return element.scrollTop;
+  });
+  expect(offset).toBeGreaterThan(200);
+  const dock = page.getByRole("navigation", { name: "Main navigation" });
+  const rowRect = (await lastRow.boundingBox())!;
+  expect(rowRect.y + rowRect.height).toBeLessThan((await dock.boundingBox())!.y);
+  await dock.getByRole("link", { name: "Home" }).click();
+  await expect(page.getByText("On hand")).toBeVisible();
+  await page.goBack();
+  await expect(lastRow).toBeVisible();
+  await expect.poll(() => scrollArea.evaluate((element) => element.scrollTop)).toBe(offset);
+});

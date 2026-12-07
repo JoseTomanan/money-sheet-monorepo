@@ -77,6 +77,12 @@ test("Entries recovers a cold load and offers Add Entry for a confirmed empty we
   await expect(error).toContainText("HTTP 503");
   await expect(loading).toHaveCount(0);
   await expect(add).toHaveCount(0);
+  const checkSettings = error.getByRole("button", { name: "Check Settings" });
+  await checkSettings.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("dialog", { name: "Settings" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(checkSettings).toBeFocused();
 
   // A successful Categories read is cached even when the core reads fail.
   await page.reload();
@@ -86,6 +92,8 @@ test("Entries recovers a cold load and offers Add Entry for a confirmed empty we
   await error.getByRole("button", { name: "Retry" }).click();
   await expect(error).toHaveCount(0);
   await expect(main.getByText("Recovered groceries")).toBeVisible();
+  await page.getByRole("button", { name: /choose week/i }).click();
+  await page.getByRole("button", { name: "More week options" }).click();
   await page.getByRole("button", { name: "Previous week" }).click();
   await expect(add).toBeEnabled();
   await add.focus();

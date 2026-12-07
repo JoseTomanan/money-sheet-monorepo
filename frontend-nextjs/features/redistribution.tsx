@@ -1,12 +1,13 @@
 "use client";
 import { useEffect, useState } from "react";
+import "./forms.css";
 import { usePathname } from "next/navigation";
 import * as Dialog from "@radix-ui/react-dialog";
 import { useShell } from "../lib/shell-contract";
 import { useFinancial } from "../lib/financial";
 import { createRedistributionWorkflow } from "../../frontend/src/lib/redistributionWorkflow";
 import { redistributionAmount } from "../../frontend/src/lib/amountField";
-import { CATEGORY_ORDER, resolveCategoryStyle } from "../../frontend/src/lib/theme";
+import { TagPicker } from "./tag-picker";
 
 function RedistributionSheet({ close }: { close: () => void }) {
   const store = useFinancial();
@@ -17,12 +18,6 @@ function RedistributionSheet({ close }: { close: () => void }) {
   const [error, setError] = useState("");
   const form = createRedistributionWorkflow({ source, target, amount });
   const categories = store?.categories ?? {};
-  const ordered = [
-    ...CATEGORY_ORDER.filter((key) => key in categories),
-    ...Object.keys(categories).filter(
-      (key) => !CATEGORY_ORDER.includes(key as (typeof CATEGORY_ORDER)[number]),
-    ),
-  ];
   const amountValidity = redistributionAmount.validate(amount);
   const reason = !source ? 'Choose a source Category.' : !target ? 'Choose a target Category.' : source === target ? 'Choose different Categories.' : 'error' in amountValidity ? amountValidity.error : '';
   function submit() {
@@ -30,20 +25,6 @@ function RedistributionSheet({ close }: { close: () => void }) {
     const result = store.submitAddEntry(form.buildPayloads());
     if (result.accepted) close();
     else setError(result.error ?? "Could not save on this device. Try again.");
-  }
-  function moveCategoryFocus(event: React.KeyboardEvent<HTMLDivElement>) {
-    if (
-      !["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key)
-    )
-      return;
-    const buttons = Array.from(
-      event.currentTarget.querySelectorAll<HTMLButtonElement>("button"),
-    );
-    const index = buttons.indexOf(document.activeElement as HTMLButtonElement);
-    if (index < 0 || !buttons.length) return;
-    event.preventDefault();
-    const delta = event.key === "ArrowLeft" || event.key === "ArrowUp" ? -1 : 1;
-    buttons[(index + delta + buttons.length) % buttons.length].focus();
   }
   return (
     <Dialog.Root
@@ -53,9 +34,9 @@ function RedistributionSheet({ close }: { close: () => void }) {
       }}
     >
       <Dialog.Portal>
-        <Dialog.Overlay className="overlay" />
+        <Dialog.Overlay className="overlay overlay--sheet" />
         <Dialog.Content
-          className="settings redistribution-sheet"
+          className="sheet-surface redistribution-sheet"
           onCloseAutoFocus={(event) => event.preventDefault()}
           onKeyDown={(event) => {
             if (
@@ -69,14 +50,19 @@ function RedistributionSheet({ close }: { close: () => void }) {
             }
           }}
         >
-          <Dialog.Title>Redistribute Funds</Dialog.Title>
-          <Dialog.Description className="muted">
-            Move funds between Categories.
-          </Dialog.Description>
-          <label className="amount-field">
-            <span>Amount to move</span><span className="amount-value"><span aria-hidden="true">{store?.config.currency ?? "\u20b1"}</span>
+          {error && <p className="form-admission-error" role="alert">{error}</p>}
+          <div className="form-sheet-handle" aria-hidden="true"><span /></div>
+          <div className="form-sheet-header">
+            <button type="button" onClick={close}>Cancel</button>
+            <Dialog.Title>Redistribute Funds</Dialog.Title>
+            <button type="button" disabled={form.submitDisabled} aria-describedby={reason ? "redistribution-reason" : undefined} onClick={submit}>Redistribute</button>
+          </div>
+          <Dialog.Description className="form-sheet-description">Move funds between Categories.</Dialog.Description>
+          <div className="redistribution-layout">
+          <div className="amount-field">
+            <label htmlFor="redistribution-amount">Amount to move</label><span className="amount-value"><span aria-hidden="true">{store?.config.currency ?? "\u20b1"}</span>
             <input
-              autoFocus
+              id="redistribution-amount"
               inputMode="decimal"
               placeholder="0.00"
               value={amount}
@@ -90,8 +76,8 @@ function RedistributionSheet({ close }: { close: () => void }) {
               }}
             />
             </span>
-          </label>
-          <p className="amount-feedback" aria-live="polite">{amountError}</p>
+            <p className="amount-feedback" aria-live="polite">{amountError}</p>
+          </div>
           <div className="redistribution-categories">
           {(
             [
@@ -99,32 +85,15 @@ function RedistributionSheet({ close }: { close: () => void }) {
               ["To (target)", target, setTarget],
             ] as const
           ).map(([label, selected, select]) => (
-            <fieldset className="tag-picker" key={label}>
-              <legend>{label}</legend>
-              <div className="tag-choices" onKeyDown={moveCategoryFocus}>
-                {ordered.map((category) => (
-                  <button
-                    type="button"
-                    key={category}
-                    style={{ '--tag-color': resolveCategoryStyle(category).color, '--tag-soft': resolveCategoryStyle(category).soft, '--tag-dark-color': resolveCategoryStyle(category).darkColor, '--tag-dark-soft': resolveCategoryStyle(category).darkSoft } as React.CSSProperties}
-                    aria-pressed={selected === category}
-                    onClick={() => select(category)}
-                  >
-                    {category}
-                  </button>
-                ))}
-              </div>
-            </fieldset>
+            <section className="redistribution-category" aria-label={label} role="group" key={label}>
+              <div className="form-picker-label">{label}</div>
+              <TagPicker direction="I" categories={categories} tag={selected}
+                onChange={select} compact={false} />
+            </section>
           ))}
           </div>
-          {reason && <p id="redistribution-reason" className="muted">{reason}</p>}
-          {error && <p role="alert">{error}</p>}
-          <button type="button" onClick={close}>
-            Cancel
-          </button>
-          <button type="button" disabled={form.submitDisabled} aria-describedby={reason ? "redistribution-reason" : undefined} onClick={submit}>
-            Redistribute
-          </button>
+          {reason && <p id="redistribution-reason" className="form-sheet-description">{reason}</p>}
+          </div>
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>

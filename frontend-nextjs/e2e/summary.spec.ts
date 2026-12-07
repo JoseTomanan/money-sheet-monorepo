@@ -17,7 +17,7 @@ test("Deeper stats changes rolling windows using the sheet totals", async ({
   page,
 }) => {
   await page.goto("/summary/");
-  await page.getByRole("link", { name: /Deeper stats/ }).click();
+  await page.getByRole("link", { name: "Deeper statistics" }).click();
   await expect(
     page.getByRole("heading", { name: "Deeper stats" }),
   ).toBeVisible();
@@ -33,7 +33,7 @@ test("Summary navigation, history and legacy bookmarks use native paths", async 
   await page.goto("/");
   await page.getByRole("link", { name: "Summary", exact: true }).click();
   await expect(page).toHaveURL(/\/summary\/$/);
-  await page.getByRole("link", { name: /Deeper stats/ }).click();
+  await page.getByRole("link", { name: "Deeper statistics" }).click();
   await expect(
     page.getByRole("link", { name: "Summary", exact: true }),
   ).toHaveAttribute("aria-current", "page");
@@ -79,7 +79,7 @@ for (const width of [390, 1280])
           () => document.documentElement.scrollWidth <= innerWidth,
         ),
       ).toBeTruthy();
-      await page.getByRole("link", { name: /Deeper stats/ }).click();
+      await page.getByRole("link", { name: "Deeper statistics" }).click();
       await expect(page.getByText("Where it went")).toBeVisible();
       expect(
         await page.evaluate(
@@ -96,7 +96,7 @@ test("Command Menu opens Summary through its registered command", async ({
   await page.getByRole("button", { name: "Command menu" }).click();
   const menu = page.getByRole("dialog", { name: "Command menu" });
   await menu.getByRole("combobox", { name: "Search commands" }).fill("summary");
-  await menu.getByRole("option", { name: "Go to Summary" }).click();
+  await menu.getByRole("option", { name: "Summary" }).click();
   await expect(page).toHaveURL(/\/summary\/$/);
   await expect(page.getByRole("heading", { name: "Summary" })).toBeVisible();
 });
@@ -111,6 +111,14 @@ test("category charts use the pinned dark palette", async ({ page }) => {
     .filter({ hasText: "Housing" })
     .locator(".summary-dot");
   await expect(dot).toHaveCSS("background-color", "rgba(151, 181, 220, 0.65)");
+});
+
+test("system dark colors apply to charts without a saved theme", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.goto("/summary/statistics/");
+  const housing = page.locator(".stats-category").filter({ hasText: "Housing" });
+  await expect(housing.locator(".summary-dot")).toHaveCSS("background-color", "rgba(151, 181, 220, 0.65)");
+  await expect(housing.locator(".stats-track > div")).toHaveCSS("background-color", "rgba(151, 181, 220, 0.9)");
 });
 
 test("export serves Next navigation segments from their requested URLs", async ({
@@ -132,6 +140,6 @@ test("negative Summary budgets retain the financial warning color", async ({
   const transit = page.locator(".summary-row").filter({ hasText: "Transit" });
   await expect(transit.locator("strong")).toHaveCSS(
     "color",
-    "rgb(189, 66, 66)",
+    "rgb(193, 74, 50)",
   );
 });

@@ -33,15 +33,15 @@ test("Settings validates before replacing a saved Connection", async ({
   });
   await page.goto("/");
   await page.getByRole("button", { name: "Settings" }).click();
-  await page.getByLabel("GAS web app URL").fill("https://fixture.invalid/exec");
-  await page.getByLabel("API secret").fill("bad");
-  await page.getByRole("button", { name: "Save Connection" }).click();
+  await page.getByLabel("GAS URL").fill("https://fixture.invalid/exec");
+  await page.getByLabel("API Secret").fill("bad");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByRole("alert")).toBeVisible();
   expect(
     await page.evaluate(() => localStorage.getItem("next_ms_connection")),
   ).toBeNull();
-  await page.getByLabel("API secret").fill("good");
-  await page.getByRole("button", { name: "Save Connection" }).click();
+  await page.getByLabel("API Secret").fill("good");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect
     .poll(() => page.evaluate(() => localStorage.getItem("next_ms_connection")))
     .toContain("good");
@@ -87,7 +87,7 @@ test("Command Menu opens Settings and refreshes the active Connection", async ({
   await page.getByRole("dialog", { name: "Command menu" }).getByRole("option", { name: "Settings" }).click();
   const settings = page.getByRole("dialog", { name: "Settings" });
   await expect(settings).toBeVisible();
-  await expect(settings.getByLabel("GAS web app URL")).toHaveValue("https://fixture.invalid/exec");
+  await expect(settings.getByLabel("GAS URL")).toHaveValue("https://fixture.invalid/exec");
   expect(requests.length).toBe(initial);
   await settings.getByRole("button", { name: "Close settings" }).click();
 
@@ -201,12 +201,12 @@ test("failed validation keeps the existing Connection and its values usable", as
   );
   await page.goto("/");
   await page.getByRole("button", { name: "Settings" }).click();
-  await expect(page.getByLabel("GAS web app URL")).toHaveValue(
+  await expect(page.getByLabel("GAS URL")).toHaveValue(
     "https://fixture.invalid/exec",
   );
-  await expect(page.getByLabel("API secret")).toHaveValue("old");
-  await page.getByLabel("API secret").fill("bad");
-  await page.getByRole("button", { name: "Save Connection" }).click();
+  await expect(page.getByLabel("API Secret")).toHaveValue("old");
+  await page.getByLabel("API Secret").fill("bad");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByRole("alert")).toBeVisible();
   expect(
     await page.evaluate(
@@ -469,9 +469,9 @@ test("a late old Connection read cannot overwrite the new destination", async ({
   );
   await page.goto("/");
   await page.getByRole("button", { name: "Settings" }).click();
-  await page.getByLabel("GAS web app URL").fill("https://new.invalid/exec");
-  await page.getByLabel("API secret").fill("new");
-  await page.getByRole("button", { name: "Save Connection" }).click();
+  await page.getByLabel("GAS URL").fill("https://new.invalid/exec");
+  await page.getByLabel("API Secret").fill("new");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect
     .poll(() => page.evaluate(() => localStorage.getItem("next_ms_connection")))
     .toContain("new.invalid");
@@ -546,9 +546,9 @@ test("successful Connection save closes Settings", async ({ page }) => {
   await interceptGas(page);
   await page.goto("/");
   await page.getByRole("button", { name: "Settings", exact: true }).click();
-  await page.getByLabel("GAS web app URL").fill("https://fixture.invalid/exec");
-  await page.getByLabel("API secret").fill("fixture");
-  await page.getByRole("button", { name: "Save Connection" }).click();
+  await page.getByLabel("GAS URL").fill("https://fixture.invalid/exec");
+  await page.getByLabel("API Secret").fill("fixture");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByRole("dialog")).toBeHidden();
 });
 
@@ -592,7 +592,7 @@ test("failed refresh retains confirmed balances and marks them stale", async ({
   await page.getByRole("button", { name: "Sync status" }).click();
   await page.getByRole("button", { name: "Refresh data" }).click();
   await page.getByRole("button", { name: "Close sync status" }).click();
-  await expect(page.getByText("Balances may be out of date")).toBeVisible();
+  await expect(page.getByText("Balances awaiting sync")).toBeVisible();
   await expect(page.getByText("1,234.00")).toBeVisible();
 });
 
@@ -643,8 +643,8 @@ test("secret rotation retains destination work and rejects the old read lifetime
   await page.goto("/");
   await started;
   await page.getByRole("button", { name: "Settings", exact: true }).click();
-  await page.getByLabel("API secret").fill("rotated");
-  await page.getByRole("button", { name: "Save Connection" }).click();
+  await page.getByLabel("API Secret").fill("rotated");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByRole("dialog", { name: "Settings" })).toBeHidden();
   await expect(page.getByText("222.00")).toBeVisible();
   const oldResponse = page.waitForResponse((response) =>

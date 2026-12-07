@@ -14,6 +14,7 @@ test("only the Sync dialog displays the confirmed update time and opening sends 
   await expect(page.getByText(/^Last updated/)).toHaveCount(0);
   await trigger.press("Enter");
   const dialog = page.getByRole("dialog", { name: "Sync status" });
+  await expect(dialog.getByRole("heading", { name: "Up to date" })).toBeVisible();
   await expect(dialog.getByText(/^Last updated 12:00 PM$/i)).toBeVisible();
   expect(requests).toHaveLength(initialRequests);
 

@@ -4,7 +4,7 @@ import type { SplitPosition } from "../../frontend/src/lib/groupEntries";
 import { resolveCategoryStyle } from "../../frontend/src/lib/theme";
 import { fmtDateShort, peso } from "../../frontend/src/lib/format";
 
-/** Shared row content for Home and the future Entries view. */
+/** Shared row content for Home and Entries. */
 export function EntryRow({
   entry,
   position,
@@ -30,17 +30,24 @@ export function EntryRow({
       data-last={position.isLast || undefined}
     >
       <span className="entry-date">{fmtDateShort(entry.date)}</span>
-      {entry.direction === "O" && <span className="entry-stripe" />}
-      <span
+      {entry.direction === "O" && <span className="entry-stripe" aria-hidden="true" />}
+      <div
         className={
-          "entry-description " + (entry.direction === "I" ? "incoming" : "")
+          "entry-description-band" + (entry.direction === "I" ? " incoming" : "")
         }
       >
-        {entry.description || "—"}
-      </span>
-      <span className="entry-amount">
-        {entry.direction === "I" && entry.amount >= 0 ? "+" : ""}
-        {peso(entry.amount, currency)}
+        <span className="entry-description">{entry.description || "—"}</span>
+      </div>
+      <span className="entry-amount-wrap">
+        <span
+          className={
+            "entry-amount" +
+            (entry.direction === "I" ? (entry.amount >= 0 ? " positive" : " negative") : "")
+          }
+        >
+          {entry.direction === "I" && entry.amount >= 0 ? "+" : ""}
+          {peso(entry.amount, currency)}
+        </span>
       </span>
     </div>
   );

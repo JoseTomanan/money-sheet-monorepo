@@ -1,0 +1,59 @@
+.loading-entries .loading-heading { padding: 4px 16px 8px; }
+.loading-entries .skeleton-title { width: 160px; height: 28px; }
+.loading-filters { display: flex; gap: 8px; padding: 12px 16px; }
+.loading-filters .skeleton-chip { width: 72px; height: 30px; border-radius: var(--radius-pill); }
+.loading-entries .loading-subheading { height: 32px; margin: 0 16px 12px; }
+
+.loading-rows {
+  margin: 0 16px;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  background: var(--card);
+  box-shadow: var(--shadow-card);
+}
+
+.loading-rows > div { padding: 12px 14px; border-bottom: 1px solid var(--border); }
+.loading-rows > div:last-child { border-bottom: 0; }
+.loading-date.skeleton-label { width: 40px; flex: none; }
+.loading-amount.skeleton-row { width: 56px; flex: none; }
+
+.financial-error-heading { padding: 4px 16px 8px; }
+.financial-error-heading h1 {
+  margin: 0;
+  color: var(--foreground);
+  font: 600 28px/1.5 var(--font-display);
+  letter-spacing: -.5px;
+}
+
+.load-error {
+  margin: 24px 16px;
+  padding: 20px;
+  border: 1px solid var(--destructive-tint-border);
+  border-radius: var(--radius-lg);
+  background: var(--destructive-tint-bg);
+  font-family: var(--font-sans);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.load-error-title { margin: 0 0 4px; color: var(--destructive); font-size: 15px; font-weight: 600; }
+.load-error-message { margin: 0 0 14px; color: var(--muted-foreground); font-size: 13px; }
+.load-error-actions { display: flex; gap: 8px; }
+.load-error-actions button {
+  padding: 8px 18px;
+  border-radius: var(--radius-sm);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.load-error-retry { border: 0; background: var(--destructive-fill); color: white; }
+.load-error-settings { border: 1px solid var(--border); background: var(--muted); color: var(--foreground); }
+.load-error :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+@media (min-width: 1024px) {
+  .loading-entries .loading-heading,
+  .financial-error-heading { padding: 4px 24px 12px; }
+  .financial-error-heading h1 { font-size: 30px; }
+}

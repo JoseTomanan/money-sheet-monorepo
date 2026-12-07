@@ -18,7 +18,7 @@ test('keyboard command menu filters and restores focus', async ({ page }) => {
   const dialog = page.getByRole('dialog', { name: 'Command menu' });
   await expect(dialog).toBeVisible();
   await dialog.getByRole('combobox', { name: 'Search commands' }).fill('add entry');
-  await expect(dialog.getByRole('option', { name: 'Add entry' })).toBeVisible();
+  await expect(dialog.getByRole('option', { name: 'Add Entry' })).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(focus).toBeFocused();
 });
@@ -26,7 +26,7 @@ test('keyboard command menu filters and restores focus', async ({ page }) => {
 test('adds an entry with an unblurred amount expression', async ({ page }) => {
   await page.goto('/');
   await page.keyboard.press('Control+k');
-  await page.getByRole('option', { name: 'Add entry', exact: true }).click();
+  await page.getByRole('option', { name: 'Add Entry', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Add entry' });
   await expect(dialog).toBeVisible();
   await dialog.getByLabel('Description').fill('Test lunch');
@@ -41,7 +41,7 @@ test('adds an entry with an unblurred amount expression', async ({ page }) => {
 test('saves split legs together with a ditto description', async ({ page }) => {
   await page.goto('/');
   await page.keyboard.press('Control+k');
-  await page.getByRole('option', { name: 'Add entry', exact: true }).click();
+  await page.getByRole('option', { name: 'Add Entry', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Add entry' });
   await dialog.getByLabel('Description').fill('Split meal');
   await chooseTag(dialog, 'Tag', 'FOOD', 'Dining');
@@ -86,7 +86,7 @@ test('returns focus to the launcher after a command opens and closes a sheet', a
   const launcher = page.getByRole('link', { name: 'Home' });
   await launcher.focus();
   await page.keyboard.press('Control+k');
-  await page.getByRole('dialog', { name: 'Command menu' }).getByRole('option', { name: 'Add entry' }).click();
+  await page.getByRole('dialog', { name: 'Command menu' }).getByRole('option', { name: 'Add Entry' }).click();
   await page.getByRole('dialog', { name: 'Add entry' }).getByRole('button', { name: 'Cancel' }).click();
   await expect(launcher).toBeFocused();
 });
@@ -108,7 +108,7 @@ entriesTest('confirms and deletes an existing entry', async ({ page }) => {
   await page.goto('/entries/?week=2026-11-29');
   const row = page.locator('[data-entry-row]').filter({ hasText: 'bon app' });
   await row.click();
-  await page.getByRole('dialog', { name: 'Edit entry' }).getByRole('button', { name: 'Delete entry' }).click();
+  await page.getByRole('dialog', { name: 'Edit entry' }).getByRole('button', { name: 'Delete entry' }).press('Enter');
   const confirmation = page.getByRole('dialog', { name: 'Delete entry' });
   await expect(confirmation).toBeVisible();
   await confirmation.getByRole('button', { name: 'Delete', exact: true }).click();
@@ -144,7 +144,7 @@ entriesTest('Add is unavailable while selecting entries', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Add entry', exact: true })).toHaveCount(0);
   await page.keyboard.press('Control+k');
   const menu = page.getByRole('dialog', { name: 'Command menu' });
-  await expect(menu.getByRole('option', { name: /Add entry/ })).toBeDisabled();
+  await expect(menu.getByRole('option', { name: /Add Entry/ })).toBeDisabled();
 });
 
 test('Enter dispatches the first matching command directly from search', async ({ page }) => {
@@ -161,7 +161,7 @@ entriesTest('Ctrl+Enter cannot save the edit behind a delete confirmation', asyn
   await page.locator('[data-entry-row]').filter({ hasText: 'bon app' }).click();
   const edit = page.getByRole('dialog', { name: 'Edit entry' });
   await edit.getByLabel('Description').fill('Unsaved edit');
-  await edit.getByRole('button', { name: 'Delete entry' }).click();
+  await edit.getByRole('button', { name: 'Delete entry' }).press('Enter');
   await page.keyboard.press('Control+Enter');
   await expect(page.getByRole('dialog', { name: 'Delete entry' })).toBeVisible();
   await expect(page.getByText('Unsaved edit')).toHaveCount(0);
@@ -176,7 +176,7 @@ entriesTest('bulk confirmation retains selections across direction filters', asy
   await expect(row).toHaveCount(0);
   await page.getByRole('button', { name: 'Delete', exact: true }).click();
   const confirmation = page.getByRole('dialog', { name: 'Delete entries' });
-  await expect(confirmation).toContainText('1 selected entries');
+  await expect(confirmation).toContainText('Delete 1 entry?');
   await confirmation.getByRole('button', { name: 'Delete', exact: true }).click();
   await page.getByRole('button', { name: 'All', exact: true }).click();
   await expect(row).toHaveCount(0);
@@ -414,22 +414,31 @@ test('Direction exposes the selected segment and resets split drafts', async ({ 
   await expect(outgoing).toHaveAttribute('aria-pressed', 'false');
 });
 
-test('split legs have an active keyboard navigation control', async ({ page }) => {
-  await page.goto('/');
-  await page.getByRole('button', { name: 'Add entry', exact: true }).click();
-  const dialog = page.getByRole('dialog', { name: 'Add entry' });
-  await dialog.getByRole('button', { name: 'Add split' }).click();
-  const second = dialog.getByRole('button', { name: 'Leg 2', exact: true });
-  await expect(second).toHaveAttribute('aria-current', 'true');
-  await dialog.getByRole('button', { name: 'Leg 1', exact: true }).click();
-  await expect(dialog.getByRole('button', { name: 'Leg 1', exact: true })).toHaveAttribute('aria-current', 'true');
-});
+for (const width of [390, 1280]) {
+  test(`Tab reaches each split leg at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 850 });
+    await page.goto('/');
+    await page.getByRole('button', { name: 'Add entry', exact: true }).click();
+    const dialog = page.getByRole('dialog', { name: 'Add entry' });
+    await dialog.getByRole('button', { name: 'Add split' }).click();
+    const second = dialog.getByLabel('Split amount 2');
+    await expect(second).toBeFocused();
+    await expect(second).toBeInViewport({ ratio: 1 });
+    await page.keyboard.press('Shift+Tab');
+    const removeFirst = dialog.getByRole('button', { name: 'Remove split 1', exact: true });
+    await expect(removeFirst).toBeFocused();
+    await expect(removeFirst).toBeInViewport({ ratio: 1 });
+    await page.keyboard.press('Tab');
+    await expect(second).toBeFocused();
+    await expect(second).toBeInViewport({ ratio: 1 });
+  });
+}
 
 test('cancelling single-entry deletion returns focus to Edit', async ({ page }) => {
   await page.goto('/entries/?week=2026-11-29');
   await page.locator('[data-entry-row]').filter({ hasText: 'bon app' }).click();
   const edit = page.getByRole('dialog', { name: 'Edit entry' });
-  await edit.getByRole('button', { name: 'Delete entry' }).click();
+  await edit.getByRole('button', { name: 'Delete entry' }).press('Enter');
   await page.getByRole('dialog', { name: 'Delete entry' }).getByRole('button', { name: 'Cancel' }).click();
   await expect(edit.getByRole('button', { name: 'Delete entry' })).toBeFocused();
   await expect(page.locator('[data-entry-row]').filter({ hasText: 'bon app' })).toHaveCount(1);
