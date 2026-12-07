@@ -423,7 +423,14 @@ function HeaderContext({
     return loading
       ? <span className="home-context-placeholder" aria-hidden="true" />
       : <span>Funds health</span>;
-  return <Link className="stats-back" href="/summary/" aria-label="Back to Summary"><span aria-hidden="true">‹</span> Summary</Link>;
+  return (
+    <Link className="summary-route-link" href="/summary/" aria-label="Back to Summary">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <polyline points="15 18 9 12 15 6" />
+      </svg>
+      Summary
+    </Link>
+  );
 }
 function ScrollToTop({ pathname }: { pathname: string }) {
   const store = useFinancial();

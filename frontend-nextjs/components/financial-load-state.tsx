@@ -3,29 +3,26 @@ import { useShell } from "../lib/shell-contract";
 import { useFinancial } from "../lib/financial";
 import "./financial-load-state.css";
 
-export function FinancialLoading({ entries = false }: { entries?: boolean }) {
+export function EntriesLoading() {
   return (
     <div
-      className={`financial-loading${entries ? " loading-entries" : " grid gap-4 px-4 py-3"}`}
+      className="loading-entries"
       role="status"
       aria-label="Loading your money sheet"
     >
       <div className="loading-heading" aria-hidden="true">
         <div className="skeleton-title" />
       </div>
-      {entries && <div className="loading-filters" aria-hidden="true">
+      <div className="loading-filters" aria-hidden="true">
         {[0, 1, 2].map((filter) => <div className="skeleton-chip" key={filter} />)}
-      </div>}
-      {entries && <div className="loading-subheading skeleton-title" aria-hidden="true" />}
-      <div
-        className={entries ? "loading-rows" : "grid gap-3 rounded-lg border border-border bg-card p-4"}
-        aria-hidden="true"
-      >
-        {Array.from({ length: entries ? 6 : 4 }, (_, row) => (
+      </div>
+      <div className="loading-subheading skeleton-title" aria-hidden="true" />
+      <div className="loading-rows" aria-hidden="true">
+        {Array.from({ length: 6 }, (_, row) => (
           <div className="flex items-center gap-3 py-2" key={row}>
-            {entries && <div className="loading-date skeleton-label" />}
+            <div className="loading-date skeleton-label" />
             <div className="skeleton-row" />
-            <div className={entries ? "loading-amount skeleton-row" : "skeleton-label"} />
+            <div className="loading-amount skeleton-row" />
           </div>
         ))}
       </div>

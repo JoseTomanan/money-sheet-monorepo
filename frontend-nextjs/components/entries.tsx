@@ -11,7 +11,7 @@ import { CATEGORIES, CATEGORY_ORDER } from "../../frontend/src/lib/theme";
 import { today } from "../../frontend/src/lib/format";
 import { useFinancial } from "../lib/financial";
 import { EntryRow } from "./entry-row";
-import { FinancialLoading, LoadError } from "./financial-load-state";
+import { EntriesLoading, LoadError } from "./financial-load-state";
 import { useShell } from "../lib/shell-contract";
 import { normalizeWeek } from "../lib/routing.mjs";
 import { WeekPicker } from "./week-picker";
@@ -230,7 +230,7 @@ export function Entries() {
     return () => window.removeEventListener("keydown", keyboard);
   });
   if (!store?.hasSnapshot) {
-    if (!store?.error) return <FinancialLoading entries />;
+    if (!store?.error) return <EntriesLoading />;
     return (
       <LoadError
         title="Entries"

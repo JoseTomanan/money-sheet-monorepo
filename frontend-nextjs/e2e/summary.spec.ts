@@ -140,6 +140,6 @@ test("negative Summary budgets retain the financial warning color", async ({
   const transit = page.locator(".summary-row").filter({ hasText: "Transit" });
   await expect(transit.locator("strong")).toHaveCSS(
     "color",
-    "rgb(189, 66, 66)",
+    "rgb(193, 74, 50)",
   );
 });
