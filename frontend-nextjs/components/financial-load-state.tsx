@@ -51,11 +51,11 @@ export function LoadError({
         <p className="load-error-title">Could not load data</p>
         <p className="load-error-message">{message}</p>
         <div className="load-error-actions">
-          <button className="financial-action" type="button" onClick={retry}>
+          <button className="load-error-retry" type="button" onClick={retry}>
             Retry
           </button>
           {settings && (
-            <button className="financial-settings-action" type="button" onClick={settings.run}>
+            <button className="load-error-settings" type="button" onClick={settings.run}>
               Check Settings
             </button>
           )}
