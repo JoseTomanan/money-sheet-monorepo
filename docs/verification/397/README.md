@@ -1,5 +1,7 @@
 # Next.js visual parity recheck
 
+The [strict visual parity follow-up](strict/README.md) records the newer implementation, comparison matrix, and residual differences.
+
 This record covers the integrated implementation for [#397](https://github.com/JoseTomanan/money-sheet-monorepo/issues/397), the follow-up to [#374](https://github.com/JoseTomanan/money-sheet-monorepo/issues/374) and [#350](https://github.com/JoseTomanan/money-sheet-monorepo/issues/350).
 
 | Build | Commit |

@@ -1,0 +1,502 @@
+{
+  "getEntries": {
+    "entries": [
+      {
+        "id": 1,
+        "row": 2,
+        "date": "2026-12-01",
+        "tag": "HOUSING",
+        "mainCategory": "HOUSING",
+        "description": "Audit sample 1",
+        "direction": "I",
+        "amount": 3
+      },
+      {
+        "id": 2,
+        "row": 3,
+        "date": "2026-12-01",
+        "tag": "FOOD",
+        "mainCategory": "FOOD",
+        "description": "Audit sample 2",
+        "direction": "O",
+        "amount": 6
+      },
+      {
+        "id": 3,
+        "row": 4,
+        "date": "2026-12-01",
+        "tag": "TRANSIT",
+        "mainCategory": "TRANSIT",
+        "description": "Audit sample 3",
+        "direction": "O",
+        "amount": 9
+      },
+      {
+        "id": 4,
+        "row": 5,
+        "date": "2026-12-01",
+        "tag": "HEALTH",
+        "mainCategory": "HEALTH",
+        "description": "Audit sample 4",
+        "direction": "I",
+        "amount": 12
+      },
+      {
+        "id": 5,
+        "row": 6,
+        "date": "2026-12-02",
+        "tag": "FINANCE",
+        "mainCategory": "FINANCE",
+        "description": "Audit sample 5",
+        "direction": "O",
+        "amount": 15
+      },
+      {
+        "id": 6,
+        "row": 7,
+        "date": "2026-12-02",
+        "tag": "LIFESTYLE",
+        "mainCategory": "LIFESTYLE",
+        "description": "Audit sample 6",
+        "direction": "O",
+        "amount": 18
+      },
+      {
+        "id": 7,
+        "row": 8,
+        "date": "2026-12-02",
+        "tag": "MISC",
+        "mainCategory": "MISC",
+        "description": "Audit sample 7",
+        "direction": "I",
+        "amount": 21
+      },
+      {
+        "id": 8,
+        "row": 9,
+        "date": "2026-12-02",
+        "tag": "HOUSING",
+        "mainCategory": "HOUSING",
+        "description": "Audit sample 8",
+        "direction": "O",
+        "amount": 24
+      },
+      {
+        "id": 9,
+        "row": 10,
+        "date": "2026-12-03",
+        "tag": "FOOD",
+        "mainCategory": "FOOD",
+        "description": "Audit sample 9",
+        "direction": "O",
+        "amount": 27
+      },
+      {
+        "id": 10,
+        "row": 11,
+        "date": "2026-12-03",
+        "tag": "TRANSIT",
+        "mainCategory": "TRANSIT",
+        "description": "Audit sample 10",
+        "direction": "I",
+        "amount": 30
+      },
+      {
+        "id": 11,
+        "row": 12,
+        "date": "2026-12-03",
+        "tag": "HEALTH",
+        "mainCategory": "HEALTH",
+        "description": "Audit sample 11",
+        "direction": "O",
+        "amount": 33
+      },
+      {
+        "id": 12,
+        "row": 13,
+        "date": "2026-12-03",
+        "tag": "FINANCE",
+        "mainCategory": "FINANCE",
+        "description": "Audit sample 12",
+        "direction": "O",
+        "amount": 36
+      }
+    ]
+  },
+  "getConfig": {
+    "config": {
+      "currency": "₱"
+    }
+  },
+  "getCategories": {
+    "categories": {
+      "HOUSING": [
+        "HOUSING / Sample"
+      ],
+      "FOOD": [
+        "FOOD / Sample"
+      ],
+      "TRANSIT": [
+        "TRANSIT / Sample"
+      ],
+      "HEALTH": [
+        "HEALTH / Sample"
+      ],
+      "FINANCE": [
+        "FINANCE / Sample"
+      ],
+      "LIFESTYLE": [
+        "LIFESTYLE / Sample"
+      ],
+      "MISC": [
+        "MISC / Sample"
+      ]
+    }
+  },
+  "getMaster": {
+    "master": {
+      "onHand": 560,
+      "budgets": {
+        "HOUSING": 20,
+        "FOOD": 40,
+        "TRANSIT": 60,
+        "HEALTH": 80,
+        "FINANCE": 100,
+        "LIFESTYLE": 120,
+        "MISC": 140
+      }
+    }
+  },
+  "getStats": {
+    "stats": {
+      "categoryMonthChange": [
+        {
+          "category": "HOUSING",
+          "incoming": 0,
+          "outgoing": 0,
+          "netChange": 0
+        },
+        {
+          "category": "FOOD",
+          "incoming": 4,
+          "outgoing": 9,
+          "netChange": -5
+        },
+        {
+          "category": "TRANSIT",
+          "incoming": 8,
+          "outgoing": 18,
+          "netChange": -10
+        },
+        {
+          "category": "HEALTH",
+          "incoming": 12,
+          "outgoing": 27,
+          "netChange": -15
+        },
+        {
+          "category": "FINANCE",
+          "incoming": 16,
+          "outgoing": 36,
+          "netChange": -20
+        },
+        {
+          "category": "LIFESTYLE",
+          "incoming": 20,
+          "outgoing": 45,
+          "netChange": -25
+        },
+        {
+          "category": "MISC",
+          "incoming": 24,
+          "outgoing": 54,
+          "netChange": -30
+        }
+      ],
+      "spendingPace": [
+        {
+          "day": 1,
+          "cumulativeThisMonth": 8,
+          "cumulativeUsual": 3
+        },
+        {
+          "day": 2,
+          "cumulativeThisMonth": 16,
+          "cumulativeUsual": 6
+        },
+        {
+          "day": 3,
+          "cumulativeThisMonth": 24,
+          "cumulativeUsual": 9
+        },
+        {
+          "day": 4,
+          "cumulativeThisMonth": 32,
+          "cumulativeUsual": 12
+        },
+        {
+          "day": 5,
+          "cumulativeThisMonth": 40,
+          "cumulativeUsual": 15
+        },
+        {
+          "day": 6,
+          "cumulativeThisMonth": 48,
+          "cumulativeUsual": 18
+        },
+        {
+          "day": 7,
+          "cumulativeThisMonth": 56,
+          "cumulativeUsual": 21
+        },
+        {
+          "day": 8,
+          "cumulativeThisMonth": 64,
+          "cumulativeUsual": 24
+        },
+        {
+          "day": 9,
+          "cumulativeThisMonth": 72,
+          "cumulativeUsual": 27
+        },
+        {
+          "day": 10,
+          "cumulativeThisMonth": 80,
+          "cumulativeUsual": 30
+        },
+        {
+          "day": 11,
+          "cumulativeThisMonth": 88,
+          "cumulativeUsual": 33
+        },
+        {
+          "day": 12,
+          "cumulativeThisMonth": 96,
+          "cumulativeUsual": 36
+        },
+        {
+          "day": 13,
+          "cumulativeThisMonth": 104,
+          "cumulativeUsual": 39
+        },
+        {
+          "day": 14,
+          "cumulativeThisMonth": 112,
+          "cumulativeUsual": 42
+        },
+        {
+          "day": 15,
+          "cumulativeThisMonth": 120,
+          "cumulativeUsual": 45
+        },
+        {
+          "day": 16,
+          "cumulativeThisMonth": 128,
+          "cumulativeUsual": 48
+        },
+        {
+          "day": 17,
+          "cumulativeThisMonth": 136,
+          "cumulativeUsual": 51
+        },
+        {
+          "day": 18,
+          "cumulativeThisMonth": 144,
+          "cumulativeUsual": 54
+        },
+        {
+          "day": 19,
+          "cumulativeThisMonth": 152,
+          "cumulativeUsual": 57
+        },
+        {
+          "day": 20,
+          "cumulativeThisMonth": 160,
+          "cumulativeUsual": 60
+        },
+        {
+          "day": 21,
+          "cumulativeThisMonth": 168,
+          "cumulativeUsual": 63
+        },
+        {
+          "day": 22,
+          "cumulativeThisMonth": 176,
+          "cumulativeUsual": 66
+        },
+        {
+          "day": 23,
+          "cumulativeThisMonth": 184,
+          "cumulativeUsual": 69
+        },
+        {
+          "day": 24,
+          "cumulativeThisMonth": 192,
+          "cumulativeUsual": 72
+        },
+        {
+          "day": 25,
+          "cumulativeThisMonth": 200,
+          "cumulativeUsual": 75
+        },
+        {
+          "day": 26,
+          "cumulativeThisMonth": 208,
+          "cumulativeUsual": 78
+        },
+        {
+          "day": 27,
+          "cumulativeThisMonth": 216,
+          "cumulativeUsual": 81
+        },
+        {
+          "day": 28,
+          "cumulativeThisMonth": 224,
+          "cumulativeUsual": 84
+        },
+        {
+          "day": 29,
+          "cumulativeThisMonth": 232,
+          "cumulativeUsual": 87
+        },
+        {
+          "day": 30,
+          "cumulativeThisMonth": 240,
+          "cumulativeUsual": 90
+        },
+        {
+          "day": 31,
+          "cumulativeThisMonth": 248,
+          "cumulativeUsual": 93
+        }
+      ],
+      "windowTotals": [
+        {
+          "window": "30d",
+          "incoming": 150,
+          "outgoing": 84,
+          "net": 66
+        },
+        {
+          "window": "3mo",
+          "incoming": 300,
+          "outgoing": 168,
+          "net": 132
+        },
+        {
+          "window": "12mo",
+          "incoming": 450,
+          "outgoing": 252,
+          "net": 198
+        }
+      ],
+      "windowCategorySpend": [
+        {
+          "window": "30d",
+          "category": "HOUSING",
+          "outgoing": 3
+        },
+        {
+          "window": "30d",
+          "category": "FOOD",
+          "outgoing": 6
+        },
+        {
+          "window": "30d",
+          "category": "TRANSIT",
+          "outgoing": 9
+        },
+        {
+          "window": "30d",
+          "category": "HEALTH",
+          "outgoing": 12
+        },
+        {
+          "window": "30d",
+          "category": "FINANCE",
+          "outgoing": 15
+        },
+        {
+          "window": "30d",
+          "category": "LIFESTYLE",
+          "outgoing": 18
+        },
+        {
+          "window": "30d",
+          "category": "MISC",
+          "outgoing": 21
+        },
+        {
+          "window": "3mo",
+          "category": "HOUSING",
+          "outgoing": 6
+        },
+        {
+          "window": "3mo",
+          "category": "FOOD",
+          "outgoing": 12
+        },
+        {
+          "window": "3mo",
+          "category": "TRANSIT",
+          "outgoing": 18
+        },
+        {
+          "window": "3mo",
+          "category": "HEALTH",
+          "outgoing": 24
+        },
+        {
+          "window": "3mo",
+          "category": "FINANCE",
+          "outgoing": 30
+        },
+        {
+          "window": "3mo",
+          "category": "LIFESTYLE",
+          "outgoing": 36
+        },
+        {
+          "window": "3mo",
+          "category": "MISC",
+          "outgoing": 42
+        },
+        {
+          "window": "12mo",
+          "category": "HOUSING",
+          "outgoing": 9
+        },
+        {
+          "window": "12mo",
+          "category": "FOOD",
+          "outgoing": 18
+        },
+        {
+          "window": "12mo",
+          "category": "TRANSIT",
+          "outgoing": 27
+        },
+        {
+          "window": "12mo",
+          "category": "HEALTH",
+          "outgoing": 36
+        },
+        {
+          "window": "12mo",
+          "category": "FINANCE",
+          "outgoing": 45
+        },
+        {
+          "window": "12mo",
+          "category": "LIFESTYLE",
+          "outgoing": 54
+        },
+        {
+          "window": "12mo",
+          "category": "MISC",
+          "outgoing": 63
+        }
+      ]
+    }
+  }
+}
