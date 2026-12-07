@@ -13,6 +13,32 @@
   padding-bottom: 0;
 }
 
+[data-edit-entry-motion] {
+  transition: opacity 250ms var(--ease-out);
+}
+
+@starting-style {
+  [data-edit-entry-motion] { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .entry-form-sheet[data-edit-entry-motion] {
+    transition: opacity 250ms var(--ease-out), scale 250ms var(--ease-out);
+  }
+
+  @starting-style {
+    .entry-form-sheet[data-edit-entry-motion] { scale: 0.96; }
+  }
+}
+
+@media (max-width: 767px) {
+  .entry-form-sheet[data-edit-entry-motion] { transform-origin: bottom center; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-edit-entry-motion] { transition-duration: 80ms; }
+}
+
 .entry-form-sheet .entry-drag-handle,
 .redistribution-sheet .form-sheet-handle {
   display: flex;

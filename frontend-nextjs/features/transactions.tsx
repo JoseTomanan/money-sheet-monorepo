@@ -36,10 +36,12 @@ function EntryForm({
   payload?: unknown;
   preview?: boolean;
 }) {
-  const entry =
-    payload && typeof payload === "object" && "id" in payload
-      ? (payload as Entry)
+  const editOrigin =
+    payload && typeof payload === "object" && "entry" in payload
+      ? (payload as { entry: Entry; pointer: boolean })
       : undefined;
+  const entry = editOrigin?.entry;
+  const [editMotion, setEditMotion] = useState(editOrigin?.pointer ?? false);
   const addOrigin =
     !entry && payload && typeof payload === "object"
       ? (payload as {
@@ -160,6 +162,7 @@ function EntryForm({
       return;
     event.preventDefault();
     event.currentTarget.setPointerCapture(event.pointerId);
+    setEditMotion(false);
     sheet.current.style.transition = "none";
     editDrag.current = {
       id: event.pointerId,
@@ -616,10 +619,15 @@ function EntryForm({
       }}
     >
       <Dialog.Portal>
-        <Dialog.Overlay ref={backdrop} className={confirmDelete ? "overlay" : "overlay overlay--sheet"} />
+        <Dialog.Overlay
+          ref={backdrop}
+          className={confirmDelete ? "overlay" : "overlay overlay--sheet"}
+          data-edit-entry-motion={editMotion ? "" : undefined}
+        />
         <Dialog.Content
           ref={sheet}
           data-entry-motion={addOrigin?.source}
+          data-edit-entry-motion={editMotion ? "" : undefined}
           onPointerDownCapture={() => { interaction.current = 'pointer'; }}
           onKeyDownCapture={() => { interaction.current = 'keyboard'; if (closing.current !== null) { clearTimeout(closing.current); closing.current = null; close(); } }}
           className={confirmDelete ? `settings entry-sheet entry-delete-confirmation entry-edit ${snap}` : `sheet-surface entry-sheet entry-form-sheet ${entry ? `entry-edit ${snap}` : ""}`}
