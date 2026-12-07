@@ -1,5 +1,5 @@
-/** Pointer-only visual feedback; activation remains owned by the button's click handler. */
-export function pressFeedback(node: HTMLButtonElement) {
+/** Pointer-only visual feedback. Activation remains owned by the control. */
+export function pressFeedback(node: HTMLButtonElement | HTMLAnchorElement) {
   let pointer: number | null = null;
 
   function clear() {
@@ -7,7 +7,7 @@ export function pressFeedback(node: HTMLButtonElement) {
     delete node.dataset.pressed;
   }
   function down(event: PointerEvent) {
-    if (node.disabled || !event.isPrimary || event.button !== 0) return;
+    if (('disabled' in node && node.disabled) || !event.isPrimary || event.button !== 0) return;
     pointer = event.pointerId;
     node.dataset.pressed = '';
   }

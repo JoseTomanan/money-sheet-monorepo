@@ -125,6 +125,7 @@
 }
 
 .dock a {
+  --dock-tab-fill: var(--dock-tab-selected, transparent);
   display: flex;
   flex: 1;
   align-items: center;
@@ -138,9 +139,19 @@
   color: var(--muted-foreground);
   text-decoration: none;
   touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
 }
 
-.dock a[aria-current="page"] { color: var(--foreground); }
+.dock a[aria-current="page"] {
+  --dock-tab-selected: var(--dock-selected, color-mix(in oklab, var(--foreground) 12%, transparent));
+  color: var(--foreground);
+}
+.dock a[data-pressed] {
+  --dock-tab-fill: color-mix(in oklab, var(--foreground) 8%, var(--dock-tab-selected, transparent));
+}
 .dock a:focus-visible { outline: 2px solid var(--foreground); outline-offset: -2px; }
 .dock-label {
   margin-top: 2px;
@@ -298,10 +309,7 @@
 
 @media (max-width: 1023px) {
   .dock-icon svg { width: 18px; height: 18px; }
-  .dock a[aria-current="page"] {
-    background: var(--dock-selected, color-mix(in oklab, var(--foreground) 12%, transparent));
-  }
-  .dock a:active { box-shadow: inset 0 0 0 2px color-mix(in oklab, var(--foreground) 25%, transparent); }
+  .dock a { background-color: var(--dock-tab-fill); }
 }
 
 @media (min-width: 1024px) {
@@ -325,12 +333,10 @@
     background: color-mix(in oklab, var(--dock-surface) 90%, transparent);
   }
   .dock a { min-height: 44px; padding: 0; }
-  .dock-icon { border-radius: var(--radius-pill); padding: 4px 14px; }
-  .dock a[aria-current="page"] .dock-icon {
-    background: var(--dock-selected, color-mix(in oklab, var(--foreground) 12%, transparent));
-  }
-  .dock a:active .dock-icon {
-    box-shadow: inset 0 0 0 2px color-mix(in oklab, var(--foreground) 25%, transparent);
+  .dock-icon {
+    border-radius: var(--radius-pill);
+    padding: 4px 14px;
+    background-color: var(--dock-tab-fill);
   }
   .dock-label { font-size: 10px; }
 
