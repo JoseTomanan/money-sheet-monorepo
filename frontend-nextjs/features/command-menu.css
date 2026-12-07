@@ -48,8 +48,8 @@
   margin-inline: auto;
 }
 
-.command-menu-close:hover {
-  color: var(--foreground);
+@media (hover: hover) and (pointer: fine) {
+  .command-menu-close:hover { color: var(--foreground); }
 }
 
 .command-menu-close:focus-visible {
