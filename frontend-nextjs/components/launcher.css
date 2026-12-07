@@ -272,6 +272,7 @@
   background: var(--card);
   box-shadow: var(--shadow-card);
 }
+.home-screen .home-hero-placeholder { overflow: visible; }
 .home-screen .home-hero-placeholder .skeleton-label { width: 60px; height: 8px; }
 .home-section-placeholder { padding: 20px 20px 8px; }
 .home-section-placeholder:first-child .skeleton-label { width: 100px; }
