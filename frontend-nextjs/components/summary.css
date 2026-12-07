@@ -2,6 +2,11 @@
   padding-bottom: 72px;
 }
 
+@media (hover: none) and (pointer: coarse) {
+  /* Use the same composited text rendering as the reference touch scroller. */
+  .summary-page { transform: translateZ(0); }
+}
+
 .app:has(.summary-page) main {
   padding-bottom: calc(132px + var(--mobile-dock-bottom));
 }
