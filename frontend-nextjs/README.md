@@ -78,6 +78,6 @@ Browser-to-GAS transport and sheet-derived metrics remain shared architectural c
 
 ## Generated agent instructions
 
-The installed Next CLI can generate `frontend-nextjs/AGENTS.md` during `next dev`. In the independent scratch walkthrough it appeared as an untracked local file. Inspect `git status` after those commands and read any applicable generated instructions alongside the repository instructions. Follow the repository's change process when deciding whether to include a generated file. The installed Next documentation is under `frontend-nextjs/node_modules/next/dist/docs/`.
+Read the tracked [Next.js agent instructions](AGENTS.md) alongside the repository instructions. The installed Next CLI manages the marked blocks and can regenerate them during `next dev`. Review any generated changes after a Next.js upgrade. The installed Next documentation is under `frontend-nextjs/node_modules/next/dist/docs/`.
 
 The [independent walkthrough record](../docs/verification/349-nextjs-contributor-walkthrough.md) lists its task, commands, and results.
