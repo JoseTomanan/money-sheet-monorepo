@@ -100,7 +100,7 @@ these types directly from `dispatch.ts`, so no additional copies need guarding.
   EOMONTH behavior and behavior against a sheet with real separator rows — is
   explicitly deferred to manual verification against the real spreadsheet.
   This was the highest-flagged risk when #129 was scoped.
-- Mock Mode's `mockGetStats` (`frontend/src/lib/mock.ts`) recomputes the same
+- Mock Mode's `mockGetStats` (`legacy/frontend/src/lib/mock.ts`) recomputes the same
   shape client-side, same as the pre-existing `mockGetMaster` — this is not a
   precedent for computing stats against a real Connection; `RealAdapter.getStats()`
   only ever reads.

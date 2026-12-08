@@ -1,0 +1,207 @@
+.keyboard-help-overlay {
+  z-index: 610;
+}
+
+.keyboard-help {
+  position: fixed;
+  z-index: 611;
+  top: 50%;
+  left: 50%;
+  width: min(calc(100% - 32px), 512px);
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  transform: translate(-50%, -50%);
+  padding: 20px;
+  border: 1px solid var(--dock-edge, var(--border));
+  border-radius: var(--radius-lg);
+  background: var(--modal-surface, var(--popover));
+  color: var(--popover-foreground);
+  box-shadow: var(--shadow-card);
+  font-family: var(--font-sans);
+}
+
+.keyboard-help.keyboard-help--nested {
+  z-index: 203;
+}
+
+.keyboard-help-trigger {
+  display: flex;
+  min-width: 44px;
+  min-height: 44px;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  padding-inline: 8px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--muted-foreground);
+  font: 600 14px/20px var(--font-sans);
+  cursor: pointer;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .keyboard-help-trigger:hover { color: var(--foreground); }
+}
+
+.keyboard-help-trigger:focus-visible,
+.keyboard-help-heading button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 0;
+}
+
+@media (min-width: 1024px) {
+  .keyboard-help-trigger {
+    min-width: 32px;
+    min-height: 32px;
+  }
+}
+
+.keyboard-help-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.keyboard-help-heading h2 {
+  margin: 0;
+  font: 600 18px/28px var(--font-display);
+}
+
+.keyboard-help-heading button {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--modal-action, var(--muted-foreground));
+  cursor: pointer;
+}
+
+.keyboard-help-description,
+.keyboard-help-disabled {
+  margin: 8px 0 0;
+  color: var(--muted-foreground);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.keyboard-help-disabled {
+  margin-top: 12px;
+}
+
+.keyboard-help-keys {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px 16px;
+  margin: 16px 0;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.keyboard-help-keys dt {
+  margin-top: 8px;
+  font-family: var(--font-mono);
+}
+
+.keyboard-help-keys dd {
+  margin: 0;
+  color: var(--muted-foreground);
+}
+
+@media (min-width: 420px) {
+  .keyboard-help-keys {
+    grid-template-columns: auto 1fr;
+    row-gap: 12px;
+  }
+
+  .keyboard-help-keys dt {
+    margin-top: 0;
+  }
+}
+
+.keyboard-help-note {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  line-height: 1.625;
+}
+
+.keyboard-help-preference {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--modal-divider, var(--border));
+}
+
+.keyboard-help-switch {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 8px;
+  padding: 12px 18px;
+  border-radius: var(--radius-md);
+  background: var(--card);
+  color: var(--foreground);
+  box-shadow: var(--shadow-card);
+  font-size: 14px;
+  line-height: 20px;
+  cursor: pointer;
+}
+
+.keyboard-help-switch:has(input:focus-visible) {
+  outline: 2px solid var(--accent);
+}
+
+.keyboard-help-switch input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
+
+.keyboard-help-switch-track {
+  position: relative;
+  width: 48px;
+  height: 28px;
+  flex-shrink: 0;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--muted-foreground) 40%, transparent);
+}
+
+.keyboard-help-switch-track::after {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: white;
+  box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+  content: "";
+}
+
+.keyboard-help-switch input:checked + span {
+  background: var(--accent-fill);
+}
+
+.keyboard-help-switch input:checked + span::after {
+  transform: translateX(20px);
+}
+
+.keyboard-help-preference-note {
+  margin-top: 8px;
+  padding-inline: 4px;
+}
+
+.header-actions .desktop-help-slot.keyboard-help-trigger {
+  line-height: 20px;
+}

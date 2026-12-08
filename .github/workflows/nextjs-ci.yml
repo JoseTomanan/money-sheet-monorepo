@@ -1,0 +1,37 @@
+name: Next.js
+on:
+  pull_request:
+    branches: [main, staging-nextjs]
+  push:
+    branches: [main, staging-nextjs]
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+      - run: npm run build
+        env:
+          NEXT_PUBLIC_STORAGE_MODE: fixture-svelte
+      - run: npx playwright test e2e/connection.spec.ts -g 'fixture compatibility'
+        env:
+          NEXT_PUBLIC_STORAGE_MODE: fixture-svelte
+      - run: npm run build
+        env:
+          NEXT_PUBLIC_PAGES_BASE_PATH: /${{ github.event.repository.name }}
+      - run: npx playwright test e2e/pages-export.spec.ts
+        env:
+          NEXT_PUBLIC_PAGES_BASE_PATH: /${{ github.event.repository.name }}

@@ -39,7 +39,7 @@ npx @google/clasp deploy --deploymentId <hardcoded id> --description "Frontend A
 
 | Quirk | Mechanism | Code evidence |
 |---|---|---|
-| POST body is `text/plain` | GAS web apps never answer `OPTIONS`, so a preflighted request dies with a CORS error. `text/plain` is one of the three CORS "simple request" content types, so the browser skips preflight. (Platform knowledge — long-standing documented GAS behavior; no repo file states it.) | `frontend/src/lib/adapter-real.ts` `gasPost`/`validateConnection` set `"Content-Type": "text/plain"`; `doPost` parses `e.postData.contents` regardless |
+| POST body is `text/plain` | GAS web apps never answer `OPTIONS`, so a preflighted request dies with a CORS error. `text/plain` is one of the three CORS "simple request" content types, so the browser skips preflight. (Platform knowledge — long-standing documented GAS behavior; no repo file states it.) | `legacy/frontend/src/lib/adapter-real.ts` `gasPost`/`validateConnection` set `"Content-Type": "text/plain"`; `doPost` parses `e.postData.contents` regardless |
 | `redirect: "follow"` everywhere | `/exec` answers with a 302 to a one-time `script.googleusercontent.com` URL carrying the real body | `adapter-real.ts:96,108,119` |
 | `cache: "no-store"` + `&t=Date.now()` on GETs | The googleusercontent hop can serve cached bodies; both belts defeat it | `adapter-real.ts` `gasGet` |
 | Errors always ride HTTP 200 | ContentService cannot set status codes; the envelope `{ok:false, error, code, message}` (code ∈ auth\|validation\|not_found\|internal) is the only signal | `clasp/src/lib/dispatch.ts`; `9_main.ts` `apiJson` |
@@ -132,8 +132,8 @@ sed -n 133,145p clasp/src/5_visibility.ts                              # weekly 
 cat clasp/src/appsscript.json                                          # V8, Asia/Manila, USER_DEPLOYING, ANYONE_ANONYMOUS
 cat clasp/.clasp.json                                                  # rootDir ./dist
 sed -n 1,25p clasp/scripts/strip-exports.js                            # export/import stripping
-grep -n "text/plain\|redirect" frontend/src/lib/adapter-real.ts        # CORS-simple POST, redirect follow
-grep -n "REQUEST_TIMEOUT_MS" frontend/src/lib/adapter-real.ts          # client 15 s timeout
+grep -n "text/plain\|redirect" legacy/frontend/src/lib/adapter-real.ts        # CORS-simple POST, redirect follow
+grep -n "REQUEST_TIMEOUT_MS" legacy/frontend/src/lib/adapter-real.ts          # client 15 s timeout
 grep -n "deploymentId" .github/workflows/gas-deploy.yml                # deploy pipeline
 grep -n "DEFAULT_CONFIG_ROWS" clasp/src/lib/config.ts                  # seeded Config keys
 sed -n 60,80p CONTEXT.md                                               # sheet layout tables + Config keys

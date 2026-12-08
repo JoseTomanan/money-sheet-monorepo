@@ -1,58 +1,173 @@
-import { expect, test } from './fixtures';
+import { expect, test, type Page } from "@playwright/test";
+import { interceptGas, seedConnection } from "./gas-fixture";
 
-for (const width of [390, 1280]) for (const route of [
-  { hash: 'home', root: '.home', loaded: '.hero-amount' },
-  { hash: 'entries/2026-11-15', root: '.scroll-area', loaded: 'text=Entries' },
-  { hash: 'summary', root: '.summary-view', loaded: 'text=Summary' },
-]) for (const preference of ['reduce', 'no-preference'] as const) {
-test(`${route.hash} cold placeholders at ${width}px with ${preference}`, async ({ page }) => {
-  await page.setViewportSize({ width, height: 900 });
-  await page.emulateMedia({ reducedMotion: preference });
-  await page.addInitScript(() => {
-    localStorage.setItem('ms_connection', JSON.stringify({ gasUrl: 'https://cold-loading.example/exec', apiSecret: 'test' }));
-    localStorage.setItem('ms_mock_dismissed', '1');
-  });
-  let release!: () => void;
-  const held = new Promise<void>(resolve => { release = resolve; });
-  await page.route('https://cold-loading.example/**', async route => {
-    await held;
-    const action = new URL(route.request().url()).searchParams.get('action')!;
-    await route.fulfill({ json: {
-      getEntries: { entries: [] }, getMaster: { master: { onHand: 100, budgets: { FOOD: 100 } } },
-      getCategories: { categories: { FOOD: ['Dining'] } }, getConfig: { config: { currency: '$' } },
-      getStats: { stats: { categoryMonthChange: [], spendingPace: [], windowTotals: [], windowCategorySpend: [] } },
-    }[action] });
-  });
-  try {
-    await page.goto(`/#/${route.hash}`);
-    const placeholders = page.locator(`${route.root} [class*="shimmer"]`);
-    await expect(placeholders.first()).toBeVisible();
-    const before = await placeholders.evaluateAll(elements => elements.map(el => {
-      const rect = el.getBoundingClientRect();
-      const style = getComputedStyle(el);
-      return { x: rect.x, y: rect.y, width: rect.width, height: rect.height,
-        animation: style.animationName, duration: style.animationDuration, iteration: style.animationIterationCount };
-    }));
-    expect(before.every(item => item.animation === (preference === 'reduce' ? 'none' : 'shimmer'))).toBe(true);
-    if (preference === 'no-preference') {
-      expect(before.every(item => item.duration === '1s' && item.iteration === 'infinite')).toBe(true);
-      await page.emulateMedia({ reducedMotion: 'reduce' });
+test.use({ timezoneId: "Asia/Manila" });
+
+const routes = [
+  { path: "/", heading: "Hi!" },
+  { path: "/entries/?week=2026-11-29", heading: "Entries" },
+  { path: "/summary/", heading: "Summary" },
+];
+
+async function measureLayout(page: Page, selectors: string[], offsetTop = 0) {
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
+  return Promise.all(selectors.map(async (selector) => {
+    const box = await page.locator(selector).first().boundingBox({ timeout: 3000 });
+    expect(box, selector).not.toBeNull();
+    const { x, y, width, height } = box!;
+    return [x, y - offsetTop, width, height].map((value) => Math.round(value * 16) / 16);
+  }));
+}
+
+async function holdDashboardReads(page: Page) {
+  await page.clock.setFixedTime(new Date("2026-12-03T12:00:00+08:00"));
+  await seedConnection(page);
+  const entries = Promise.withResolvers<void>();
+  const stats = Promise.withResolvers<void>();
+  await interceptGas(page, async ({ action, route }) => {
+    if (action === "getEntries") {
+      await entries.promise;
+      await route.fulfill({ json: { entries: [
+        { id: 1, row: 2, date: "2026-12-01", direction: "O", tag: "FOOD",
+          mainCategory: "FOOD", description: "Lunch", amount: 10 },
+        { id: 2, row: 3, date: "2026-12-02", direction: "I", tag: "FOOD",
+          mainCategory: "FOOD", description: "Reimbursement", amount: 80 },
+      ] } });
+      return true;
     }
-    const after = await placeholders.evaluateAll(elements => elements.map(el => {
-      const rect = el.getBoundingClientRect();
-      const style = getComputedStyle(el);
-      return { x: rect.x, y: rect.y, width: rect.width, height: rect.height,
-        animation: style.animationName, opacity: style.opacity, background: style.backgroundColor,
-        active: el.getAnimations().filter(animation => animation.playState === 'running').length };
-    }));
-    expect(after.map(({ x, y, width, height }) => ({ x, y, width, height }))).toEqual(
-      before.map(({ x, y, width, height }) => ({ x, y, width, height })));
-    expect(after.every(item => item.animation === 'none' && item.active === 0 && item.opacity === '1' && item.background !== 'rgba(0, 0, 0, 0)')).toBe(true);
-    release();
-    await expect(placeholders).toHaveCount(0);
-    await expect(page.locator(route.root).locator(route.loaded).first()).toBeVisible();
-  } finally {
-    release();
+    if (action === "getStats") {
+      await stats.promise;
+      await route.fulfill({ json: { stats: {
+        categoryMonthChange: [],
+        spendingPace: [{ day: 1, cumulativeThisMonth: 10, cumulativeUsual: 5 }],
+        windowTotals: [],
+        windowCategorySpend: [],
+      } } });
+      return true;
+    }
+  });
+  return { entries, stats };
+}
+
+for (const width of [390, 1280]) {
+  test.describe(`dashboard layout at ${width}px`, () => {
+    test.use({ viewport: { width, height: 850 }, colorScheme: width === 390 ? "dark" : "light" });
+
+    test("Home keeps the balance, latest rows, and category layout", async ({ page }) => {
+      const { entries, stats } = await holdDashboardReads(page);
+      try {
+        await page.goto("/entries/");
+        await page.getByRole("link", { name: "Home", exact: true }).click();
+        const loading = page.getByRole("status", { name: "Loading your money sheet" });
+        await expect(loading).toBeVisible();
+        await expect(loading.getByRole("link")).toHaveCount(0);
+        const regions = [
+          ".topbar", ".home .page-heading", ".home .hero", ".home .hero-amount",
+          ".home .section-heading", ".home .latest-card .entry:first-child",
+          ".home .latest-card .entry:last-child",
+          ".home .categories .section-heading", ".home .category-list", ".home .category",
+          ".home .category:last-child",
+        ];
+        const before = await measureLayout(page, regions);
+        entries.resolve();
+        await expect(page.getByRole("heading", { name: "Hi!" })).toBeVisible();
+        await expect(loading).toHaveCount(0);
+        expect(await measureLayout(page, regions)).toEqual(before);
+      } finally {
+        entries.resolve();
+        stats.resolve();
+      }
+    });
+
+    test("Summary keeps its rows and chart through both loading stages", async ({ page }) => {
+      const { entries, stats } = await holdDashboardReads(page);
+      try {
+        await page.goto("/");
+        await page.getByRole("link", { name: "Summary", exact: true }).click();
+        const loading = page.getByRole("status", { name: "Loading your money sheet" });
+        await expect(loading).toBeVisible();
+        await expect(loading.getByRole("link")).toHaveCount(0);
+        const heading = [".topbar", ".summary-heading"];
+        const regions = [
+          ".summary-list", ".summary-row", ".summary-row:last-child",
+          ".summary-section-heading", ".pace-card", ".pace-legend",
+        ];
+        const beforeHeading = await measureLayout(page, heading);
+        const before = await measureLayout(page, regions);
+        const [[, columnsTop]] = await measureLayout(page, [".summary-columns"]);
+
+        entries.resolve();
+        await expect(page.getByRole("status", { name: "Loading statistics" })).toBeVisible();
+        await expect(loading).toHaveCount(0);
+        expect(await measureLayout(page, heading)).toEqual(beforeHeading);
+        // The pending status takes space above both columns.
+        const status = page.locator(".stats-status");
+        await expect(status).toHaveText("Statistics awaiting first update");
+        const [[, pendingColumnsTop]] = await measureLayout(page, [".summary-columns"]);
+        expect(await measureLayout(page, regions, pendingColumnsTop - columnsTop)).toEqual(before);
+
+        stats.resolve();
+        await expect(page.getByRole("img", { name: /Cumulative spending/ })).toBeVisible();
+        await expect(status).toHaveCount(0);
+        expect(await measureLayout(page, heading)).toEqual(beforeHeading);
+        expect(await measureLayout(page, regions)).toEqual(before);
+      } finally {
+        entries.resolve();
+        stats.resolve();
+      }
+    });
+  });
+
+  for (const { path, heading } of routes) {
+    for (const preference of ["reduce", "no-preference"] as const) {
+      test(`${path} cold placeholders at ${width}px with ${preference}`, async ({ page }) => {
+        await page.clock.setFixedTime(new Date("2026-12-03T12:00:00+08:00"));
+        await page.setViewportSize({ width, height: 900 });
+        await page.emulateMedia({ reducedMotion: preference });
+        await seedConnection(page);
+        const initial = Promise.withResolvers<void>();
+        await interceptGas(page, async () => { await initial.promise; });
+
+        try {
+          await page.goto(path);
+          const loading = page.getByRole("status", { name: "Loading your money sheet" });
+          const placeholders = loading.locator('[class*="skeleton-"], .summary-skeleton');
+          await expect(placeholders.first()).toBeVisible();
+          const inspect = () => placeholders.evaluateAll((elements) => elements.map((element) => {
+            const rect = element.getBoundingClientRect();
+            const style = getComputedStyle(element);
+            return {
+              geometry: [rect.x, rect.y, rect.width, rect.height],
+              name: style.animationName,
+              duration: style.animationDuration,
+              iteration: style.animationIterationCount,
+              opacity: style.opacity,
+              background: style.backgroundColor,
+              running: element.getAnimations().filter((animation) => animation.playState === "running").length,
+            };
+          }));
+          const before = await inspect();
+          expect(before.every(({ name }) => name === (preference === "reduce" ? "none" : "shimmer"))).toBe(true);
+          if (preference === "no-preference") {
+            expect(before.every(({ duration, iteration }) => duration === "1s" && iteration === "infinite")).toBe(true);
+            await page.emulateMedia({ reducedMotion: "reduce" });
+          }
+          const after = await inspect();
+          expect(after.map(({ geometry }) => geometry)).toEqual(before.map(({ geometry }) => geometry));
+          expect(after.every(({ name, running, opacity, background }) =>
+            name === "none" && running === 0 && opacity === "1" && background !== "rgba(0, 0, 0, 0)",
+          )).toBe(true);
+          initial.resolve();
+          await expect(loading).toHaveCount(0);
+          if (path.startsWith("/entries/")) {
+            await expect(page.getByRole("button", { name: "+ ADD ENTRY" })).toBeVisible();
+          } else {
+            await expect(page.getByRole("heading", { name: heading, exact: true })).toBeVisible();
+          }
+        } finally {
+          initial.resolve();
+        }
+      });
+    }
   }
-});
 }

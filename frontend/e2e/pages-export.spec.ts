@@ -1,0 +1,110 @@
+import { expect, test } from "@playwright/test";
+import { FIXTURE_GAS_URL, interceptGas, seedConnection } from "./gas-fixture";
+
+const basePath = process.env.NEXT_PUBLIC_PAGES_BASE_PATH;
+test.skip(!basePath, "GitHub Pages export only");
+
+test("serves the font, legacy bookmarks and nested routes at the Pages path", async ({
+  page,
+}) => {
+  const fontResponse = page.waitForResponse((response) =>
+    response.url().endsWith(".woff2"),
+  );
+  await page.goto(`${basePath}/?keep=value#/entries/2026-12-03`);
+  await expect(page).toHaveURL(
+    new RegExp(`${basePath}/entries/\\?keep=value&week=2026-11-29$`),
+  );
+  await expect(page.getByRole("heading", { name: "Entries" })).toBeVisible();
+  await page.evaluate(() => document.fonts.load('16px "Roboto Mono"'));
+  const font = await fontResponse;
+  expect(font.ok()).toBe(true);
+  expect(new URL(font.url()).pathname.startsWith(`${basePath}/_next/`)).toBe(
+    true,
+  );
+
+  await page.evaluate(() => {
+    document.body.dataset.clientNavigation = "yes";
+  });
+  await page.getByRole("link", { name: "Summary", exact: true }).click();
+  await page.getByRole("link", { name: "Deeper statistics" }).click();
+  const backToSummary = page
+    .getByRole("link", { name: "Back to Summary" })
+    .first();
+  await expect(backToSummary).toBeVisible();
+  expect(new URL(page.url()).pathname).toBe(`${basePath}/summary/statistics/`);
+  await expect(page.locator("body")).toHaveAttribute(
+    "data-client-navigation",
+    "yes",
+  );
+  await page.goBack();
+  await expect(
+    page.getByRole("link", { name: "Deeper statistics" }),
+  ).toBeVisible();
+  await page.goForward();
+  await expect(backToSummary).toBeVisible();
+  await page.reload();
+  await expect(backToSummary).toBeVisible();
+});
+
+test("resumes the existing Pages Connection and pending Mutation ID", async ({
+  page,
+}) => {
+  const payload = {
+    date: "2026-12-03",
+    tag: "FOOD",
+    description: "Pending before cutover",
+    direction: "I",
+    amount: 10,
+  };
+  const queueKey = `ms_queue:v2:${JSON.stringify(FIXTURE_GAS_URL)}`;
+  const mutationId = "pending-before-cutover";
+  await seedConnection(page, true);
+  await page.addInitScript(
+    ({ queueKey, item }) => {
+      localStorage.setItem(queueKey, JSON.stringify([item]));
+    },
+    { queueKey, item: { op: "add", tempId: -1, payload, mutationId } },
+  );
+  const requests = await interceptGas(page, async ({ action, route }) => {
+    if (action !== "addEntry") return;
+    await route.fulfill({
+      json: {
+        ok: true,
+        entry: { ...payload, id: 1, row: 2, mainCategory: "FOOD" },
+      },
+    });
+    return true;
+  });
+
+  await page.goto(`${basePath}/`);
+  await expect
+    .poll(
+      () =>
+        requests.find(({ action }) => action === "addEntry")?.body?.mutationId,
+    )
+    .toBe(mutationId);
+  await expect
+    .poll(() => page.evaluate((key) => localStorage.getItem(key), queueKey))
+    .toBe("[]");
+  await expect(page.getByText("Mock mode", { exact: true })).toHaveCount(0);
+});
+
+test("accepts a setup link on the Pages path and removes its credentials", async ({
+  page,
+}) => {
+  await interceptGas(page);
+  const query = new URLSearchParams({
+    gasUrl: FIXTURE_GAS_URL,
+    apiSecret: "fixture",
+    keep: "value",
+  });
+  await page.goto(`${basePath}/?${query}#/summary/statistics`);
+  await expect(
+    page.getByRole("link", { name: "Back to Summary" }).first(),
+  ).toBeVisible();
+  expect(new URL(page.url()).pathname).toBe(`${basePath}/summary/statistics/`);
+  expect(new URL(page.url()).search).toBe("?keep=value");
+  expect(await page.evaluate(() => localStorage.getItem("ms_connection"))).toBe(
+    JSON.stringify({ gasUrl: FIXTURE_GAS_URL, apiSecret: "fixture" }),
+  );
+});

@@ -1,0 +1,131 @@
+import { test, expect } from "@playwright/test";
+
+test("command menu restores focus after keyboard and pointer dismissal", async ({ page }) => {
+  await page.goto("/");
+  const launcher = page.getByRole("button", { name: "Command menu" });
+  await page.keyboard.press("Control+k");
+  const menu = page.getByRole("dialog", { name: "Command menu" });
+  const search = menu.getByRole("combobox", { name: "Search commands" });
+  await search.fill("entry");
+  await page.keyboard.press("ArrowDown");
+  await expect(search).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(launcher).toBeFocused();
+
+  await launcher.click();
+  await menu.getByRole("button", { name: "Close command menu" }).click();
+  await expect(launcher).toBeFocused();
+});
+test("command search remains focused while arrows select and typing filters", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Command menu" }).click();
+  const search = page.getByRole("combobox", { name: "Search commands" });
+  await expect(search).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.type("entries");
+  await expect(search).toBeFocused();
+  await expect(search).toHaveValue("entries");
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/entries/);
+});
+
+test("character shortcuts navigate and opt out from Help across reloads", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.keyboard.press("g");
+  await page.keyboard.press("e");
+  await expect(page).toHaveURL(/\/entries/);
+  await page.keyboard.press("?");
+  const help = page.getByRole("dialog", { name: "Keyboard shortcuts" });
+  await expect(help).toBeVisible();
+  await help.getByRole("switch", { name: "Enable character shortcuts" }).press("Space");
+  await page.keyboard.press("Escape");
+  await page.reload();
+  await page.keyboard.press("g");
+  await page.keyboard.press("h");
+  await expect(page).toHaveURL(/\/entries/);
+  await page
+    .getByRole("button", { name: "Keyboard shortcuts" })
+    .first()
+    .click();
+  await expect(
+    page.getByRole("switch", { name: "Enable character shortcuts" }),
+  ).not.toBeChecked();
+});
+
+test("Settings Help returns focus to its launcher", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Settings" }).click();
+  const settings = page.getByRole("dialog", { name: "Settings" });
+  const launcher = settings.getByRole("button", { name: "Keyboard shortcuts" });
+  await launcher.click();
+  await expect(
+    page.getByRole("dialog", { name: "Keyboard shortcuts" }),
+  ).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(launcher).toBeFocused();
+});
+
+test("disabled command explains why and cannot be invoked", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Command menu" }).click();
+  const search = page.getByRole("combobox", { name: "Search commands" });
+  await search.fill("redistribution");
+  await expect(
+    page.getByText("Go to Entries to redistribute funds."),
+  ).toBeVisible();
+  await page.keyboard.press("Enter");
+  await expect(
+    page.getByRole("dialog", { name: "Command menu" }),
+  ).toBeVisible();
+});
+
+test("Cmd+K opens search and Shift+N focuses Amount", async ({ page }) => {
+  await page.goto("/");
+  await page.keyboard.press("Meta+k");
+  await expect(
+    page.getByRole("combobox", { name: "Search commands" }),
+  ).toBeFocused();
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Shift+N");
+  await expect(
+    page
+      .getByRole("dialog", { name: "Add entry" })
+      .getByLabel("Amount", { exact: true }),
+  ).toBeFocused();
+});
+
+test("mobile Settings provides Help and preference", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Settings" }).click();
+  const settings = page.getByRole("dialog", { name: "Settings" });
+  await settings.getByRole("switch", { name: "Character shortcuts" }).uncheck();
+  await settings.getByRole("button", { name: "Keyboard shortcuts" }).click();
+  await expect(
+    page
+      .getByRole("dialog", { name: "Keyboard shortcuts" })
+      .getByRole("switch"),
+  ).not.toBeChecked();
+});
+
+test("Entry Help owns Ctrl+Enter and preserves the draft", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Add entry", exact: true }).click();
+  const entry = page.getByRole("dialog", { name: "Add entry" });
+  await entry.getByLabel("Description").fill("Draft retained");
+  const launcher = entry.getByRole("button", { name: "Keyboard shortcuts" });
+  await launcher.click();
+  const help = page.getByRole("dialog", { name: "Keyboard shortcuts" });
+  await page.keyboard.press("Control+Enter");
+  await expect(help).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(help).toBeHidden();
+  await expect(launcher).toBeFocused();
+  await expect(entry.getByLabel("Description")).toHaveValue("Draft retained");
+});

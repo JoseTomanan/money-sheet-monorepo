@@ -208,11 +208,11 @@ Evidence for retaining the seam:
 
 | Behavior | Evidence |
 |---|---|
-| Accepted Add/Split/Edit close during unresolved completion; repeated Save is latched | `frontend/src/components/entry/EntrySheet.test.ts`, in-flight save latch tests |
-| Real storage refusal surfaces an admission error, retains the draft, permits retry; later definitive failure rolls back after unmount | `frontend/src/components/entry/EntrySheet.submission.test.ts`, Add/Split/Edit refusal and rollback cases |
+| Accepted Add/Split/Edit close during unresolved completion; repeated Save is latched | `legacy/frontend/src/components/entry/EntrySheet.test.ts`, in-flight save latch tests |
+| Real storage refusal surfaces an admission error, retains the draft, permits retry; later definitive failure rolls back after unmount | `legacy/frontend/src/components/entry/EntrySheet.submission.test.ts`, Add/Split/Edit refusal and rollback cases |
 | Ambiguous delivery retains the admitted payload/key, freezes new saves, and replays through the existing owner | Same integration test file, Add/Split/Edit ambiguous delivery cases |
-| App wiring dismisses Add/Split once, before delivery; later confirmation, rejection, or queuing never reopens it | `frontend/e2e/optimistic.spec.ts`, Add/Split admission matrix; existing Edit outcome matrix |
-| Confirmation releases guards before required reads; optional reads do not gate core completion | `frontend/src/lib/backgroundSync.test.ts` and `frontend/e2e/background-sync.spec.ts` |
+| App wiring dismisses Add/Split once, before delivery; later confirmation, rejection, or queuing never reopens it | `legacy/frontend/e2e/optimistic.spec.ts`, Add/Split admission matrix; existing Edit outcome matrix |
+| Confirmation releases guards before required reads; optional reads do not gate core completion | `legacy/frontend/src/lib/backgroundSync.test.ts` and `legacy/frontend/e2e/background-sync.spec.ts` |
 | Amount policies, atomic batching, Mutation IDs, frozen saves, and Connection lifetime isolation | Existing `amountField`, `entryForm.svelte`, `queue`, `optimisticEntries`, `connectionLifetime`, and parity test suites |
 
 These are local component/store and Mock Mode browser checks. They do not claim

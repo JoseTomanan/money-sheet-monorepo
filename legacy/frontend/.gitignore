@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.env
+.env.local
+.env.*.local
+*.tsbuildinfo
+.vite/
+test-results/
+playwright-report/
+playwright/.cache/
+coverage/

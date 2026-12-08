@@ -1,0 +1,1184 @@
+"use client";
+import { Plus, Search } from "lucide-react";
+import { Icon } from "../components/ui/icon";
+import { useEffect, useRef, useState } from "react";
+import splitStyles from "./split-entry.module.css";
+import "./forms.css";
+import "./bulk-selection.css";
+import { CommandMenu } from "./command-menu";
+import { usePathname, useRouter } from "next/navigation";
+import { characterShortcutsEnabled, HelpButton, ShortcutHelp, useCharacterShortcuts } from "./shortcuts";
+import * as Dialog from "@radix-ui/react-dialog";
+import { useShell } from "../lib/shell-contract";
+import { useFinancial } from "../lib/financial";
+import { entryAmount } from "../../legacy/frontend/src/lib/amountField";
+import { entryCountLabel } from "../../legacy/frontend/src/lib/entrySelection";
+import { guardEscape, isEditable } from "../../legacy/frontend/src/lib/keyboard";
+import { TagPicker } from "./tag-picker";
+import { createEntryWorkflow } from "../../legacy/frontend/src/lib/entryWorkflow";
+import type {
+  Entry,
+  CategoryMap,
+} from "../../legacy/frontend/src/lib/types";
+import { createAddEntrySwipe } from "../../legacy/frontend/src/components/entry/addEntrySwipe";
+import {
+  startDrag,
+  moveDrag,
+  endDrag,
+  type DragState,
+  type Snap,
+} from "../../legacy/frontend/src/lib/dragGesture";
+
+function EntryForm({
+  close,
+  payload,
+  preview = false,
+}: {
+  close: () => void;
+  payload?: unknown;
+  preview?: boolean;
+}) {
+  const editOrigin =
+    payload && typeof payload === "object" && "entry" in payload
+      ? (payload as { entry: Entry; pointer: boolean })
+      : undefined;
+  const entry = editOrigin?.entry;
+  const [editMotion, setEditMotion] = useState(editOrigin?.pointer ?? false);
+  const addOrigin =
+    !entry && payload && typeof payload === "object"
+      ? (payload as {
+          source?: "pointer" | "pull";
+          initialPull?: number;
+          velocity?: number;
+          touch?: boolean;
+          keyboard?: boolean;
+        })
+      : undefined;
+  const keyboard = !!addOrigin?.keyboard;
+  const dateInput = useRef<HTMLInputElement>(null);
+  const deleteButton = useRef<HTMLButtonElement>(null);
+  const sheet = useRef<HTMLDivElement>(null);
+  const backdrop = useRef<HTMLDivElement>(null);
+  const swipe = useRef<ReturnType<typeof createAddEntrySwipe> | null>(null);
+  const editDrag = useRef<{ id: number; state: DragState } | null>(null);
+  const [snap, setSnap] = useState<Snap>("default");
+  const interaction = useRef<"pointer" | "keyboard">(
+    addOrigin?.source ? "pointer" : "keyboard",
+  );
+  const closing = useRef<number | null>(null);
+  const openingFrames = useRef<number[]>([]);
+  function stopOpening() {
+    openingFrames.current.forEach(cancelAnimationFrame);
+    openingFrames.current = [];
+  }
+  function requestClose() {
+    if (
+      entry ||
+      interaction.current !== "pointer" ||
+      !sheet.current ||
+      !backdrop.current
+    ) {
+      close();
+      return;
+    }
+    if (closing.current !== null) return;
+    stopOpening();
+    sheet.current.style.pointerEvents = "none";
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const duration = reduced ? 80 : 250;
+    sheet.current.style.transition = reduced
+      ? `opacity ${duration}ms cubic-bezier(.23,1,.32,1)`
+      : `transform ${duration}ms cubic-bezier(.23,1,.32,1)`;
+    backdrop.current.style.transition = `opacity ${duration}ms cubic-bezier(.23,1,.32,1)`;
+    if (reduced) sheet.current.style.opacity = "0";
+    else sheet.current.style.transform = "translateY(100%)";
+    backdrop.current.style.opacity = "0";
+    closing.current = window.setTimeout(close, duration);
+  }
+  useEffect(
+    () => () => {
+      stopOpening();
+      if (closing.current !== null) clearTimeout(closing.current);
+    },
+    [],
+  );
+  function startOpeningMotion() {
+    if (entry || !addOrigin?.source || !sheet.current || !backdrop.current)
+      return;
+    const node = sheet.current,
+      overlay = backdrop.current;
+    const height = node.offsetHeight || 1;
+    const pull =
+      addOrigin.source === "pull"
+        ? Math.min(height, addOrigin.initialPull ?? 0)
+        : 0;
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    node.style.transition = "none";
+    overlay.style.transition = "none";
+    if (reduced && addOrigin.source === "pointer") node.style.opacity = "0";
+    else {
+      const restingTop = node.getBoundingClientRect().top;
+      node.style.transform = `translateY(${window.innerHeight - pull - restingTop}px)`;
+    }
+    overlay.style.opacity = String(pull / height);
+    let second = 0;
+    const first = requestAnimationFrame(() => {
+      second = requestAnimationFrame(() => {
+        const duration =
+          addOrigin.source === "pull"
+            ? reduced
+              ? 65
+              : Math.max(
+                  120,
+                  Math.min(
+                    250,
+                    (height - pull) / Math.max(0.4, addOrigin.velocity ?? 0),
+                  ),
+                )
+            : reduced
+              ? 80
+              : 250;
+        node.style.transition = `${reduced && addOrigin.source === "pointer" ? "opacity" : "transform"} ${duration}ms cubic-bezier(.23,1,.32,1)`;
+        overlay.style.transition = `opacity ${duration}ms cubic-bezier(.23,1,.32,1)`;
+        node.style.transform = "translateY(0px)";
+        node.style.opacity = "1";
+        overlay.style.opacity = "1";
+      });
+      openingFrames.current.push(second);
+    });
+    openingFrames.current.push(first);
+  }
+  if (!swipe.current)
+    swipe.current = createAddEntrySwipe(
+      () => ({ sheet: sheet.current, backdrop: backdrop.current }),
+      close,
+    );
+  useEffect(() => () => swipe.current?.stop(), []);
+  function editStart(event: React.PointerEvent<HTMLDivElement>) {
+    if (
+      !event.isPrimary ||
+      event.button !== 0 ||
+      editDrag.current ||
+      !sheet.current
+    )
+      return;
+    event.preventDefault();
+    event.currentTarget.setPointerCapture(event.pointerId);
+    setEditMotion(false);
+    sheet.current.style.transition = "none";
+    editDrag.current = {
+      id: event.pointerId,
+      state: startDrag(event.clientY, snap, event.timeStamp),
+    };
+  }
+  function editMove(event: React.PointerEvent<HTMLDivElement>) {
+    const drag = editDrag.current;
+    if (!drag || drag.id !== event.pointerId || !sheet.current) return;
+    drag.state = moveDrag(drag.state, event.clientY, event.timeStamp);
+    const offset = drag.state.offsetY;
+    sheet.current.style.transform = `translateY(${snap === "expanded" && offset < 0 ? offset * 0.2 : offset}px)`;
+    if (backdrop.current)
+      backdrop.current.style.opacity = String(
+        Math.max(0, 1 - Math.max(0, offset) / sheet.current.offsetHeight),
+      );
+  }
+  function editEnd(
+    event: React.PointerEvent<HTMLDivElement>,
+    cancelled = false,
+  ) {
+    const drag = editDrag.current;
+    if (!drag || drag.id !== event.pointerId || !sheet.current) return;
+    editDrag.current = null;
+    const result = cancelled
+      ? { action: "snap" as const, to: snap }
+      : endDrag(drag.state);
+    if (result.action === "dismiss") {
+      close();
+      return;
+    }
+    setSnap(result.to);
+    sheet.current.style.transition = matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches
+      ? "none"
+      : "transform 200ms cubic-bezier(0.32, 0.72, 0, 1)";
+    sheet.current.style.transform = "";
+    if (backdrop.current) backdrop.current.style.opacity = "";
+  }
+  const store = useFinancial();
+  const categories = useRef<CategoryMap>({});
+  categories.current = store?.categories ?? {};
+  const [form] = useState(() => {
+    const workflow = createEntryWorkflow(() => categories.current);
+    workflow.reset(entry);
+    return workflow;
+  });
+  const [, render] = useState(0);
+  function update(change: () => void) {
+    change();
+    render((value) => value + 1);
+  }
+  const { date, direction, description } = form;
+  const [legKeys, setLegKeys] = useState([0]);
+  const nextLegKey = useRef(1);
+  const rail = useRef<HTMLDivElement>(null);
+  const legAmounts = useRef<(HTMLInputElement | null)[]>([]);
+  const legExits = useRef(new Set<HTMLElement>());
+  useEffect(() => {
+    const exits = legExits.current;
+    return () => {
+      for (const exit of exits) exit.remove();
+      exits.clear();
+    };
+  }, []);
+  function focusLeg(index: number, animate = false) {
+    requestAnimationFrame(() => {
+      const input = legAmounts.current[index];
+      input?.focus();
+      const card = input?.closest<HTMLElement>(".leg-panel");
+      if (!animate || !card) return;
+      const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      card.animate(
+        reduced
+          ? [{ opacity: 0 }, { opacity: 1 }]
+          : [{ opacity: 0, transform: "translateX(12px)" }, { opacity: 1, transform: "translateX(0)" }],
+        { duration: reduced ? 80 : 160, easing: getComputedStyle(card).getPropertyValue("--ease-out").trim() },
+      );
+    });
+  }
+  function animateRemovedLeg(button: HTMLButtonElement) {
+    const card = button.closest<HTMLElement>(".leg-panel");
+    if (!card || !rail.current || !sheet.current) return;
+    const rect = card.getBoundingClientRect();
+    const bounds = rail.current.getBoundingClientRect();
+    const sheetBounds = sheet.current.getBoundingClientRect();
+    const left = Math.max(0, bounds.left, sheetBounds.left);
+    const top = Math.max(0, bounds.top, sheetBounds.top);
+    const right = Math.min(innerWidth, bounds.right, sheetBounds.right);
+    const bottom = Math.min(innerHeight, bounds.bottom, sheetBounds.bottom);
+    const layer = document.createElement("div");
+    layer.className = "entry-form-sheet";
+    layer.inert = true;
+    layer.setAttribute("aria-hidden", "true");
+    layer.style.cssText = `position:fixed;left:${left}px;top:${top}px;width:${Math.max(0, right - left)}px;height:${Math.max(0, bottom - top)}px;overflow:hidden;pointer-events:none;z-index:201;`;
+    const ghost = card.cloneNode(true) as HTMLElement;
+    ghost.querySelectorAll("[id]").forEach((node) => node.removeAttribute("id"));
+    ghost.style.cssText = `position:absolute;left:${rect.left - left}px;top:${rect.top - top}px;width:${rect.width}px;height:${rect.height}px;margin:0;`;
+    layer.append(ghost);
+    document.body.append(layer);
+    legExits.current.add(layer);
+    const style = getComputedStyle(card);
+    const opacity = Number(style.opacity);
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const animation = ghost.animate(
+      reduced
+        ? [{ opacity }, { opacity: 0 }]
+        : [{ opacity, transform: "translateX(0)" }, { opacity: 0, transform: "translateX(-8px)" }],
+      { duration: reduced ? 80 : 100, easing: style.getPropertyValue("--ease-out").trim() },
+    );
+    void animation.finished.catch(() => {}).finally(() => {
+      layer.remove();
+      legExits.current.delete(layer);
+    });
+  }
+  const multipleLegs = form.split.legs.length > 1;
+  const amountErrorIndex = form.split.legs.findIndex((leg) => leg.error);
+  const [error, setError] = useState("");
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const saveAccepted = useRef(false);
+  function save() {
+    if (!store || saveAccepted.current) return;
+    if (!date || form.saveDisabled) {
+      setError(form.saveDisabledReason ?? "Choose a date.");
+      return;
+    }
+    const mutation = form.buildMutation(entry?.id);
+    const submission =
+      mutation.type === "edit"
+        ? store.submitUpdateEntry(mutation.id, mutation.patch)
+        : store.submitAddEntry(mutation.payload);
+    if (submission.accepted) {
+      saveAccepted.current = true;
+      requestClose();
+    }
+    else setError(submission.error ?? "Could not save this entry.");
+  }
+  const fields = (
+    <>
+      {!entry && (
+        <div
+          className="entry-drag-handle"
+          aria-label="Drag to dismiss"
+          onPointerDown={(event) => {
+            stopOpening();
+            swipe.current?.start(event as unknown as PointerEvent);
+          }}
+          onPointerMove={(event) =>
+            swipe.current?.move(event as unknown as PointerEvent)
+          }
+          onPointerUp={(event) =>
+            swipe.current?.release(event as unknown as PointerEvent)
+          }
+          onPointerCancel={(event) =>
+            swipe.current?.cancel(event as unknown as PointerEvent)
+          }
+          onLostPointerCapture={(event) =>
+            swipe.current?.cancel(event as unknown as PointerEvent)
+          }
+        >
+          <span />
+        </div>
+      )}
+      {entry && (
+        <div
+          className="entry-drag-handle"
+          aria-label="Drag to resize or dismiss"
+          onPointerDown={editStart}
+          onPointerMove={editMove}
+          onPointerUp={(event) => editEnd(event)}
+          onPointerCancel={(event) => editEnd(event, true)}
+          onLostPointerCapture={(event) => editEnd(event, true)}
+        >
+          <span />
+        </div>
+      )}
+      <div className="form-sheet-header">
+        <button type="button" onClick={requestClose}>
+          Cancel
+        </button>
+        {preview ? (
+          <h2>{form.title}</h2>
+        ) : (
+          <Dialog.Title aria-label={entry ? "Edit entry" : "Add entry"}>
+            {form.title}
+          </Dialog.Title>
+        )}
+        <button
+          type="button"
+          onClick={save}
+          disabled={!date || form.saveDisabled}
+          aria-describedby={
+            !date || form.saveDisabled
+              ? !date || amountErrorIndex < 0
+                ? "entry-save-reason"
+                : `entry-amount-error-${legKeys[amountErrorIndex]}`
+              : undefined
+          }
+        >
+          Save
+        </button>
+      </div>
+      {!preview && (
+        <Dialog.Description className="form-sheet-description">
+          Record a transaction.
+        </Dialog.Description>
+      )}
+      <div className="form-sheet-body">
+        <div className="form-sheet-help">
+          <HelpButton context="Entry" />
+        </div>
+        {error && (
+          <p className="form-admission-error" role="alert">
+            {error}
+          </p>
+        )}
+        {(!date || (form.saveDisabled && amountErrorIndex < 0)) && (
+          <p id="entry-save-reason" className="form-save-reason">
+            {!date ? "Choose a date." : form.saveDisabledReason}
+          </p>
+        )}
+        <div className="entry-sheet-grid">
+          <div className="entry-sheet-primary">
+            <fieldset className="direction-segments">
+              <legend>Direction</legend>
+              {(
+                [
+                  ["O", "Outgoing"],
+                  ["I", "Incoming"],
+                ] as const
+              ).map(([value, label]) => (
+                <button
+                  key={value}
+                  type="button"
+                  aria-pressed={direction === value}
+                  onClick={() => {
+                    if (direction !== value) {
+                      setLegKeys([nextLegKey.current++]);
+                      rail.current?.scrollTo({ left: 0, behavior: "instant" });
+                    }
+                    update(() => form.setDirection(value));
+                  }}
+                >
+                  {label}
+                </button>
+              ))}
+            </fieldset>
+            <div
+              className={`leg-rail ${splitStyles.rail} ${multipleLegs ? splitStyles.multiple : ""}`}
+              ref={rail}
+              aria-label="Entry legs"
+              onFocus={(event) => {
+                if (multipleLegs && event.target instanceof HTMLElement) {
+                  event.target
+                    .closest(".leg-panel")
+                    ?.scrollIntoView({ block: "nearest", inline: "start" });
+                }
+              }}
+            >
+              {form.split.legs.map((leg, index) => (
+                <section
+                  className={`leg-panel ${splitStyles.panel}`}
+                  key={legKeys[index]}
+                  aria-label={`Leg ${index + 1}`}
+                >
+                  {multipleLegs && (
+                    <div className={splitStyles.legHeading}>
+                      Leg {index + 1} of {form.split.legs.length}
+                    </div>
+                  )}
+                  <div className="amount-value">
+                    <span aria-hidden="true">
+                      {store?.config.currency ?? "\u20b1"}
+                    </span>
+                    <input
+                      ref={(element) => {
+                        legAmounts.current[index] = element;
+                      }}
+                      inputMode="decimal"
+                      autoFocus={keyboard && index === 0}
+                      aria-label={
+                        index === 0 ? "Amount" : `Split amount ${index + 1}`
+                      }
+                      value={leg.amount}
+                      placeholder="0.00"
+                      aria-describedby={
+                        leg.error
+                          ? `entry-amount-error-${legKeys[index]}`
+                          : undefined
+                      }
+                      onChange={(event) =>
+                        update(() =>
+                          form.updateLeg(index, {
+                            amount: entryAmount.sanitize(event.target.value),
+                            error: undefined,
+                          }),
+                        )
+                      }
+                      onBlur={(event) => {
+                        const { amount, error } = entryAmount.resolve(
+                          event.currentTarget.value,
+                        );
+                        update(() =>
+                          form.updateLeg(index, {
+                            ...(amount !== null && { amount }),
+                            error: error ?? undefined,
+                          }),
+                        );
+                      }}
+                    />
+                    {leg.error && (
+                      <p
+                        id={`entry-amount-error-${legKeys[index]}`}
+                        className={splitStyles.legError}
+                      >
+                        {leg.error}
+                      </p>
+                    )}
+                  </div>
+                  <TagPicker
+                    label={index === 0 ? "Tag" : `Split tag ${index + 1}`}
+                    direction={direction}
+                    categories={categories.current}
+                    tag={leg.tag}
+                    onChange={(tag) =>
+                      update(() => form.updateLeg(index, { tag }))
+                    }
+                  />
+                  {multipleLegs && (
+                    <button
+                      className={splitStyles.remove}
+                      aria-label={`Remove split ${index + 1}`}
+                      type="button"
+                      onClick={(event) => {
+                        if (event.detail > 0)
+                          animateRemovedLeg(event.currentTarget);
+                        setLegKeys(
+                          legKeys.filter((_, legIndex) => legIndex !== index),
+                        );
+                        update(() => form.removeLeg(index));
+                        focusLeg(Math.min(index, form.split.legs.length - 1));
+                      }}
+                    >
+                      Remove
+                    </button>
+                  )}
+                </section>
+              ))}
+            </div>
+            {!entry && (
+              <div className={splitStyles.actions}>
+                {multipleLegs && (
+                  <span className={splitStyles.count}>
+                    {form.split.legs.length} legs
+                  </span>
+                )}
+                <button
+                  className={splitStyles.add}
+                  aria-label="Add split"
+                  type="button"
+                  onClick={(event) => {
+                    const next = form.split.legs.length;
+                    setLegKeys([...legKeys, nextLegKey.current++]);
+                    update(() => form.addLeg());
+                    focusLeg(next, event.detail > 0);
+                  }}
+                >
+                  <Icon glyph={Plus} size="inline" />
+                  <span>{multipleLegs ? "Add leg" : "Split entry"}</span>
+                </button>
+              </div>
+            )}
+          </div>
+          <div className="entry-details">
+            <label>
+              <span>Description</span>
+              <input
+                placeholder={
+                  direction === "I"
+                    ? "e.g. weekly allowance"
+                    : "e.g. lunch at canteen"
+                }
+                value={description}
+                onChange={(event) =>
+                  update(() => {
+                    form.description = event.target.value;
+                  })
+                }
+              />
+            </label>
+            <label
+              onClick={(event) => {
+                const input = dateInput.current;
+                if (
+                  !input ||
+                  event.detail === 0 ||
+                  (event.target === input &&
+                    typeof input.showPicker !== "function")
+                )
+                  return;
+                event.preventDefault();
+                input.focus();
+                if (typeof input.showPicker === "function") input.showPicker();
+                else input.click();
+              }}
+            >
+              <span>Date</span>
+              <input
+                ref={dateInput}
+                type="date"
+                value={date}
+                onChange={(event) =>
+                  update(() => {
+                    form.date = event.target.value;
+                  })
+                }
+              />
+            </label>
+          </div>
+        </div>
+        {entry && (
+          <div className="form-delete-wrap">
+            <button
+              ref={deleteButton}
+              className="form-delete"
+              type="button"
+              onFocus={(event) => {
+                setSnap("expanded");
+                const target = event.currentTarget;
+                requestAnimationFrame(() =>
+                  target.scrollIntoView({ block: "nearest" }),
+                );
+              }}
+              onClick={() => {
+                setError("");
+                setConfirmDelete(true);
+              }}
+            >
+              Delete entry
+            </button>
+          </div>
+        )}
+      </div>
+    </>
+  );
+  if (preview) return fields;
+
+  return (
+    <Dialog.Root
+      open
+      onOpenChange={(open) => {
+        if (!open) requestClose();
+      }}
+    >
+      <Dialog.Portal>
+        <Dialog.Overlay
+          ref={backdrop}
+          className={confirmDelete ? "overlay" : "overlay overlay--sheet"}
+          data-edit-entry-motion={editMotion ? "" : undefined}
+        />
+        <Dialog.Content
+          ref={sheet}
+          data-entry-motion={addOrigin?.source}
+          data-edit-entry-motion={editMotion ? "" : undefined}
+          onPointerDownCapture={() => { interaction.current = 'pointer'; }}
+          onKeyDownCapture={() => { interaction.current = 'keyboard'; if (closing.current !== null) { clearTimeout(closing.current); closing.current = null; close(); } }}
+          className={confirmDelete ? `settings entry-sheet entry-delete-confirmation entry-edit ${snap}` : `sheet-surface entry-sheet entry-form-sheet ${entry ? `entry-edit ${snap}` : ""}`}
+          onCloseAutoFocus={(event) => event.preventDefault()}
+          onOpenAutoFocus={(event) => { startOpeningMotion(); if (addOrigin?.touch || addOrigin?.source === "pull") { event.preventDefault(); sheet.current?.focus(); } }}
+          onKeyDown={(event) => {
+            if (
+              !confirmDelete &&
+              (event.ctrlKey || event.metaKey) &&
+              !event.shiftKey &&
+              !event.nativeEvent.isComposing &&
+              event.key === "Enter"
+            ) {
+              event.preventDefault();
+              save();
+            }
+          }}
+        >
+          {confirmDelete && entry ? (
+            <>
+              <Dialog.Title>Delete entry</Dialog.Title>
+              <Dialog.Description>Delete this entry?</Dialog.Description>
+              {error && <p role="alert">{error}</p>}
+              <button type="button" onClick={() => { setConfirmDelete(false); requestAnimationFrame(() => deleteButton.current?.focus()); }}>
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const result = store?.submitDeleteEntry(entry.id);
+                  if (result?.accepted) close();
+                  else
+                    setError(result?.error ?? "Could not delete this entry.");
+                }}
+              >
+                Delete
+              </button>
+            </>
+          ) : fields}
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
+  );
+}
+
+function DeleteEntries({
+  close,
+  payload,
+}: {
+  close: () => void;
+  payload: unknown;
+}) {
+  const store = useFinancial();
+  const [open, setOpen] = useState(true);
+  const [error, setError] = useState("");
+  const accepted = useRef(false);
+  const { entries, onAccepted } = payload as {
+    entries: Entry[];
+    onAccepted: () => void;
+  };
+  const entryNoun = entries.length === 1 ? "entry" : "entries";
+  return (
+    <Dialog.Root open={open} onOpenChange={setOpen}>
+      <Dialog.Portal>
+        <Dialog.Overlay className="overlay overlay--sheet bulk-confirm-overlay" />
+        <Dialog.Content
+          className="sheet-surface bulk-confirm"
+          onEscapeKeyDown={guardEscape}
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            if (open) return;
+            close();
+            if (accepted.current) onAccepted();
+          }}
+        >
+          <div className="bulk-confirm-handle" aria-hidden="true"><span /></div>
+          <div className="bulk-confirm-header">
+            <Dialog.Title aria-label="Delete entries">
+              {`Delete ${entryCountLabel(entries.length)}?`}
+            </Dialog.Title>
+          </div>
+          <div className="bulk-confirm-body">
+            <Dialog.Description>
+              {`This action cannot be undone. The selected ${entryNoun} will be permanently removed.`}
+            </Dialog.Description>
+            {error && <p role="alert">{error}</p>}
+          </div>
+          <div className="bulk-confirm-actions">
+            <button
+              type="button"
+              aria-label="Delete"
+              onClick={() => {
+                if (!open) return;
+                const result = store?.submitDeleteEntries(
+                  entries.map((entry) => entry.id),
+                );
+                if (result?.accepted) {
+                  accepted.current = true;
+                  setOpen(false);
+                } else
+                  setError(result?.error ?? "Could not delete these entries.");
+              }}
+            >
+              {`Delete ${entries.length === 1 ? entryNoun : entryCountLabel(entries.length)}`}
+            </button>
+            <Dialog.Close asChild><button type="button">Cancel</button></Dialog.Close>
+          </div>
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
+  );
+}
+
+function DeleteEntry({
+  close,
+  payload,
+}: {
+  close: () => void;
+  payload: unknown;
+}) {
+  const store = useFinancial();
+  const [error, setError] = useState("");
+  const entry = payload as Entry;
+  return (
+    <Dialog.Root
+      open
+      onOpenChange={(open) => {
+        if (!open) close();
+      }}
+    >
+      <Dialog.Portal>
+        <Dialog.Overlay className="overlay" />
+        <Dialog.Content
+          className="settings"
+          onCloseAutoFocus={(event) => event.preventDefault()}
+        >
+          <Dialog.Title>Delete entry</Dialog.Title>
+          <Dialog.Description>Delete this entry?</Dialog.Description>
+          {error && <p role="alert">{error}</p>}
+          <button type="button" onClick={close}>
+            Cancel
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              const result = store?.submitDeleteEntry(entry.id);
+              if (result?.accepted) close();
+              else setError(result?.error ?? "Could not delete this entry.");
+            }}
+          >
+            Delete
+          </button>
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
+  );
+}
+
+export function CommandMenuButton() {
+  const { activeOverlay, openOverlay } = useShell();
+  return (
+    <button
+      className="icon-button"
+      aria-label="Command menu"
+      disabled={!!activeOverlay}
+      onClick={() => openOverlay("command-menu")}
+    >
+      <Icon glyph={Search} />
+    </button>
+  );
+}
+
+export function AddEntryButton() {
+  const { activeOverlay, openOverlay, selectionMode } = useShell();
+  const store = useFinancial();
+  const preview = useRef<HTMLDivElement>(null),
+    shade = useRef<HTMLDivElement>(null);
+  const frame = useRef(0),
+    distance = useRef(0),
+    suppress = useRef(false);
+  const drag = useRef<{
+    id: number;
+    x: number;
+    y: number;
+    origin: number;
+    claimed: boolean;
+    samples: { y: number; time: number }[];
+  } | null>(null);
+  const disabled =
+    !!activeOverlay ||
+    !!selectionMode ||
+    !store ||
+    store.loading ||
+    !!store.error;
+  const [previewActive, setPreviewActive] = useState(false);
+  function paint(value: number) {
+    distance.current = value;
+    if (value === 0 && !drag.current) setPreviewActive(false);
+    if (!preview.current || !shade.current) return;
+    preview.current.style.display = value > 0 ? "flex" : "none";
+    shade.current.style.display = value > 0 ? "block" : "none";
+    preview.current.style.transform = `translateY(max(0px, calc(100% - ${value}px)))`;
+    shade.current.style.opacity = String(
+      Math.min(1, value / (preview.current.offsetHeight || 500)),
+    );
+  }
+  function settle() {
+    cancelAnimationFrame(frame.current);
+    const from = distance.current,
+      start = performance.now();
+    const duration = matchMedia("(prefers-reduced-motion: reduce)").matches
+      ? 65
+      : 190;
+    const step = (now: number) => {
+      const progress = Math.min(1, (now - start) / duration);
+      paint(from * (1 - progress) ** 3);
+      if (progress < 1) frame.current = requestAnimationFrame(step);
+      else paint(0);
+    };
+    frame.current = requestAnimationFrame(step);
+  }
+  useEffect(() => {
+    if (disabled) {
+      drag.current = null;
+      cancelAnimationFrame(frame.current);
+      paint(0);
+    }
+  }, [disabled]);
+  useEffect(() => {
+    const media = matchMedia("(min-width: 1024px)");
+    const cancel = () => {
+      drag.current = null;
+      cancelAnimationFrame(frame.current);
+      paint(0);
+    };
+    media.addEventListener("change", cancel);
+    return () => {
+      media.removeEventListener("change", cancel);
+      cancelAnimationFrame(frame.current);
+    };
+  }, []);
+  if (selectionMode) return null;
+  return (
+    <>
+      <div
+        ref={shade}
+        data-entry-preview-backdrop
+        aria-hidden="true"
+        inert
+        className="overlay overlay--sheet entry-preview-backdrop"
+      />
+      <div
+        ref={preview}
+        data-entry-preview
+        aria-hidden="true"
+        inert
+        className="sheet-surface entry-sheet entry-form-sheet entry-preview"
+      >
+        {previewActive && <EntryForm close={() => {}} preview />}
+      </div>
+      <button
+        className="add-launcher"
+        type="button"
+        aria-label="Add entry"
+        disabled={disabled}
+        onPointerDown={(event) => {
+          if (
+            !event.isPrimary ||
+            event.button !== 0 ||
+            disabled ||
+            matchMedia("(min-width: 1024px)").matches
+          )
+            return;
+          suppress.current = false;
+          cancelAnimationFrame(frame.current);
+          setPreviewActive(true);
+          event.currentTarget.setPointerCapture(event.pointerId);
+          drag.current = {
+            id: event.pointerId,
+            x: event.clientX,
+            y: event.clientY,
+            origin: distance.current,
+            claimed: false,
+            samples: [{ y: event.clientY, time: event.timeStamp }],
+          };
+        }}
+        onPointerMove={(event) => {
+          const d = drag.current;
+          if (!d || d.id !== event.pointerId) return;
+          const dx = event.clientX - d.x,
+            dy = event.clientY - d.y;
+          if (!d.claimed && Math.max(Math.abs(dx), Math.abs(dy)) >= 8) {
+            if (Math.abs(dx) >= Math.abs(dy) || (d.origin === 0 && dy >= 0)) {
+              drag.current = null;
+              settle();
+              return;
+            }
+            d.claimed = true;
+          }
+          if (!d.claimed) return;
+          paint(Math.max(0, d.origin - dy));
+          d.samples.push({ y: event.clientY, time: event.timeStamp });
+          while (
+            d.samples.length > 2 &&
+            event.timeStamp - d.samples[1].time > 100
+          )
+            d.samples.shift();
+        }}
+        onPointerUp={(event) => {
+          const d = drag.current;
+          if (!d || d.id !== event.pointerId) return;
+          drag.current = null;
+          if (!d.claimed) {
+            settle();
+            return;
+          }
+          suppress.current = true;
+          setTimeout(() => {
+            suppress.current = false;
+          }, 400);
+          const last = d.samples.at(-1)!,
+            first =
+              d.samples.find(
+                (sample) => event.timeStamp - sample.time <= 100,
+              ) ?? last;
+          const speed =
+              (first.y - last.y) / Math.max(1, event.timeStamp - first.time),
+            pull = distance.current;
+          if (pull >= 72 || (pull >= 32 && speed >= 0.55)) {
+            paint(0);
+            event.currentTarget.focus({ preventScroll: true });
+            openOverlay(
+              "add-entry",
+              {
+                source: "pull",
+                initialPull: pull,
+                velocity: speed,
+                touch: true,
+              },
+              event.currentTarget,
+            );
+          } else settle();
+        }}
+        onPointerCancel={(event) => {
+          if (drag.current?.id === event.pointerId) {
+            drag.current = null;
+            settle();
+          }
+        }}
+        onLostPointerCapture={(event) => {
+          if (drag.current?.id === event.pointerId) {
+            drag.current = null;
+            settle();
+          }
+        }}
+        onClick={(event) => {
+          if (suppress.current) {
+            suppress.current = false;
+            return;
+          }
+          cancelAnimationFrame(frame.current);
+          paint(0);
+          openOverlay(
+            "add-entry",
+            event.detail
+              ? {
+                  source: "pointer",
+                  touch: matchMedia("(pointer: coarse)").matches,
+                }
+              : { keyboard: true },
+            event.currentTarget,
+          );
+        }}
+      >
+        <Icon glyph={Plus} size="prominent" />
+      </button>
+    </>
+  );
+}
+
+export function TransactionsFeature() {
+  const {
+    registerOverlay,
+    registerCommands,
+    openOverlay,
+    activeOverlay,
+    selectionMode,
+  } = useShell() as ReturnType<typeof useShell> & { selectionMode?: boolean };
+  const router = useRouter();
+  const pathname = usePathname();
+  const [characterShortcuts] = useCharacterShortcuts();
+  const sequence = useRef(0);
+  const sequenceContext = useRef("");
+  const store = useFinancial();
+  useEffect(() => {
+    sequence.current = 0;
+  }, [pathname, activeOverlay, selectionMode]);
+  useEffect(
+    () => registerOverlay("shortcut-help", ShortcutHelp),
+    [registerOverlay],
+  );
+  useEffect(
+    () => registerOverlay("command-menu", CommandMenu),
+    [registerOverlay],
+  );
+  useEffect(() => registerOverlay("add-entry", EntryForm), [registerOverlay]);
+  useEffect(() => registerOverlay("edit-entry", EntryForm), [registerOverlay]);
+  useEffect(
+    () => registerOverlay("delete-entry", DeleteEntry),
+    [registerOverlay],
+  );
+  useEffect(
+    () => registerOverlay("delete-entries", DeleteEntries),
+    [registerOverlay],
+  );
+  useEffect(
+    () =>
+      registerCommands("transactions", [
+        {
+          id: "home",
+          group: "Navigation",
+          label: "Home",
+          keywords: ["go", "overview"],
+          run: () => router.push("/"),
+        },
+        {
+          id: "add-entry",
+          group: "Actions",
+          label: "Add Entry",
+          keywords: ["new", "transaction", "shift n"],
+          available:
+            !!store && !store.loading && !store.error && !selectionMode,
+          unavailableReason: !store || store.loading
+            ? "Wait for data to load."
+            : store.error
+              ? "Resolve the data loading error first."
+              : selectionMode
+                ? "Exit bulk selection to add an Entry."
+                : undefined,
+          run: () => openOverlay("add-entry"),
+        },
+      ]),
+    [
+      registerCommands,
+      router,
+      openOverlay,
+      store,
+      store?.loading,
+      store?.error,
+      selectionMode,
+    ],
+  );
+  useEffect(() => {
+    function onKey(event: KeyboardEvent) {
+      const context = window.location.pathname + window.location.search;
+      if (context !== sequenceContext.current) {
+        sequence.current = 0;
+        sequenceContext.current = context;
+      }
+      if (
+        activeOverlay ||
+        event.defaultPrevented ||
+        document.querySelector('[role="dialog"], [role="alertdialog"], [role="listbox"]') ||
+        event.isComposing ||
+        event.keyCode === 229 ||
+        isEditable(event.target)
+      ) {
+        sequence.current = 0;
+        return;
+      }
+      if (
+        (event.ctrlKey !== event.metaKey) &&
+        !event.repeat &&
+        !event.altKey &&
+        !event.shiftKey &&
+        event.key.toLowerCase() === "k"
+      ) {
+        event.preventDefault();
+        const focused = document.activeElement;
+        const opener = focused instanceof HTMLElement && focused !== document.body && focused !== document.documentElement
+          ? focused
+          : document.querySelector<HTMLElement>('button[aria-label="Command menu"]');
+        openOverlay("command-menu", undefined, opener);
+        return;
+      }
+      if (
+        !characterShortcutsEnabled(characterShortcuts) ||
+        event.repeat ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.altKey
+      ) {
+        sequence.current = 0;
+        return;
+      }
+      if (event.key === "?") {
+        event.preventDefault();
+        sequence.current = 0;
+        openOverlay("shortcut-help");
+        return;
+      }
+      if (
+        event.shiftKey &&
+        event.key.toLowerCase() === "n" &&
+        store &&
+        !store.loading &&
+        !store.error &&
+        !selectionMode
+      ) {
+        event.preventDefault();
+        sequence.current = 0;
+        const focused = document.activeElement;
+        const launcher = document.querySelector<HTMLElement>(".add-launcher");
+        openOverlay(
+          "add-entry",
+          { keyboard: true },
+          focused instanceof HTMLElement && focused !== document.body ? focused : launcher,
+          launcher,
+        );
+        return;
+      }
+      if (event.shiftKey) {
+        sequence.current = 0;
+        return;
+      }
+      const key = event.key.toLowerCase();
+      if (
+        sequence.current &&
+        Date.now() - sequence.current <= 1000 &&
+        ["h", "e", "s"].includes(key)
+      ) {
+        sequence.current = 0;
+        event.preventDefault();
+        router.push(
+          key === "h" ? "/" : key === "e" ? "/entries/" : "/summary/",
+        );
+        return;
+      }
+      sequence.current = key === "g" ? Date.now() : 0;
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [
+    activeOverlay,
+    openOverlay,
+    store,
+    selectionMode,
+    characterShortcuts,
+    router,
+  ]);
+  return null;
+}

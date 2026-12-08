@@ -1,193 +1,90 @@
-import { test, expect, type Page } from "./fixtures";
+import { expect, test } from "@playwright/test";
 
-async function waitForAppReady(page: Page) {
-  await page.locator(".app-shell").waitFor({ state: "visible" });
-  await page.locator(".loading-spinner").waitFor({ state: "detached" });
-}
-
-async function openNewEntrySheet(page: Page) {
-  await page.locator(".tab-bar-pill").getByRole("button", { name: "Entries" }).click();
-  await page.getByRole("button", { name: "Add entry", exact: true }).click();
-  await page.locator('.sheet[data-state="open"]').waitFor({ state: "visible" });
-}
+test.use({ timezoneId: "Asia/Manila" });
 
 test.beforeEach(async ({ page }) => {
-  await page.goto("/");
-  await waitForAppReady(page);
+  await page.clock.setFixedTime(new Date("2026-12-03T12:00:00+08:00"));
+  await page.goto("/entries/?week=2026-11-29");
+  await page.getByRole("button", { name: "Add entry", exact: true }).click();
 });
 
-test("formula =10+5 resolves to 15.00 on blur in main amount field", async ({ page }) => {
-  await openNewEntrySheet(page);
-  const input = page.locator(".amount-input");
-  await input.fill("=10+5");
-  await input.blur();
-  await expect(input).toHaveValue("15.00");
-  await expect(page.locator(".leg-error")).not.toBeVisible();
-});
+const blurCases = [
+  ["=10+5", "15.00"],
+  ["=100-SUM(30,20,15)", "35.00"],
+  ["=5-10", "-5.00"],
+  ["50.00", "50.00"],
+  ["100-50", "50.00"],
+] as const;
 
-test("formula =100-SUM(30,20,15) resolves to 35.00 on blur", async ({ page }) => {
-  await openNewEntrySheet(page);
-  const input = page.locator(".amount-input");
-  await input.fill("=100-SUM(30,20,15)");
-  await input.blur();
-  await expect(input).toHaveValue("35.00");
-});
-
-test("malformed formula =10+abc shows inline error and keeps raw value", async ({ page }) => {
-  await openNewEntrySheet(page);
-  const input = page.locator(".amount-input");
-  await input.fill("=10+abc");
-  await input.blur();
-  await expect(input).toHaveValue("=10+abc");
-  await expect(page.locator(".leg-error")).toBeVisible();
-  await expect(page.locator(".leg-error")).toHaveText("Invalid formula");
-});
-
-test("formula error disables Save button", async ({ page }) => {
-  await openNewEntrySheet(page);
-  const input = page.locator(".amount-input");
-  await input.fill("=10+abc");
-  await input.blur();
-  await expect(page.locator("button.header-btn.save")).toBeDisabled();
-});
-
-test("non-positive formula =5-10 resolves cleanly and enables Save (ADR-0012)", async ({ page }) => {
-  await openNewEntrySheet(page);
-  const input = page.locator(".amount-input");
-  await input.fill("=5-10");
-  await input.blur();
-  await expect(input).toHaveValue("-5.00");
-  await expect(page.locator(".leg-error")).not.toBeVisible();
-
-  await page.locator(".tag-pill", { hasText: "FOOD" }).first().click();
-  await page.locator(".tag-pill", { hasText: "Dining" }).first().click();
-  await expect(page.locator("button.header-btn.save")).not.toBeDisabled();
-});
-
-test("plain numeric input is unaffected by formula logic", async ({ page }) => {
-  await openNewEntrySheet(page);
-  const input = page.locator(".amount-input");
-  await input.fill("50.00");
-  await input.blur();
-  await expect(input).toHaveValue("50.00");
-  await expect(page.locator(".leg-error")).not.toBeVisible();
-});
-
-test("formula resolves correctly and entry can be saved", async ({ page }) => {
-  await openNewEntrySheet(page);
-  const input = page.locator(".amount-input");
-  await input.fill("=10+5");
-  await input.blur();
-  await expect(input).toHaveValue("15.00");
-
-  await page.locator(".field-input").first().fill("formula test entry");
-  await page.locator(".tag-pill", { hasText: "FOOD" }).first().click();
-  await page.locator(".tag-pill", { hasText: "Dining" }).first().click();
-  await page.locator("button.header-btn.save").click();
-  await page.locator('.sheet[data-state="open"]').waitFor({ state: "detached" });
-  await expect(page.locator(".entry-card", { hasText: "formula test entry" })).toBeVisible();
-  await expect(page.locator(".entry-card", { hasText: "formula test entry" })).toContainText("₱15.00");
-});
-
-for (const [raw, expected] of [['100-30', '70.00'], ['=SUM(10,5)', '15.00']]) {
-  test(`submits raw ${raw} without a blur event`, async ({ page }) => {
-    await openNewEntrySheet(page);
-    const description = `raw amount ${expected}`;
-    await page.locator('.field-input').first().fill(description);
-    await page.locator('.tag-pill', { hasText: 'FOOD' }).first().click();
-    await page.locator('.tag-pill', { hasText: 'Dining' }).first().click();
-    await page.locator('.amount-input').fill(raw);
-    // Dispatch activation without moving focus: payload correctness must not rely on blur.
-    await page.locator('button.header-btn.save').dispatchEvent('click');
-    await page.locator('.sheet[data-state="open"]').waitFor({ state: 'detached' });
-    await expect(page.locator('.entry-card', { hasText: description })).toContainText(`₱${expected}`);
+for (const [raw, result] of blurCases) {
+  test(`Amount resolves ${raw} to ${result} on blur`, async ({ page }) => {
+    const draft = page.getByRole("dialog", { name: "Add entry" });
+    const amount = draft.getByLabel("Amount", { exact: true });
+    await draft.getByRole("button", { name: "FOOD", exact: true }).click();
+    await draft.getByRole("button", { name: "Dining", exact: true }).click();
+    await amount.fill(raw);
+    await expect(draft.getByRole("button", { name: "Save", exact: true })).toBeEnabled();
+    await amount.blur();
+    await expect(amount).toHaveValue(result);
+    await expect(draft.getByText("Invalid formula", { exact: true })).toHaveCount(0);
+    if (raw === "=10+5") {
+      await draft.getByLabel("Description").fill("Blurred formula");
+      await draft.getByRole("button", { name: "Save", exact: true }).click();
+      await expect(draft).toBeHidden();
+      await expect(page.getByRole("button", { name: /Blurred formula/ })).toContainText("₱15.00");
+    }
   });
 }
 
-test("arithmetic 100-50 without = resolves to 50.00 on blur", async ({ page }) => {
-  await openNewEntrySheet(page);
-  const input = page.locator(".amount-input");
-  await input.fill("100-50");
-  await input.blur();
-  await expect(input).toHaveValue("50.00");
-  await expect(page.locator(".leg-error")).not.toBeVisible();
-});
+for (const [raw, result] of [["100-30", "70.00"], ["=SUM(10,5)", "15.00"]]) {
+  test(`keyboard submits ${raw} without blurring Amount`, async ({ page }) => {
+    const draft = page.getByRole("dialog", { name: "Add entry" });
+    await draft.getByLabel("Description").fill("Unblurred expression");
+    await draft.getByRole("button", { name: "FOOD", exact: true }).click();
+    await draft.getByRole("button", { name: "Dining", exact: true }).click();
+    const amount = draft.getByLabel("Amount", { exact: true });
+    await amount.fill(raw);
+    await expect(amount).toBeFocused();
+    await page.keyboard.press("Control+Enter");
+    await expect(draft).toBeHidden();
+    await expect(page.getByRole("button", { name: /Unblurred expression/ })).toContainText(`₱${result}`);
+  });
+}
 
-test("arithmetic can be saved before blur after choosing a tag", async ({ page }) => {
-  await openNewEntrySheet(page);
-  await page.locator(".tag-pill", { hasText: "FOOD" }).first().click();
-  await page.locator(".tag-pill", { hasText: "Dining" }).first().click();
-  const input = page.locator(".amount-input");
-  await input.fill("100-50");
-  await expect(page.locator("button.header-btn.save")).toBeEnabled();
-  await input.blur();
-  await expect(input).toHaveValue("50.00");
-});
+for (const direction of ["Incoming", "Outgoing"] as const) {
+  test(`${direction} accepts zero and negative Amount`, async ({ page }) => {
+    const draft = page.getByRole("dialog", { name: "Add entry" });
+    await draft.getByRole("button", { name: direction, exact: true }).click();
+    await draft.getByRole("button", { name: "FOOD", exact: true }).click();
+    if (direction === "Outgoing") await draft.getByRole("button", { name: "Dining", exact: true }).click();
+    const amount = draft.getByLabel("Amount", { exact: true });
+    const save = draft.getByRole("button", { name: "Save", exact: true });
+    await amount.fill("0");
+    await amount.blur();
+    await expect(save).toBeEnabled();
+    await expect(draft.getByText("Invalid formula", { exact: true })).toHaveCount(0);
+    await amount.fill("-5");
+    await amount.blur();
+    await expect(amount).toHaveValue("-5.00");
+    await expect(save).toBeEnabled();
+    await expect(draft.getByText("Invalid formula", { exact: true })).toHaveCount(0);
+  });
+}
 
-test("zero amount is accepted on an Outgoing entry (ADR-0012)", async ({ page }) => {
-  await openNewEntrySheet(page);
-  const input = page.locator(".amount-input");
-  await input.fill("0");
-  await input.blur();
-  await expect(page.locator(".leg-error")).not.toBeVisible();
-
-  await page.locator(".tag-pill", { hasText: "FOOD" }).first().click();
-  await page.locator(".tag-pill", { hasText: "Dining" }).first().click();
-  await expect(page.locator("button.header-btn.save")).not.toBeDisabled();
-});
-
-test("zero amount is accepted on an Incoming entry (ADR-0012)", async ({ page }) => {
-  await openNewEntrySheet(page);
-  await page.locator("button.dir-btn", { hasText: "Incoming" }).click();
-  const input = page.locator(".amount-input");
-  await input.fill("0");
-  await input.blur();
-  await expect(page.locator(".leg-error")).not.toBeVisible();
-
-  await page.locator(".tag-pill", { hasText: "FOOD" }).first().click();
-  await expect(page.locator("button.header-btn.save")).not.toBeDisabled();
-});
-
-test("negative amount -5 is accepted on an Outgoing entry (ADR-0012)", async ({ page }) => {
-  await openNewEntrySheet(page);
-  const input = page.locator(".amount-input");
-  await input.fill("-5");
-  await input.blur();
-  await expect(input).toHaveValue("-5.00");
-  await expect(page.locator(".leg-error")).not.toBeVisible();
-
-  await page.locator(".tag-pill", { hasText: "FOOD" }).first().click();
-  await page.locator(".tag-pill", { hasText: "Dining" }).first().click();
-  await expect(page.locator("button.header-btn.save")).not.toBeDisabled();
-});
-
-test("negative amount -5 is accepted on an Incoming entry (redistribution drain)", async ({ page }) => {
-  await openNewEntrySheet(page);
-  await page.locator("button.dir-btn", { hasText: "Incoming" }).click();
-  const input = page.locator(".amount-input");
-  await input.fill("-5");
-  await input.blur();
-  await expect(input).toHaveValue("-5.00");
-  await expect(page.locator(".leg-error")).not.toBeVisible();
-
-  await page.locator(".field-input").first().fill("redistribution drain");
-  await page.locator(".tag-pill", { hasText: "FOOD" }).first().click();
-  await expect(page.locator("button.header-btn.save")).not.toBeDisabled();
-});
-
-test("split-leg: formula error then plain number clears the error", async ({ page }) => {
-  await openNewEntrySheet(page);
-
-  const legInputs = page.locator(".amount-input");
-  const firstLeg = legInputs.first();
-
-  // Type an invalid formula
-  await firstLeg.fill("=10+abc");
-  await firstLeg.blur();
-  await expect(page.locator(".leg-error").first()).toBeVisible();
-
-  // Correct to a plain number — error should clear
-  await firstLeg.fill("50");
-  await firstLeg.blur();
-  await expect(page.locator(".leg-error").first()).not.toBeVisible();
+test("an invalid formula preserves the raw Amount and disables Save until corrected", async ({ page }) => {
+  const draft = page.getByRole("dialog", { name: "Add entry" });
+  await draft.getByRole("button", { name: "FOOD", exact: true }).click();
+  await draft.getByRole("button", { name: "Dining", exact: true }).click();
+  const amount = draft.getByLabel("Amount", { exact: true });
+  await amount.fill("=10+abc");
+  await amount.blur();
+  await expect(amount).toHaveValue("=10+abc");
+  const error = draft.getByText("Invalid formula", { exact: true });
+  const save = draft.getByRole("button", { name: "Save", exact: true });
+  await expect(error).toBeVisible();
+  await expect(save).toBeDisabled();
+  await amount.fill("50");
+  await amount.blur();
+  await expect(error).toHaveCount(0);
+  await expect(save).toBeEnabled();
 });

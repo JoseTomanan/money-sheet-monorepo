@@ -17,7 +17,7 @@ Every non-trivial change starts as a GitHub issue, triaged and labeled **before 
 
 ### 2. Parity checks are sacred
 Never weaken, delete, or `@ts-ignore` a parity test or type-level parity guard to make a change compile. A parity failure means the two packages have drifted — fix the change so it goes through **both packages in tandem**, in the same PR. Retire a guard only when an issue-approved consolidation removes the duplicate it guarded; update this record in that same PR.
-- **The guards** (2 files): `clasp/src/_contract_parity.ts` (type-level, fires under `tsc`) and `frontend/src/lib/parity.test.ts` (runtime: `weekStartOf ≡ weekStartOfStr`, `weekLabel ≡ weekLabelFromStr`, `isValidTag ≡ checkTagDirection`).
+- **The guards** (2 files): `clasp/src/_contract_parity.ts` (type-level, fires under `tsc`) and `legacy/frontend/src/lib/parity.test.ts` (runtime: `weekStartOf ≡ weekStartOfStr`, `weekLabel ≡ weekLabelFromStr`, `isValidTag ≡ checkTagDirection`).
 - **Why**: issue #109 pinned the hand-copied wire contract (Entry, AddEntryPayload, UpdateEntryPatch, CategoryMap, ConfigMap) with `__Equal/__Expect` guards. Issue #143 then consolidated the frontend and integration-test copies into type-only re-exports from `clasp/src/lib/dispatch.ts`, leaving the one GAS ambient-global copy guarded by `_contract_parity.ts`. The runtime parity tests exist because week-start and tag-validation logic once diverged silently between clasp and frontend (part of the #93→#108 timezone saga and the #123 bare-Category saga). Weakening a remaining guard restores exactly the silent drift these were built to catch.
 - Note: `_contract_parity.ts` is deliberately `.ts` not `.d.ts` — `skipLibCheck: true` would silently skip a `.d.ts` guard. Do not "clean it up" into a declaration file.
 
@@ -31,20 +31,18 @@ Never weaken, delete, or `@ts-ignore` a parity test or type-level parity guard t
 - **Never append `Co-Authored-By`** to commits or PRs — owner handles attribution elsewhere.
 - Commit/push only when asked; branch off `main` first if on it.
 
-## Gates: CI and deploy (as of 2026-07-10)
+## CI and deployment gates
 
-`ci.yml` runs on every PR and push to `main` — all three jobs must pass before merge:
+Use the applicable jobs in `ci.yml` and `nextjs-ci.yml` for merge evidence:
 
 | Job | cwd | Commands |
 |---|---|---|
 | clasp | `clasp/` | `npx tsc --noEmit` && `npm run test:run` |
-| frontend | `frontend/` | `npm run check` (svelte-check) && `npm run test:run` |
+| Production Next.js | `frontend/` | `npm run typecheck`, `npm test`, `npm run build`, and export browser checks |
+| Legacy Svelte | `legacy/frontend/` | `npm run check` (svelte-check) && `npm run test:run` |
 | tests | `tests/` | `npm run typecheck` only (live integration suite needs GAS creds, deliberately not in CI) |
 
-Deploys — push to **`main`**, path-filtered (root AGENTS.md says `master`; that is **stale** — all three workflows declare `branches: [main]`):
-- `gas-deploy.yml`: paths `clasp/**` → `npm run build` → `clasp push -f` → `clasp deploy` to a hardcoded deploymentId (secret `CLASP_CREDENTIALS`). Also `workflow_dispatch`.
-- `pages-deploy.yml`: paths `frontend/**` → build → GitHub Pages. Also `workflow_dispatch`.
-- Corollary: **merging to main IS deploying**. A clasp merge goes live on the real spreadsheet's API immediately.
+The production frontend on `main` is the static export from `frontend/`. See the [contributor guide](../../../frontend/README.md) for verification. The GAS workflow runs after a PR that changes `clasp/**` merges to `main` and redeploys the configured Apps Script targets (ADR-0015).
 
 ## Triage-label lifecycle (`docs/agents/triage-labels.md`)
 
@@ -61,12 +59,12 @@ Deploys — push to **`main`**, path-filtered (root AGENTS.md says `master`; tha
 | Change class | Issue first | Gates before merge | Deploy effect |
 |---|---|---|---|
 | Docs-only (`*.md`, ADRs) | Optional | CI still runs; conventional `docs:` commit | None |
-| Frontend-only | Yes | `frontend/`: `npm run check` + `npm run test:run`; e2e (`npm run test:e2e`) if UI flow touched | Pages deploy on merge |
+| Frontend-only | Yes | Run Next.js typecheck and unit tests, plus static export browser checks for affected flows. Run legacy checks for legacy or shared changes. | Production frontend uses the Next.js export |
 | clasp-only | Yes | `clasp/`: `npx tsc --noEmit` + `npm run test:run`; consider shakedown (below) | **Live GAS API redeploys on merge** |
-| Cross-package contract change (wire types, week logic, tag validation) | Yes, always | ALL of: clasp tsc+tests, frontend check+tests, `tests/` `npm run typecheck`, runtime parity (`frontend/src/lib/parity.test.ts` runs inside frontend `test:run`) — change both packages in one PR and preserve the surviving guards | Both deploys fire |
+| Cross-package contract change (wire types, week logic, tag validation) | Yes, always | Run clasp checks, Next.js and legacy Svelte checks, integration typecheck, and the existing runtime parity guards. Update affected packages in one PR. | Depends on the packages changed |
 | Spreadsheet-template change (sheet layout, columns, MASTER formulas, Categories) | Yes + likely ADR | No CI can catch this — manual verification against a live/copy sheet; update `CONTEXT.md` + root AGENTS.md layout table | Immediate on the sheet itself |
 
-**Shakedown caution**: `frontend/` `npm run shakedown` runs live CRUD against the **real** spreadsheet (creds from gitignored local files — never quote values). Run only deliberately, as a final gate on clasp mutation changes. Details, sweep behavior, and the full test-suite inventory: see `money-sheet-validation-and-qa`.
+**Shakedown caution**: `legacy/frontend/` `npm run shakedown` runs live CRUD against the **real** spreadsheet (creds from gitignored local files — never quote values). Run only deliberately, as a final gate on clasp mutation changes. Details, sweep behavior, and the full test-suite inventory: see `money-sheet-validation-and-qa`.
 
 ## When NOT to use this skill
 
@@ -81,7 +79,7 @@ Deploys — push to **`main`**, path-filtered (root AGENTS.md says `master`; tha
 Verified against the repo 2026-07-10. Re-verify before trusting:
 
 - CI/deploy triggers & jobs: `cat .github/workflows/ci.yml .github/workflows/gas-deploy.yml .github/workflows/pages-deploy.yml`
-- Parity guard files still exist: `ls clasp/src/_contract_parity.ts frontend/src/lib/parity.test.ts`
+- Parity guard files still exist: `ls clasp/src/_contract_parity.ts legacy/frontend/src/lib/parity.test.ts`
 - Build/push chain: `grep -n '"build"\|"push"' clasp/package.json`
 - strip-exports behavior: `head -25 clasp/scripts/strip-exports.js`
 - Triage labels: `gh label list` vs `docs/agents/triage-labels.md`

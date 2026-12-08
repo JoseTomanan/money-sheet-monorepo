@@ -1,0 +1,486 @@
+/* Entry and Fund Redistribution compose the shared bottom sheet. */
+.sheet-surface.entry-form-sheet,
+.sheet-surface.redistribution-sheet {
+  top: auto;
+  width: 100%;
+  margin-block: 0;
+}
+
+.sheet-surface.entry-form-sheet {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding-bottom: 0;
+}
+
+[data-edit-entry-motion] {
+  transition: opacity 250ms var(--ease-out);
+}
+
+@starting-style {
+  [data-edit-entry-motion] { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .entry-form-sheet[data-edit-entry-motion] {
+    transition: opacity 250ms var(--ease-out), scale 250ms var(--ease-out);
+  }
+
+  @starting-style {
+    .entry-form-sheet[data-edit-entry-motion] { scale: 0.96; }
+  }
+}
+
+@media (max-width: 767px) {
+  .entry-form-sheet[data-edit-entry-motion] { transform-origin: bottom center; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-edit-entry-motion] { transition-duration: 80ms; }
+}
+
+.entry-form-sheet .entry-drag-handle,
+.redistribution-sheet .form-sheet-handle {
+  display: flex;
+  flex: none;
+  justify-content: center;
+  padding: 14px 0 10px;
+}
+
+.entry-form-sheet .entry-drag-handle {
+  cursor: grab;
+  touch-action: pan-x;
+  user-select: none;
+}
+
+.entry-form-sheet.entry-edit .entry-drag-handle {
+  touch-action: none;
+}
+
+.entry-form-sheet .entry-drag-handle:active {
+  cursor: grabbing;
+}
+
+.entry-form-sheet .entry-drag-handle span,
+.redistribution-sheet .form-sheet-handle span {
+  width: 36px;
+  height: 4px;
+  border-radius: 2px;
+  pointer-events: none;
+}
+
+.entry-form-sheet .entry-drag-handle span { background: var(--sheet-handle); }
+.redistribution-sheet .form-sheet-handle span { background: var(--modal-divider, var(--border)); }
+
+.form-sheet-header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 20px 6px;
+}
+
+.entry-form-sheet .form-sheet-header {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 8px;
+}
+
+.form-sheet-header h2 {
+  margin: 0;
+  color: var(--foreground);
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 24px;
+  letter-spacing: -.2px;
+}
+
+.form-sheet-header button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--modal-dismiss, var(--muted-foreground));
+  font: inherit;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.entry-form-sheet .form-sheet-header button {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.entry-form-sheet .form-sheet-header button:first-child { justify-self: start; }
+.entry-form-sheet .form-sheet-header button:last-child { justify-self: end; }
+.form-sheet-header button:last-child { color: var(--modal-action, var(--accent)); font-weight: 600; }
+.form-sheet-header button:disabled { opacity: .4; cursor: not-allowed; }
+
+.form-sheet-description,
+.entry-form-sheet .amount-field > span:first-child {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.entry-form-sheet .form-sheet-body {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  padding-bottom: calc(32px + env(safe-area-inset-bottom, 0px));
+}
+
+.form-sheet-help {
+  display: flex;
+  justify-content: flex-end;
+  padding-inline: 16px;
+}
+
+.form-sheet-help button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  padding: 0 8px;
+  background: transparent;
+  color: var(--muted-foreground);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+  cursor: pointer;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .form-sheet-help button:hover { color: var(--foreground); }
+}
+.form-admission-error { margin: 16px 16px 0; color: var(--destructive); font-size: 14px; line-height: 20px; }
+.form-save-reason { margin: -4px 0 4px; color: var(--muted-foreground); font-size: 11px; text-align: center; }
+
+.entry-sheet-grid,
+.entry-sheet-primary {
+  min-width: 0;
+}
+
+.entry-form-sheet .direction-segments {
+  display: flex;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  border: 0;
+  padding: 10px 16px 4px;
+  background: transparent;
+}
+
+.entry-form-sheet .direction-segments button {
+  flex: 1;
+  min-height: 0;
+  border: 1px solid var(--modal-divider, var(--border));
+  border-radius: var(--radius-md);
+  padding: 10px 0;
+  background: var(--modal-control, var(--muted));
+  color: var(--muted-foreground);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  cursor: pointer;
+}
+
+.entry-form-sheet .direction-segments button[aria-pressed="true"] { box-shadow: none; }
+.entry-form-sheet .direction-segments button:first-of-type[aria-pressed="true"] {
+  border-color: var(--destructive-tint-border);
+  background: var(--destructive-tint-strong);
+  color: var(--destructive);
+}
+.entry-form-sheet .direction-segments button:last-of-type[aria-pressed="true"] {
+  border-color: var(--positive-tint-border);
+  background: var(--positive-tint-bg);
+  color: var(--positive);
+}
+
+.entry-form-sheet .amount-value,
+.redistribution-sheet .amount-value {
+  display: flex;
+  align-items: baseline;
+  gap: 3px;
+  color: var(--muted-foreground);
+  font-family: var(--font-mono);
+  font-size: 36px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.entry-form-sheet .amount-value { margin-bottom: 10px; }
+
+.entry-form-sheet .amount-value input,
+.redistribution-sheet .amount-value input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  padding: 0;
+  outline: none;
+  background: transparent;
+  color: var(--foreground);
+  font: inherit;
+  text-align: right;
+  letter-spacing: -.8px;
+}
+
+.entry-form-sheet input::placeholder,
+.redistribution-sheet input::placeholder {
+  color: var(--muted-foreground);
+  opacity: 1;
+}
+
+.entry-form-sheet .entry-details {
+  display: block;
+  min-width: 0;
+  margin: 10px 16px 0;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  background: var(--modal-field, var(--card));
+  box-shadow: var(--shadow-card);
+}
+
+.entry-form-sheet .entry-details label {
+  display: block;
+  padding: 12px 18px;
+  font-size: 16px;
+  font-weight: 400;
+}
+
+.entry-details label > span,
+.redistribution-sheet .amount-field > label,
+.form-picker-label {
+  display: block;
+  color: var(--muted-foreground);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 19.5px;
+}
+
+.entry-form-sheet .entry-details label > span { margin-bottom: 4px; }
+.entry-form-sheet .entry-details label + label {
+  border-top: 1px solid var(--modal-divider, var(--border));
+  cursor: pointer;
+}
+
+.entry-form-sheet .entry-details input {
+  display: inline-block;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  outline: none;
+  background: transparent;
+  color: var(--foreground);
+  font: inherit;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.entry-form-sheet .entry-details input[type="date"] { cursor: pointer; }
+.entry-form-sheet .entry-details label:has(input[type="date"]):focus-within {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.form-delete-wrap {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  max-height: 0;
+  overflow: hidden;
+  pointer-events: none;
+  transition: max-height 300ms cubic-bezier(.2, .7, .2, 1);
+}
+.entry-edit.expanded .form-delete-wrap {
+  max-height: 80px;
+  pointer-events: auto;
+}
+@media (prefers-reduced-motion: reduce) {
+  .form-delete-wrap { transition: none; }
+}
+.form-delete {
+  display: block;
+  width: calc(100% - 32px);
+  margin: 20px 16px 8px;
+  border: 1px solid var(--destructive-tint-border-strong);
+  border-radius: var(--radius-md);
+  padding: 13px 0;
+  background: var(--destructive-tint-strong);
+  color: var(--destructive);
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.form-tag-rail {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 4px 16px;
+}
+
+.form-tag-picker--compact .form-tag-rail { overscroll-behavior-x: contain; }
+.form-tag-rail .tag-choices { flex: none; overflow: visible; padding: 0; }
+.form-tag-divider { flex: 0 0 1px; background: var(--border); }
+
+.form-tag-picker .tag-choices .form-tag {
+  --tag-ink: var(--tag-color);
+  --tag-tint: var(--tag-soft);
+  --tag-selected-ink: #fff;
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 6px;
+  min-width: 44px;
+  min-height: 44px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  padding: 8px 14px;
+  background: var(--tag-tint);
+  color: var(--tag-ink);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 150ms, color 150ms;
+}
+
+.theme-dark .form-tag-picker .tag-choices .form-tag {
+  --tag-ink: var(--tag-dark-color);
+  --tag-tint: var(--tag-dark-soft);
+  --tag-selected-ink: var(--app-bg);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not(.theme-light):not(.theme-dark) .form-tag-picker .tag-choices .form-tag {
+    --tag-ink: var(--tag-dark-color);
+    --tag-tint: var(--tag-dark-soft);
+    --tag-selected-ink: var(--app-bg);
+  }
+}
+
+.form-tag-picker .tag-choices .form-tag[aria-pressed="true"] {
+  background: var(--tag-ink);
+  color: var(--tag-selected-ink);
+}
+
+.form-tag-dot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.form-tag-picker--compact .tag-choices .form-tag {
+  gap: 4px;
+  padding: 5px 10px;
+  font-size: 11px;
+}
+
+.form-tag-picker--compact .form-tag-dot { width: 5px; height: 5px; }
+
+.redistribution-sheet .amount-field {
+  margin: 10px 16px 0;
+  border-radius: var(--radius-lg);
+  padding: 20px 22px;
+  background: var(--card);
+  box-shadow: var(--shadow-card);
+  text-align: center;
+}
+
+.redistribution-sheet .amount-field > label { margin-bottom: 8px; }
+.redistribution-sheet .amount-value { justify-content: center; gap: 4px; }
+.redistribution-sheet .amount-value > span { font-size: 32px; letter-spacing: -.5px; }
+.redistribution-sheet .amount-value input {
+  width: 200px;
+  font-size: 44px;
+  text-align: center;
+  letter-spacing: -1.2px;
+  font-variant-numeric: tabular-nums;
+}
+
+.redistribution-sheet .amount-feedback { min-height: 0; margin: 0; color: var(--destructive); font-size: 12px; }
+.redistribution-sheet .amount-feedback:not(:empty) { margin-top: 4px; }
+.redistribution-sheet .redistribution-categories { display: block; }
+.redistribution-category { min-width: 0; }
+.form-picker-label { padding: 14px 20px 6px; }
+
+@media (any-pointer: coarse) {
+  .entry-form-sheet .entry-details input { font-size: 16px; }
+}
+
+@media (min-width: 1024px) {
+  .entry-form-sheet .form-sheet-header button,
+  .form-sheet-help button { min-height: 32px; }
+  .entry-form-sheet .form-sheet-header button { min-width: 0; }
+  .form-sheet-help button { min-width: 32px; }
+  .entry-sheet-grid {
+    display: grid;
+    grid-template-columns: 3fr 2fr;
+    gap: 16px;
+    align-items: start;
+    padding: 8px 24px 0;
+  }
+  .entry-form-sheet .direction-segments { padding: 0 0 4px; }
+  .entry-form-sheet .entry-details { margin: 0; }
+  .form-tag-rail { flex-wrap: wrap; overflow: visible; }
+  .form-tag-rail .tag-choices { flex: 0 1 auto; flex-wrap: wrap; }
+  .form-tag-picker .tag-choices .form-tag { min-height: 32px; min-width: 0; }
+  .redistribution-layout { padding: 0 24px 24px; }
+  .redistribution-sheet .amount-field { max-width: 420px; margin-inline: auto; }
+  .redistribution-sheet .redistribution-categories {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-top: 16px;
+  }
+  .redistribution-category {
+    border-radius: var(--radius-lg);
+    padding-block: 12px;
+    background: var(--modal-field, var(--card));
+    box-shadow: var(--shadow-card);
+  }
+  .redistribution-category > .form-picker-label { padding-top: 0; }
+}
+
+/* The single-entry confirmation keeps its existing sheet layout. */
+.settings.entry-delete-confirmation {
+  top: auto;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  width: min(100%, 480px);
+  margin-inline: auto;
+  padding: 0;
+  transform: none;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--modal-surface, var(--sheet-surface));
+}
+
+@media (min-width: 768px) {
+  .settings.entry-delete-confirmation { top: 0; height: fit-content; margin-block: auto; }
+}
+
+@media (min-width: 1024px) {
+  .settings.entry-delete-confirmation { width: min(100%, 960px); }
+}
+
+@media (min-width: 1280px) {
+  .settings.entry-delete-confirmation { width: min(100%, 1120px); }
+}

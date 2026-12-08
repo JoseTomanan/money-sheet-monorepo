@@ -56,4 +56,4 @@ Use `money-sheet-diagnostics-and-tooling` for the measurements and `money-sheet-
 - Lock contract: ADR-0009.
 - Derived-metrics contract: ADR-0011.
 - Offline queue semantics: ADR-0004.
-- Timeout/error boundary: `frontend/src/lib/adapter-real.ts` and `frontend/src/lib/api.ts`.
+- Timeout/error boundary: `legacy/frontend/src/lib/adapter-real.ts` and `legacy/frontend/src/lib/api.ts`.
