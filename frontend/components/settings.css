@@ -341,7 +341,7 @@
 }
 
 .settings-theme-options label:has(input:checked) {
-  background: var(--modal-primary, var(--card));
+  background: var(--segment-selected, var(--card));
   color: var(--foreground);
   box-shadow: 0 1px 3px rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
 }

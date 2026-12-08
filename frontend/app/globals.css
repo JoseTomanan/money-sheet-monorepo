@@ -126,44 +126,37 @@
   /* sheet/dialog overlay backdrop */
   --overlay-bg: rgba(26, 24, 20, 0.60);
 
-  /* Canonical dark sources. Both preference paths activate these values.
+  /* Graphite. Both dark preference paths activate these values.
      Muted text channels retain contrast; surfaces use independent alpha. */
-  --dark-app-bg: #080808;
-  --dark-background: #080808;
-  --dark-card: #1c1c1e;
-  --dark-dock-surface: #171717;
-  --dark-dock-edge: #303030;
-  --dark-dock-selected: #2f2f2f;
-  --dark-primary-fill: #323232;
-  --dark-primary-text: #ededed;
-  --dark-sheet-surface: #202020;
-  --dark-sheet-handle: #666666;
-  --dark-popover: #2c2c2e;
-  --dark-modal-field: #303030;
-  --dark-modal-divider: #424242;
-  --dark-modal-action: #bdbdbd;
-  --dark-modal-control: #292929;
+  --dark-background: #141414;
+  --dark-card: #202020;
+  --dark-sheet-surface: #282828;
+  --dark-sheet-handle: #747474;
+  --dark-muted: #353535;
+  --dark-selected: #424242;
+  --dark-border: #454545;
+  --dark-foreground: #f2f2f2;
+  --dark-muted-foreground: #b4b4b4;
+  --dark-primary-fill: #e0e0e0;
+  --dark-primary-text: #202020;
+  --dark-accent: #c4c4c4;
+  --dark-modal-action: var(--dark-foreground);
+  --dark-modal-control: var(--dark-muted);
   --dark-modal-action-edge: color-mix(in srgb, var(--dark-modal-action) 60%, var(--dark-sheet-surface));
   --dark-keyboard-on: #767676;
-  --dark-muted: #34383d;
-  --dark-border: #38383a;
-  --dark-foreground: #e6e6e8;
-  --dark-muted-foreground: #aeaeb2;
-  --dark-accent: #a3c9c1;
-  --dark-accent-foreground: #172824;
   --dark-destructive-rgb: 233 158 147;
   --dark-destructive-fill: color-mix(in srgb, rgb(var(--destructive-rgb)) 65%, #000);
   --dark-positive-rgb: 125 186 143;
   --dark-sync-ready: #4ade80;
   --dark-sync-busy: #60a5fa;
   --dark-sync-waiting: #f87171;
-  --dark-overlay-bg: rgba(0, 0, 0, 0.62);
+  --dark-overlay-bg: rgb(0 0 0 / 52%);
   --dark-shadow-card: 0 2px 8px rgba(0, 0, 0, 0.18);
   --dark-shadow-sheet: inset 0 1px 0 rgba(255, 255, 255, 0.10), 0 -8px 32px rgba(0, 0, 0, 0.34);
   --dark-shadow-fab: 0 4px 12px rgba(0, 0, 0, 0.35);
   --dark-tabbar-drop-shadow: 0 6px 16px rgba(0, 0, 0, 0.22);
   --dark-shadow-tabbar: 0 -1px 0 var(--dark-border), var(--dark-tabbar-drop-shadow);
-  --dark-shadow-dock: 0 -1px 0 var(--dark-dock-edge), var(--dark-tabbar-drop-shadow);
+  --dark-shadow-dock: 0 -1px 0 var(--dark-border), var(--dark-tabbar-drop-shadow);
   --dark-shadow-hero: 0 4px 16px rgba(0, 0, 0, 0.24);
   --dark-gradient-hero: linear-gradient(var(--dark-card), var(--dark-card));
   --dark-ring-inset: inset 0 1px 0 rgba(255, 255, 255, 0.06);
@@ -185,12 +178,14 @@
     --card-foreground: var(--dark-foreground);
     --sheet-surface: var(--dark-sheet-surface);
     --sheet-handle: var(--dark-sheet-handle);
-    --dock-surface: var(--dark-dock-surface);
-    --dock-edge: var(--dark-dock-edge);
-    --dock-selected: var(--dark-dock-selected);
-    --popover: var(--dark-popover);
-    --modal-field: var(--dark-modal-field);
-    --modal-divider: var(--dark-modal-divider);
+    --dock-surface: var(--dark-card);
+    --dock-edge: var(--dark-border);
+    --dock-selected: var(--dark-selected);
+    --segment-selected: var(--dark-selected);
+    --popover: var(--dark-sheet-surface);
+    --modal-field: var(--dark-muted);
+    --modal-placeholder: var(--dark-muted-foreground);
+    --modal-divider: var(--dark-border);
     --modal-primary: var(--dark-primary-fill);
     --modal-primary-text: var(--dark-primary-text);
     --modal-action: var(--dark-modal-action);
@@ -202,12 +197,12 @@
     --muted-foreground: var(--dark-muted-foreground);
     --border: var(--dark-border);
     --accent: var(--dark-accent);
-    --accent-fill: var(--dark-accent);
+    --accent-fill: var(--dark-primary-fill);
     --fab-fill: var(--dark-primary-fill);
     --fab-opaque: var(--dark-primary-fill);
     --fab-foreground: var(--dark-primary-text);
-    --fab-edge: var(--dark-dock-edge);
-    --accent-foreground: var(--dark-accent-foreground);
+    --fab-edge: var(--dark-border);
+    --accent-foreground: var(--dark-primary-text);
     --destructive-rgb: var(--dark-destructive-rgb);
     --destructive-fill: var(--dark-destructive-fill);
     --positive-rgb: var(--dark-positive-rgb);
@@ -223,7 +218,7 @@
     --shadow-hero: var(--dark-shadow-hero);
     --gradient-hero: var(--dark-gradient-hero);
     --ring-inset: var(--dark-ring-inset);
-    --app-bg: var(--dark-app-bg);
+    --app-bg: var(--dark-background);
     --grain-opacity: 0;
     --semantic-foreground-alpha: var(--dark-semantic-foreground-alpha);
     --destructive-border-alpha: var(--dark-destructive-border-alpha);
@@ -241,12 +236,14 @@
   --card-foreground: var(--dark-foreground);
   --sheet-surface: var(--dark-sheet-surface);
   --sheet-handle: var(--dark-sheet-handle);
-  --dock-surface: var(--dark-dock-surface);
-  --dock-edge: var(--dark-dock-edge);
-  --dock-selected: var(--dark-dock-selected);
-  --popover: var(--dark-popover);
-  --modal-field: var(--dark-modal-field);
-  --modal-divider: var(--dark-modal-divider);
+  --dock-surface: var(--dark-card);
+  --dock-edge: var(--dark-border);
+  --dock-selected: var(--dark-selected);
+  --segment-selected: var(--dark-selected);
+  --popover: var(--dark-sheet-surface);
+  --modal-field: var(--dark-muted);
+  --modal-placeholder: var(--dark-muted-foreground);
+  --modal-divider: var(--dark-border);
   --modal-primary: var(--dark-primary-fill);
   --modal-primary-text: var(--dark-primary-text);
   --modal-action: var(--dark-modal-action);
@@ -258,12 +255,12 @@
   --muted-foreground: var(--dark-muted-foreground);
   --border: var(--dark-border);
   --accent: var(--dark-accent);
-  --accent-fill: var(--dark-accent);
+  --accent-fill: var(--dark-primary-fill);
   --fab-fill: var(--dark-primary-fill);
   --fab-opaque: var(--dark-primary-fill);
   --fab-foreground: var(--dark-primary-text);
-  --fab-edge: var(--dark-dock-edge);
-  --accent-foreground: var(--dark-accent-foreground);
+  --fab-edge: var(--dark-border);
+  --accent-foreground: var(--dark-primary-text);
   --destructive-rgb: var(--dark-destructive-rgb);
   --destructive-fill: var(--dark-destructive-fill);
   --positive-rgb: var(--dark-positive-rgb);
@@ -279,7 +276,7 @@
   --shadow-hero: var(--dark-shadow-hero);
   --gradient-hero: var(--dark-gradient-hero);
   --ring-inset: var(--dark-ring-inset);
-  --app-bg: var(--dark-app-bg);
+  --app-bg: var(--dark-background);
   --grain-opacity: 0;
   --semantic-foreground-alpha: var(--dark-semantic-foreground-alpha);
   --destructive-border-alpha: var(--dark-destructive-border-alpha);
@@ -1143,6 +1140,7 @@ main { padding-bottom: calc(120px + env(safe-area-inset-bottom)); }
   transition: background .1s, color .1s;
 }
 .week-options button[data-week-key][aria-current] {
+  background: var(--segment-selected, transparent);
   color: var(--accent);
   font-weight: 500;
 }
@@ -1194,7 +1192,7 @@ main { padding-bottom: calc(120px + env(safe-area-inset-bottom)); }
   padding-inline: 4px;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
-  background: var(--card);
+  background: var(--modal-field, var(--card));
   color: var(--foreground);
   font-size: 16px;
 }
