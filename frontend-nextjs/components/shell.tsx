@@ -1,6 +1,5 @@
 "use client";
-import { Bars3BottomLeftIcon, ChartBarIcon, HomeIcon } from "@heroicons/react/24/outline";
-import { ChevronLeft, ChevronUp, Eye, EyeOff, Settings as SettingsIcon } from "lucide-react";
+import { AlignLeft, ChartNoAxesColumn, ChevronLeft, ChevronUp, Eye, EyeOff, House, Settings as SettingsIcon } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import "./launcher.css";
@@ -557,7 +556,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
                 aria-current={pathname === "/" ? "page" : undefined}
               >
                 <span className="dock-icon" aria-hidden="true">
-                  <HomeIcon width={20} height={20} strokeWidth={2} aria-hidden="true" />
+                  <House size={20} strokeWidth={2} aria-hidden="true" />
                 </span>
                 <span className="dock-label">Home</span>
               </Link>
@@ -569,7 +568,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
                 }
               >
                 <span className="dock-icon" aria-hidden="true">
-                  <Bars3BottomLeftIcon width={20} height={20} strokeWidth={2} aria-hidden="true" />
+                  <AlignLeft size={20} strokeWidth={2} aria-hidden="true" />
                 </span>
                 <span className="dock-label">Entries</span>
               </Link>
@@ -581,7 +580,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
                 }
               >
                 <span className="dock-icon" aria-hidden="true">
-                  <ChartBarIcon width={20} height={20} strokeWidth={2} aria-hidden="true" />
+                  <ChartNoAxesColumn size={20} strokeWidth={2} aria-hidden="true" />
                 </span>
                 <span className="dock-label">Summary</span>
               </Link>
