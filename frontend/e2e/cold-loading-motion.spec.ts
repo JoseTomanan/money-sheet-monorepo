@@ -9,13 +9,13 @@ const routes = [
   { path: "/summary/", heading: "Summary" },
 ];
 
-async function measureLayout(page: Page, selectors: string[], offsetTop = 0) {
+async function measureLayout(page: Page, selectors: string[]) {
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
   return Promise.all(selectors.map(async (selector) => {
     const box = await page.locator(selector).first().boundingBox({ timeout: 3000 });
     expect(box, selector).not.toBeNull();
     const { x, y, width, height } = box!;
-    return [x, y - offsetTop, width, height].map((value) => Math.round(value * 16) / 16);
+    return [x, y, width, height].map((value) => Math.round(value * 16) / 16);
   }));
 }
 
@@ -94,17 +94,14 @@ for (const width of [390, 1280]) {
         ];
         const beforeHeading = await measureLayout(page, heading);
         const before = await measureLayout(page, regions);
-        const [[, columnsTop]] = await measureLayout(page, [".summary-columns"]);
 
         entries.resolve();
         await expect(page.getByRole("status", { name: "Loading statistics" })).toBeVisible();
         await expect(loading).toHaveCount(0);
         expect(await measureLayout(page, heading)).toEqual(beforeHeading);
-        // The pending status takes space above both columns.
         const status = page.locator(".stats-status");
-        await expect(status).toHaveText("Statistics awaiting first update");
-        const [[, pendingColumnsTop]] = await measureLayout(page, [".summary-columns"]);
-        expect(await measureLayout(page, regions, pendingColumnsTop - columnsTop)).toEqual(before);
+        await expect(status).toHaveCount(0);
+        expect(await measureLayout(page, regions)).toEqual(before);
 
         stats.resolve();
         await expect(page.getByRole("img", { name: /Cumulative spending/ })).toBeVisible();
