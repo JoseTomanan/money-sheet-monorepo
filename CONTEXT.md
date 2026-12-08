@@ -1,12 +1,10 @@
 # Domain Glossary
 
-> **Next.js cutover draft (#395).** The frontend references below describe the repository after cutover. Today Next.js is on `staging-nextjs`, and `main` still publishes Svelte to GitHub Pages.
-
 ## Entry
 A single financial transaction. One row in the INCOMING/OUTGOING sheet. Fields: date, tag, main category (formula-resolved), description, direction, amount, entry ID, and a write-once Mutation ID. The unit of all reads and writes via the GAS API. Amount is normally positive, but the manual entry form permits typing a negative amount or zero directly on **either** direction (ADR-0012) — most commonly to indicate a redistribution drain on an Incoming Entry (see Fund Redistribution), but not restricted to that case. See Amount Field for where that rule lives. Entries in the sheet are ordered chronologically by date; a newly added Entry, or an existing Entry whose date changes, follows existing Entries on the same date. Within a date, display order follows the Entry's 1-based sheet row position (not Entry ID) — dragging rows in the sheet reorders the website to match; an Entry not yet written to the sheet (optimistic or offline-queued) has no row and sorts last in its date group until confirmed.
 
 ## Amount Field
-A policy-bearing amount input in the frontend (`frontend/src/lib/amountField.ts`, ADR-0012): sanitizing keystrokes, resolving formulas/arithmetic on blur, and validating for save/submit are all decided by one named adapter, never a boolean threaded separately through each. Two adapters exist: `entryAmount` (manual Add/Edit Entry, either direction — accepts any sign, including zero) and `redistributionAmount` (Fund Redistribution's "Amount to move" — must be strictly positive; moving zero or less between Categories has no sensible meaning).
+A policy-bearing amount input in the frontend (`legacy/frontend/src/lib/amountField.ts`, ADR-0012): sanitizing keystrokes, resolving formulas/arithmetic on blur, and validating for save/submit are all decided by one named adapter, never a boolean threaded separately through each. Two adapters exist: `entryAmount` (manual Add/Edit Entry, either direction — accepts any sign, including zero) and `redistributionAmount` (Fund Redistribution's "Amount to move" — must be strictly positive; moving zero or less between Categories has no sensible meaning).
 
 Amount Field validation also returns the numeric submission value used by Add,
 Edit, Split Entry, and Fund Redistribution, without requiring blur first.
@@ -78,7 +76,7 @@ focus without committing a Tag; native activation preserves optional Subcategory
 and bare Outgoing Category semantics.
 
 Character shortcuts (Shift+N, ?, G sequences) default on and can be disabled
-together in Settings or contextual help. The `next_ms_character_shortcuts` localStorage
+together in Settings or contextual help. The `ms_character_shortcuts` localStorage
 key stores this browser/device preference (`false` disables; absent defaults on),
 independently of the Connection and Config sheet. Visible help and ordinary
 traversal/Ctrl/Cmd shortcuts remain usable. See README for the complete bindings.
@@ -96,7 +94,7 @@ The non-character binding remains available when character shortcuts are disable
 A runtime demo state in which the app runs entirely on in-memory fixture data (see `mock.ts`) rather than a real spreadsheet. Mock Mode activates automatically for first-time visitors who have no Connection saved — serving as a portfolio showcase. It is suppressed permanently once the user opts out (see Mock Dismissal). All CRUD operations work in Mock Mode but mutations are ephemeral: they live only for the current page session and are discarded on exit or reload.
 
 ## Mock Dismissal
-The permanent opt-out from Mock Mode. Next.js records it under `next_ms_mock_dismissed` in browser storage. The legacy Svelte app uses `ms_mock_dismissed`. The flag is set when the user exits Mock Mode or on startup when a Connection is already present. Clearing the Connection preserves the flag.
+The permanent opt-out from Mock Mode. Production records it under `ms_mock_dismissed` in browser storage. Isolated Next.js previews add the `next_` prefix. The flag is set when the user exits Mock Mode or on startup when a Connection is already present. Clearing the Connection preserves the flag.
 
 ## Local Entry
 An Entry that is visible in the app's UI but has not yet been confirmed written to the spreadsheet. Holds a temporary negative integer ID until it syncs and receives a real Entry ID from GAS. Displayed with standard Entry styling, with sync status available through the sync dot. A Local Entry exists because its originating mutation was queued in the Offline Queue rather than successfully sent.
@@ -180,7 +178,7 @@ not a new ViewModel framework; store/queue ownership and ADR-0018 remain unchang
 
 ## Offline Queue
 
-Next.js scopes its queue and cache to the exact Connection URL under `next_ms_queue:v2:<JSON URL>` and `next_ms_cache:v2:<JSON URL>`. Legacy Svelte uses the corresponding keys without `next_`. Returning to the exact URL restores its work with the original Mutation IDs. Mock Mode keeps its work in memory. Each app quarantines older pending work of unknown origin within its own storage namespace until the user confirms the original destination in Settings. A recovery journal makes confirmed association resumable after interruption (ADR-0017).
+Production scopes its queue and cache to the exact Connection URL under `ms_queue:v2:<JSON URL>` and `ms_cache:v2:<JSON URL>`, preserving the keys used by the Svelte deployment. Isolated Next.js previews add the `next_` prefix. Returning to the exact URL restores its work with the original Mutation IDs. Mock Mode keeps its work in memory. The app quarantines older pending work of unknown origin until the user confirms the original destination in Settings. A recovery journal makes confirmed association resumable after interruption (ADR-0017).
 
 The Offline Queue is the ordered list of pending mutations (`addEntry`, `addEntries`, `updateEntry`, `deleteEntry`). It persists before delivery and survives page reloads and ambiguous timeouts. It owns Mutation ID lifetime, submission, replay coordination, and frozen-new-save enforcement. Storage errors are reported to the user (ADR-0004, issue #220). Work drains in order on reconnection or through **Sync now**. Coalescing applies to confirmed Entry edits and deletes. Failed new saves retain the original payload and Mutation ID, and their Local Entries stay frozen until sync (ADR-0013).
 
@@ -246,13 +244,13 @@ return date.toISOString().slice(0, 10);           // "YYYY-MM-DD" of week start
 ```
 
 - **clasp**: `weekStartOfStr(dateStr)` in `clasp/src/lib/domain/calendar.ts`
-- **frontend**: `weekStartOf(dateStr)` in `frontend/src/lib/groupEntries.ts`
+- **frontend**: `weekStartOf(dateStr)` in `legacy/frontend/src/lib/groupEntries.ts`
 
 Both functions produce identical output for the same input. Tests covering Dec 31 / Jan 1 crossings, all seven weekdays, and a multi-year range live in the corresponding `*.test.ts` files.
 
 **Week label format** — two different formats exist today:
 
-- **Frontend UI week picker**, via `weekLabel` (`frontend/src/lib/groupEntries.ts`), kept in parity with `weekLabelFromStr` (`clasp/src/lib/domain/calendar.ts`) by `frontend/src/lib/parity.test.ts`:
+- **Frontend UI week picker**, via `weekLabel` (`legacy/frontend/src/lib/groupEntries.ts`), kept in parity with `weekLabelFromStr` (`clasp/src/lib/domain/calendar.ts`) by `legacy/frontend/src/lib/parity.test.ts`:
   - Same month: `"Mon D – D, YYYY"` (e.g. `"May 11 – 17, 2025"`)
   - Cross-month: `"Mon D – Mon D, YYYY"` (e.g. `"Apr 27 – May 3, 2025"`)
   - Year is always the year of the Saturday (end of week)

@@ -130,7 +130,7 @@ propagation is stashed and re-runnable via the "Retry last category sync" menu i
 | 11 | `mutationEngine.ts:39` `nextTempId(): number { return _nextId--; }` starting at `-1`; real GAS IDs are positive integers, so no collision. |
 
 Cross-package wire-contract guards: `clasp/src/_contract_parity.ts` (type-level) and
-`frontend/src/lib/wire-contract.parity.ts` (imports clasp source across packages —
+`legacy/frontend/src/lib/wire-contract.parity.ts` (imports clasp source across packages —
 `parity.test.ts:14-19` imports `../../../clasp/src/lib/weeks` and `.../dispatch`).
 Mock Mode is the sole runtime-reuse exception: it imports only the pure dispatcher
 and IO-repository chain, never a GAS-global or network-bound module.
@@ -154,7 +154,7 @@ and IO-repository chain, never a GAS-global or network-bound module.
   `DEFAULT_CONFIG`. Real outages are indistinguishable from "no config set".
 - **Three `Asia/Manila` copies** — `appsscript.json:2` (`timeZone`),
   `2_entries.ts:1` (`ENTRY_TZ`), `5_visibility.ts:1` (`MANILA_TZ`). Plus
-  `frontend/src/lib/format.ts:17` hardcodes it for display. No single source.
+  `legacy/frontend/src/lib/format.ts:17` hardcodes it for display. No single source.
 - **Dead `week_start` key** — CONTEXT.md:79 documents it as a known Config key, but
   `lib/config.ts:2` seeds only `currency`/`nickname` and no code reads it. Weeks are
   hardcoded Sunday-start (invariant 7).

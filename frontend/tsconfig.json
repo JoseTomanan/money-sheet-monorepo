@@ -1,31 +1,36 @@
 {
-  "extends": "./tsconfig.node.json",
   "compilerOptions": {
-    "target": "ESNext",
-    "useDefineForClassFields": true,
-    "module": "ESNext",
+    "target": "ES2022",
+    "lib": [
+      "dom",
+      "dom.iterable",
+      "esnext"
+    ],
+    "strict": false,
+    "noEmit": true,
+    "module": "esnext",
     "moduleResolution": "bundler",
-    "allowImportingTsExtensions": true,
+    "jsx": "react-jsx",
+    "esModuleInterop": true,
+    "skipLibCheck": true,
     "resolveJsonModule": true,
     "isolatedModules": true,
-    "noEmit": true,
-    "strict": false,
-    "lib": ["ESNext", "DOM", "DOM.Iterable"],
-    "types": ["vite/client"],
-    "paths": {
-      "$lib": ["./src/lib"],
-      "$lib/*": ["./src/lib/*"]
-    }
+    "plugins": [
+      {
+        "name": "next"
+      }
+    ],
+    "allowJs": true,
+    "incremental": true
   },
   "include": [
-    "src/**/*.ts",
-    "src/**/*.svelte",
-    "../clasp/src/lib/infrastructure/sheetLayout.ts",
-    "../clasp/src/lib/application/dispatch.ts",
-    "../clasp/src/lib/application/entries.ts",
-    "../clasp/src/lib/domain/calendar.ts",
-    "../clasp/src/lib/domain/category.ts",
-    "../clasp/src/lib/domain/entry.ts",
-    "../clasp/src/lib/infrastructure/entryRepository.ts"
+    "next-env.d.ts",
+    "**/*.ts",
+    "**/*.tsx",
+    ".next/types/**/*.ts",
+    ".next/dev/types/**/*.ts"
+  ],
+  "exclude": [
+    "node_modules"
   ]
 }

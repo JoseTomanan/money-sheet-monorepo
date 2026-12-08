@@ -21,7 +21,7 @@ gh pr view <n> --json title,state            # confirm a PR
 
 | # | Saga | Evidence | Status (2026-07-10) |
 |---|------|----------|---------------------|
-| A | today()/UTC-vs-local date drift | #93, #108, PR #114; `9494859`, `3fed561`…`bc60d58` | FIXED — single `today()` in `frontend/src/lib/format.ts` |
+| A | today()/UTC-vs-local date drift | #93, #108, PR #114; `9494859`, `3fed561`…`bc60d58` | FIXED — single `today()` in `legacy/frontend/src/lib/format.ts` |
 | B | Split-toggle removal broke 7 e2e specs | #100, #102, #104; `cc6b612`, `89284ae` | FIXED |
 | C | Arithmetic-in-amount-input evolution | #57, PR #63, #101, #104, #107, PR #115; `9550a82`…`3affbce` | FIXED — shared sanitise/resolve helpers |
 | D | Orphaned Tag / bare Category on Outgoing | #123, PR #124, #126, ADR-0010; `f6f22fd`…`7d46f0c`, `68955d3`, `5f6a164` | FIXED except #123 item 4 (MASTER #N/A) — explicitly left OPEN |
@@ -51,7 +51,7 @@ allow `-`/bare expressions (`116650e`, #101) → regressed by carousel unificati
 (`89284ae`, #104) → helpers extracted to one place (`b6a5efc`+`48cab90`) → Fund
 Redistribution field joined (`3affbce`, #107/PR #115). **DO NOT** write a bespoke
 sanitiser in any new amount field — use the shared helpers in
-`frontend/src/lib/formula.ts` / AmountField; the same bug shipped three times before
+`legacy/frontend/src/lib/formula.ts` / AmountField; the same bug shipped three times before
 they existed.
 
 **D — orphaned Tag / bare Category.** Deleting a Categories-sheet row orphaned existing
@@ -101,7 +101,7 @@ add any IO-sheet row insert/delete/shift outside `runExclusive`.
 | Idea | What happened | Settled standard |
 |------|---------------|------------------|
 | Skeleton loaders / radar-ping sync indicator (#60, PR #85) | Wholesale reverted in #86: `aab0039`, `6275c36`, `7a28e68` (only a divider fix kept) | Shimmer keyframe (`app.css` `@keyframes shimmer`) is THE loading treatment. Do not re-propose skeleton components. |
-| Money 0→value roll animation | `f8de720` removed 0-init count-up → `193676e` accidental revert → `8d0c1b0` redo; tween then removed entirely in `aab0039` | Money renders the value directly, no tween (verified: no tween in `frontend/src/components/ui/Money.svelte`). Never animate from 0 on cold load. |
+| Money 0→value roll animation | `f8de720` removed 0-init count-up → `193676e` accidental revert → `8d0c1b0` redo; tween then removed entirely in `aab0039` | Money renders the value directly, no tween (verified: no tween in `legacy/frontend/src/components/ui/Money.svelte`). Never animate from 0 on cold load. |
 | Auto-advance to latest week WITH entries (`84983a6`, #84) | Reverted `53c8c07` — misread the issue | "Latest week" means the CURRENT CALENDAR week (`selectedWeek = currentWeekKey()`), even if empty. Do not "fix" this default. |
 | Accent/layout redesign thrash | `13c410a`, `54e4307`, `bcfc3b0` | Amber accent, cat-dot, card shadows, single column restored. Don't swap the accent color casually. |
 
@@ -131,9 +131,9 @@ Open issues: #95 (word-based API secrets), #87 (first-day-of-week config).
 All facts verified 2026-07-10 against local git history and GitHub Issues/PRs. Re-verify:
 - Any SHA: `git log -1 --format="%h %s" <sha>` (must print, not error).
 - Newer sagas since this file: `git log --oneline -20` and `gh issue list --state open`.
-- Money has no tween: `grep -n "Tween\|tween" frontend/src/components/ui/Money.svelte` (expect no output).
-- Current-week default: `grep -n "currentWeekKey" frontend/src/lib/entriesFilter.svelte.ts`.
-- Shimmer standard: `grep -n "shimmer" frontend/src/app.css`.
+- Money has no tween: `grep -n "Tween\|tween" legacy/frontend/src/components/ui/Money.svelte` (expect no output).
+- Current-week default: `grep -n "currentWeekKey" legacy/frontend/src/lib/entriesFilter.svelte.ts`.
+- Shimmer standard: `grep -n "shimmer" legacy/frontend/src/app.css`.
 - #123 item 4 still open: `gh issue view 123 --json body --jq .body | grep -n "Not addressed"`.
 - Lock rule: `docs/adr/0009-io-sheet-mutations-share-one-lock.md` exists; `grep -rln "runExclusive" clasp/src` (expect `lib/locking.ts` among hits).
 - Category-sync scope still single-cell-only: `grep -n "numRows\|numCols" clasp/src/lib/categorySync.ts`.

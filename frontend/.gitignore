@@ -1,11 +1,8 @@
 node_modules/
-dist/
-.env
-.env.local
-.env.*.local
-*.tsbuildinfo
-.vite/
-test-results/
+.next/
+out/
 playwright-report/
-playwright/.cache/
-coverage/
+test-results/
+visual-evidence/
+*.tsbuildinfo
+next-env.d.ts

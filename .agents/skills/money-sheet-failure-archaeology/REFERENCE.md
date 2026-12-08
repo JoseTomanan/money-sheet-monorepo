@@ -26,7 +26,7 @@ string arithmetic; the two disagreed at week boundaries.
 | `88aaa42` | 2026-06-15 | clasp: pure `weekStartOfStr`/`weekLabelFromStr` (string arithmetic, TZ-free) |
 | `25c8552` | 2026-06-15 | Boundary + TZ-independence tests in both packages |
 | `aafc52f` | 2026-06-15 | Canonical week-start definition documented in CONTEXT.md |
-| `3fed561` | 2026-07-05 | `today()` helper with local-date semantics (`frontend/src/lib/format.ts`) |
+| `3fed561` | 2026-07-05 | `today()` helper with local-date semantics (`legacy/frontend/src/lib/format.ts`) |
 | `de1e949` | 2026-07-05 | Entry form default date → `today()` |
 | `6ad840b` | 2026-07-05 | Fund Redistribution date → `today()` |
 | `c28b216` | 2026-07-05 | `currentWeekKey` derived from `today()` |
@@ -34,7 +34,7 @@ string arithmetic; the two disagreed at week boundaries.
 | `bc60d58` | 2026-07-06 | Squash-merge of PR #114 (single `today()` helper) |
 
 **Status.** FIXED. Invariant now: date strings are TZ-free `YYYY-MM-DD`, produced
-only by `today()`, compared as strings; `frontend/src/lib/parity.test.ts` pins
+only by `today()`, compared as strings; `legacy/frontend/src/lib/parity.test.ts` pins
 frontend `weekStartOf` ≡ clasp `weekStartOfStr`.
 
 **Do not re-attempt.** Any second "today" source; any `toISOString().slice(0,10)`;
@@ -57,7 +57,7 @@ the unified carousel's amount field had lost bare-arithmetic typing: typing
 Split Entry (`9468ed8` lowered the leg floor from 2 to 1).
 
 **Do not re-attempt.** A split/simple mode toggle or a separate non-split form path.
-After any entry-form markup change, run `npm run test:e2e` (cwd `frontend/`) before
+After any entry-form markup change, run `npm run test:e2e` (cwd `legacy/frontend/`) before
 declaring done — this saga is why.
 
 ## Saga C — arithmetic-in-amount-input evolution (#57 → #115)
@@ -73,7 +73,7 @@ The same feature regressed and was re-fixed three times before the logic had one
 | `48cab90` | 2026-07-06 | Split-leg carousel migrated to the shared helpers |
 | `3affbce` | 2026-07-06 | #107/PR #115: Fund Redistribution amount field joins (it had been stripping operators) |
 
-**Status.** FIXED. Evaluation rules live in `frontend/src/lib/formula.ts` (only `+`,
+**Status.** FIXED. Evaluation rules live in `legacy/frontend/src/lib/formula.ts` (only `+`,
 `-`, `SUM(…)` with literal args; `*/()` tolerated transiently while typing, rejected
 on blur) and the shared amount-input helpers.
 
@@ -213,7 +213,7 @@ differentiated cold-load/master-refresh/sync states). Owner rejected the result;
 #86 reverted wholesale: `aab0039` (remove Skeleton primitive, keyframes, Money
 tween), `6275c36` (restore shimmer in HomeScreen/SummaryView — kept only the
 divider fix), `7a28e68` (restore shimmer test assertions). **Shimmer is the settled
-loading treatment** (`@keyframes shimmer` in `frontend/src/app.css`).
+loading treatment** (`@keyframes shimmer` in `legacy/frontend/src/app.css`).
 
 **Money roll animation.** `f8de720` removed the 0→value count-up (it animated from 0
 on every cold load, misreading cache-first init as a change) → `193676e` accidental
@@ -225,7 +225,7 @@ answer is: no tween.
 **Auto-advance week (#84).** `84983a6` made the Entries view open on the latest week
 *containing entries*; `53c8c07` reverted same day — the issue meant the current
 calendar week. Settled semantics: `selectedWeek` initializes to `currentWeekKey()`
-(see `frontend/src/lib/entriesFilter.svelte.ts`), even when that week is empty.
+(see `legacy/frontend/src/lib/entriesFilter.svelte.ts`), even when that week is empty.
 
 **Design thrash.** `bcfc3b0` restored the amber accent, `54e4307` restored single
 column on desktop/tablet, `13c410a` restored the cat dot + card shadows. The current

@@ -5,14 +5,12 @@ description: Recreate the money-sheet-monorepo working environment from scratch 
 
 # Build and environment setup
 
-> **Next.js cutover draft (#395).** This skill describes the repository after cutover. Today Next.js is on `staging-nextjs`, and `main` still publishes Svelte to GitHub Pages.
-
 Recreate the working environment from a fresh clone to green checks. All paths relative to the repo root. Facts date-stamped (as of 2026-07-10).
 
 
 ## Production frontend
 
-`frontend-nextjs/` is the production frontend on `main`. Use Node 24. See the [Next.js contributor guide](../../../frontend-nextjs/README.md) for local development on port 3111, static export checks on port 3112, and credential-free fixtures.
+`frontend/` is the production frontend on `main`. Use Node 24. See the [Next.js contributor guide](../../../frontend/README.md) for local development on port 3111, static export checks on port 3112, and credential-free fixtures.
 
 ## Prerequisites
 
@@ -27,7 +25,7 @@ Recreate the working environment from a fresh clone to green checks. All paths r
 There is NO root `package.json`. Install each package separately:
 
 ```bash
-cd clasp && npm install && cd ../frontend-nextjs && npm ci && cd ../frontend && npm install && cd ../tests && npm install
+(cd clasp && npm install) && (cd frontend && npm ci) && (cd legacy/frontend && npm install) && (cd tests && npm install)
 ```
 
 ## Existing package verification
@@ -35,8 +33,8 @@ cd clasp && npm install && cd ../frontend-nextjs && npm ci && cd ../frontend && 
 | Package | cwd | Commands |
 |---|---|---|
 | clasp (GAS backend) | `clasp/` | `npx tsc --noEmit` · `npm run test:run` · `npm run build` (= `tsc && node scripts/strip-exports.js` → `dist/`) |
-| Production Next.js | `frontend-nextjs/` | `npm run typecheck` · `npm test` · `npm run build` · `npm run dev` |
-| Legacy Svelte | `frontend/` | `npm run check` · `npm run test:run` · `npm run build` · `npm run dev -- --port 1111` |
+| Production Next.js | `frontend/` | `npm run typecheck` · `npm test` · `npm run build` · `npm run dev` |
+| Legacy Svelte | `legacy/frontend/` | `npm run check` · `npm run test:run` · `npm run build` · `npm run dev -- --port 1111` |
 | tests (live integration) | `tests/` | `npm run typecheck` · `npm test` (needs `tests/.env` — see below; hits the REAL sheet, run deliberately) |
 
 The legacy Svelte server uses strict port 1111. Reuse its existing server if the port is occupied. Next.js development uses port 3111.
@@ -46,7 +44,7 @@ The legacy Svelte server uses strict port 1111. Reuse its existing server if the
 | File | Create from | Keys |
 |---|---|---|
 | `tests/.env` | `cp tests/.env.example tests/.env` | `GAS_URL` (web app `/exec` URL), `API_SECRET` |
-| `frontend/.env` | `frontend/.env.example` (optional) | `VITE_MOCK` (`"true"` forces Mock Mode), `VITE_GAS_URL` + `VITE_API_SECRET` (dev-only auto-connect, skips the setup gate — `src/lib/connection.svelte.ts:8`) |
+| `legacy/frontend/.env` | `legacy/frontend/.env.example` (optional) | `VITE_MOCK` (`"true"` forces Mock Mode), `VITE_GAS_URL` + `VITE_API_SECRET` (dev-only auto-connect, skips the setup gate — `src/lib/connection.svelte.ts:8`) |
 
 Without any `.env`, the frontend still works in Mock Mode; `tests/` cannot run at all. Local `.env` files may contain REAL credentials.
 
@@ -55,7 +53,7 @@ Without any `.env`, the frontend still works in Mock Mode; `tests/` cannot run a
 1. **Copy the template**: open the Google Sheet template linked in `README.md` (docs.google.com/spreadsheets/d/1dW0X378z9MXCqZ9YK2oxCqk3FjX6TUP2h7yLSdjmd6g) → **Use Template**. Gives you INCOMING/OUTGOING, MASTER, Categories sheets with the GAS script attached. `setup()` does NOT create these sheets — only the template does.
 2. **Run setup**: sheet menu **Autohide → Run setup** (or Apps Script editor → run `setup`). Generates a random API secret into GAS **Script Properties** key `API_SECRET` and shows it once in an alert — copy it then. That Script Property is the single source of truth for the secret.
 3. **Deploy the web app**: Apps Script → **Deploy → New deployment** → Execute as: **Me**; Who has access: **Anyone**. Copy the `/exec` URL. (Matches `clasp/src/appsscript.json`: `executeAs: USER_DEPLOYING`, `access: ANYONE_ANONYMOUS`.)
-4. Put URL + secret into the app's setup screen, and into `tests/.env` / `frontend/.env` as needed.
+4. Put URL + secret into the app's setup screen, and into `tests/.env` / `legacy/frontend/.env` as needed.
 
 ## Traps (each has bitten before — do not "fix" them)
 
@@ -64,8 +62,8 @@ Without any `.env`, the frontend still works in Mock Mode; `tests/` cannot run a
 | vitest majors differ per package | clasp `^4.1.7`, frontend `^3.2.4`, tests `^2.1.8`. Intentional independence — do NOT unify casually; each package's config/tests are pinned to its major's behavior. |
 | typescript versions differ | clasp+frontend `^5.4.5`, tests `^5.7.2`. Same rule. |
 | `_*_globals.ts` are `.ts`, not `.d.ts` | `clasp/tsconfig.json` has `skipLibCheck: true`, which silently skips ALL `.d.ts` (even hand-written), so a `.d.ts` mirror could drift undetected. Plain `.ts` files are still checked; mirrors derive types via `typeof import("./lib/…")` so drift = `tsc` error (issue #109, `clasp/AGENTS.md:29`). Never convert them to `.d.ts`. |
-| Frontend tests import clasp SOURCE | `frontend/src/lib/parity.test.ts:16,19` and `wire-contract.parity.ts:24` import `../../../clasp/src/lib/*` by relative path. The `clasp/` source tree must exist beside `frontend/` — frontend cannot be tested from a partial checkout. |
-| strict mode differs | `clasp/tsconfig.json` `strict: true`; `frontend/tsconfig.json` `strict: false`. Code moved between packages may newly fail (or newly pass) checks. |
+| Frontend tests import clasp SOURCE | `legacy/frontend/src/lib/parity.test.ts:16,19` and `wire-contract.parity.ts:24` import `../../../clasp/src/lib/*` by relative path. The `clasp/` source tree must exist beside `legacy/frontend/` — frontend cannot be tested from a partial checkout. |
+| strict mode differs | `clasp/tsconfig.json` `strict: true`; `legacy/frontend/tsconfig.json` `strict: false`. Code moved between packages may newly fail (or newly pass) checks. |
 | jsdom + matchMedia stub | Frontend unit tests run in `environment: "jsdom"` with `setupFiles: ["./src/test-setup.ts"]`, which stubs `window.matchMedia` (jsdom lacks it). A test bypassing this setup file dies with `matchMedia is not a function`. |
 | `clasp/dist/` is generated | Never hand-edit; never `clasp push` without `npm run build` first (strip-exports removes `export ` keywords and relative imports — GAS has no module loader). Rationale and gates: `money-sheet-change-control`. |
 
@@ -73,9 +71,9 @@ Without any `.env`, the frontend still works in Mock Mode; `tests/` cannot run a
 
 - [ ] `node --version` reports Node 24 for Next.js.
 - [ ] `cd clasp && npx tsc --noEmit && npm run test:run` → 0 errors, all tests pass
-- [ ] `cd frontend && npm run check && npm run test:run` → 0 errors (parity tests prove clasp/ is wired)
+- [ ] `cd legacy/frontend && npm run check && npm run test:run` → 0 errors (parity tests prove clasp/ is wired)
 - [ ] `cd tests && npm run typecheck` → 0 errors (CI runs only typecheck here; `npm test` needs live creds)
-- [ ] `cd frontend-nextjs && npm run dev` opens at `http://localhost:3111/` and shows Mock Mode in a fresh browser context.
+- [ ] `cd frontend && npm run dev` opens at `http://localhost:3111/` and shows Mock Mode in a fresh browser context.
 
 ## When NOT to use this skill
 
@@ -90,11 +88,11 @@ Without any `.env`, the frontend still works in Mock Mode; `tests/` cannot run a
 Re-verify volatile facts before trusting this file:
 
 - Node version: `grep -n node-version .github/workflows/ci.yml`
-- Package versions/scripts: `grep -n -E '"(vitest|typescript)"' clasp/package.json frontend/package.json tests/package.json`
-- Port law: `grep -n -A2 'server:' frontend/vite.config.ts`
-- skipLibCheck + strict: `grep -n -E 'skipLibCheck|strict' clasp/tsconfig.json frontend/tsconfig.json`
-- Cross-package imports: `grep -rn 'clasp/src/lib' frontend/src/lib/parity.test.ts frontend/src/lib/wire-contract.parity.ts`
-- matchMedia stub: `grep -n matchMedia frontend/src/test-setup.ts`
+- Package versions/scripts: `grep -n -E '"(vitest|typescript)"' clasp/package.json legacy/frontend/package.json tests/package.json`
+- Port law: `grep -n -A2 'server:' legacy/frontend/vite.config.ts`
+- skipLibCheck + strict: `grep -n -E 'skipLibCheck|strict' clasp/tsconfig.json legacy/frontend/tsconfig.json`
+- Cross-package imports: `grep -rn 'clasp/src/lib' legacy/frontend/src/lib/parity.test.ts legacy/frontend/src/lib/wire-contract.parity.ts`
+- matchMedia stub: `grep -n matchMedia legacy/frontend/src/test-setup.ts`
 - tests env keys: `cat tests/.env.example` (placeholder values only)
 - Spreadsheet setup steps + template link: `grep -n -A6 '## Setup' README.md` and README sections 1–3
 - clasp CI creds: `grep -n CLASP_CREDENTIALS .github/workflows/gas-deploy.yml`

@@ -30,7 +30,7 @@ A timed-out `addEntry` can have committed at GAS before the browser receives a r
 
 ## Amendment (issue #220): the Offline Queue owns pending work
 
-`frontend/src/lib/queue.ts` owns persistence, submission, ordered replay, coalescing, and new-save immutability. `offlineMutation.ts` is a compatibility facade. The store owns optimistic presentation and notifications; its frozen-entry guards are convenience checks, not correctness enforcement.
+`legacy/frontend/src/lib/queue.ts` owns persistence, submission, ordered replay, coalescing, and new-save immutability. `offlineMutation.ts` is a compatibility facade. The store owns optimistic presentation and notifications; its frozen-entry guards are convenience checks, not correctness enforcement.
 
 - Persist each submission before its first delivery. A failed initial write returns `failed` and makes no request. New saves wait behind existing work. Unrelated confirmed-entry operations retain independent initial delivery while earlier submissions are in flight; work behind an offline item or active replay remains queued.
 - One replay may be active in this browser module at a time. Overlapping replay calls return no results, and replay does not run while initial submissions are active. A later operation targeting an entry already being delivered remains queued. This coordinates callers in one tab; cross-tab synchronization remains outside this decision.

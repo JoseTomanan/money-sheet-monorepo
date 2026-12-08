@@ -1,7 +1,5 @@
 # money-sheet-monorepo
 
-> **Next.js cutover draft (#395).** Everything below describes the repository and app after the production cutover. The cutover is still pending. Next.js is on `staging-nextjs`, and the [live app](https://josetomanan.github.io/money-sheet-monorepo/) still runs Svelte.
-
 A mobile-friendly personal finance tracker for people who already live in Google Sheets — built so you can log and review your finances from your phone without wrestling with the Sheets mobile app.
 
 ---
@@ -52,7 +50,7 @@ That's it. The app is connected to your spreadsheet.
 
 Pending saves and cached data belong to the exact web app URL. Changing URLs keeps the previous destination's work recoverable; return to that URL to sync it. Updating only its API secret preserves pending saves.
 
-Next.js stores Connections and pending work separately from the legacy Svelte app. Use Settings to connect your spreadsheet in Next.js.
+The [GitHub Pages app](https://josetomanan.github.io/money-sheet-monorepo/) keeps existing Connections, pending saves, cached data, and preferences on the same browser and device when moving from Svelte to Next.js. Local Next.js previews use separate storage.
 
 If the app reports older pending saves with no known destination, open Settings, save their original web app URL and secret, then choose **Confirm original destination and recover**. Confirm only when that URL is their original destination. Sync any newer pending work on that Connection first. Older work stays on the device until associated; it is never delivered automatically to a newly configured URL.
 
@@ -123,15 +121,15 @@ action explicitly to retry queued work or refresh through the existing sync owne
 ```
 money-sheet-monorepo/
 ├── clasp/      # GAS TypeScript source
-├── frontend-nextjs/ # Production frontend
-├── frontend/       # Legacy Svelte app and shared TypeScript workflows
+├── frontend/ # Production frontend
+├── legacy/frontend/       # Legacy Svelte app and shared TypeScript workflows
 ├── docs/adr/   # Architecture decision records
 └── CONTEXT.md  # Domain glossary
 ```
 
-The production frontend is `frontend-nextjs/` on `main`. The legacy Svelte app in `frontend/` runs independently for maintenance and parity checks. Each package has its own `package.json`. See the [Next.js contributor guide](frontend-nextjs/README.md) for setup, static export, synthetic fixtures, and comparison. General agent instructions live in [CLAUDE.md](CLAUDE.md).
+The production frontend is `frontend/` on `main`. The legacy Svelte app in `legacy/frontend/` runs independently for maintenance and parity checks. Each package has its own `package.json`. See the [Next.js contributor guide](frontend/README.md) for setup, static export, synthetic fixtures, and comparison. General agent instructions live in [CLAUDE.md](CLAUDE.md).
 
-From `frontend-nextjs/`, run `npm run typecheck`, `npm test`, and `npm run build`. Install Chromium with `npx playwright install chromium`, then run `npm run test:e2e` against the static export. Browser checks use Mock Mode, synthetic fixtures, or intercepted GAS requests. For changes to shared workflows, also run the relevant checks in `frontend/`.
+From `frontend/`, run `npm run typecheck`, `npm test`, and `npm run build`. Install Chromium with `npx playwright install chromium`, then run `npm run test:e2e` against the static export. Browser checks use Mock Mode, synthetic fixtures, or intercepted GAS requests. For changes to shared workflows, also run the relevant checks in `legacy/frontend/`.
 
 The behavior baseline for the redesign includes admission/refusal and deferred
 delivery, atomic Redistribution, picker reset, semantic focus, keyboard row

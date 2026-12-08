@@ -4,7 +4,7 @@ Companion to [SKILL.md](SKILL.md). All facts verified against the repo 2026-07-1
 
 ## curl anatomy
 
-Setup (placeholders — real values live only in gitignored local files like `frontend/.env` and `tests/.env`; never commit or echo them into logs):
+Setup (placeholders — real values live only in gitignored local files like `legacy/frontend/.env` and `tests/.env`; never commit or echo them into logs):
 
 ```bash
 GAS_URL="https://script.google.com/macros/s/<deploymentId>/exec"
@@ -53,7 +53,7 @@ Every error is `{ok:false, error, code, message}` (`err()` in `dispatch.ts:123-1
 ## GAS cold starts and timeouts
 
 - A GAS web app that has been idle cold-starts on the next request; expect the first call to be noticeably slower than subsequent ones (order of seconds — exact numbers vary; measure with `money-sheet-diagnostics-and-tooling`, don't guess).
-- The frontend aborts any request after 15 s (`REQUEST_TIMEOUT_MS = 15_000` in `frontend/src/lib/adapter-real.ts:48`, surfaced as `ConnectionError("Request timed out.")`). A single slow cold start can therefore look like an outage in the UI; retry once before digging.
+- The frontend aborts any request after 15 s (`REQUEST_TIMEOUT_MS = 15_000` in `legacy/frontend/src/lib/adapter-real.ts:48`, surfaced as `ConnectionError("Request timed out.")`). A single slow cold start can therefore look like an outage in the UI; retry once before digging.
 
 ## Versioned deployment model (why "I pushed but it's not live")
 
@@ -87,9 +87,9 @@ gh workflow run gas-deploy.yml                         # manual redeploy (workfl
 
 ## Artifact map notes
 
-- `frontend/coverage/` is produced by `npx vitest run --coverage` (provider `@vitest/coverage-v8`), is gitignored, and was last generated 2026-06-15 — treat its numbers as stale until regenerated.
-- `frontend/test-results/` and `frontend/playwright-report/` are Playwright output (gitignored). e2e config: `frontend/playwright.config.ts` — auto-starts the dev server on port 1111 with `VITE_MOCK=true`, `reuseExistingServer` outside CI, trace on first retry.
-- Shakedown (`npm run shakedown`, config `frontend/shakedown/playwright.config.ts`) hits the LIVE sheet — run only deliberately; see `money-sheet-validation-and-qa`.
+- `legacy/frontend/coverage/` is produced by `npx vitest run --coverage` (provider `@vitest/coverage-v8`), is gitignored, and was last generated 2026-06-15 — treat its numbers as stale until regenerated.
+- `legacy/frontend/test-results/` and `legacy/frontend/playwright-report/` are Playwright output (gitignored). e2e config: `legacy/frontend/playwright.config.ts` — auto-starts the dev server on port 1111 with `VITE_MOCK=true`, `reuseExistingServer` outside CI, trace on first retry.
+- Shakedown (`npm run shakedown`, config `legacy/frontend/shakedown/playwright.config.ts`) hits the LIVE sheet — run only deliberately; see `money-sheet-validation-and-qa`.
 - Repo-root `.gitignore` ignores `*.png` (ad-hoc verification screenshots stay untracked).
 
 ## Provenance and maintenance
@@ -98,8 +98,8 @@ Re-verify before trusting; one line each:
 
 | Fact | Command (repo root) |
 |---|---|
-| Dev port + strictPort + base path | `grep -n "port\|base" frontend/vite.config.ts` |
-| Mock/auto-connect predicate | `grep -n "envMock\|VITE_GAS_URL" frontend/src/lib/connection.svelte.ts` |
+| Dev port + strictPort + base path | `grep -n "port\|base" legacy/frontend/vite.config.ts` |
+| Mock/auto-connect predicate | `grep -n "envMock\|VITE_GAS_URL" legacy/frontend/src/lib/connection.svelte.ts` |
 | clasp build/push scripts | `grep -n '"build"\|"push"' clasp/package.json` |
 | CI deploy steps + pinned deploymentId | `grep -n "clasp" .github/workflows/gas-deploy.yml` |
 | Workflows trigger on main | `grep -n "branches" .github/workflows/*.yml` |
@@ -108,6 +108,6 @@ Re-verify before trusting; one line each:
 | Menu items | `grep -n "addItem" clasp/src/lib/menu.ts` |
 | Weekly trigger day/hour/tz | `grep -n "SUNDAY\|atHour\|inTimezone" clasp/src/5_visibility.ts` |
 | setup() scope | `sed -n 1,20p clasp/src/7_setup.ts` and `cat clasp/src/lib/setup.ts` |
-| Frontend request timeout | `grep -n "REQUEST_TIMEOUT_MS" frontend/src/lib/adapter-real.ts` |
-| Coverage staleness | `ls -ldT frontend/coverage` |
+| Frontend request timeout | `grep -n "REQUEST_TIMEOUT_MS" legacy/frontend/src/lib/adapter-real.ts` |
+| Coverage staleness | `ls -ldT legacy/frontend/coverage` |
 | Web app access/executeAs | `cat clasp/src/appsscript.json` |

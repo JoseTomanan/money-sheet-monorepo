@@ -5,7 +5,7 @@ Deeper detail behind the SKILL.md symptom table. Verified 2026-07-10.
 ## Full curl recipes against the GAS web app
 
 Credentials: real `GAS_URL` / `API_SECRET` values live only in gitignored files
-(`frontend/.env` as `VITE_GAS_URL`/`VITE_API_SECRET`, `tests/.env` as `GAS_URL`/`API_SECRET`).
+(`legacy/frontend/.env` as `VITE_GAS_URL`/`VITE_API_SECRET`, `tests/.env` as `GAS_URL`/`API_SECRET`).
 Export them into your shell; never commit or echo them into transcripts.
 
 ```bash
@@ -38,9 +38,9 @@ Notes:
 ### Date/UTC drift (entries vanish near midnight)
 Historic root cause: "today" was computed four different ways, three via `toISOString()`
 (UTC), so between local midnight and UTC midnight entries landed in the wrong day/week.
-Durable fix: single `today()` in `frontend/src/lib/format.ts:54` using local
+Durable fix: single `today()` in `legacy/frontend/src/lib/format.ts:54` using local
 `getFullYear/getMonth/getDate` — never UTC. Discriminators:
-- `grep -rn "toISOString" frontend/src/lib frontend/src/components` on any date path is a red flag.
+- `grep -rn "toISOString" legacy/frontend/src/lib legacy/frontend/src/components` on any date path is a red flag.
 - TZ-dependence proof recipe (run the suite under multiple TZ values) lives in
   `money-sheet-proof-and-analysis-toolkit`.
 
@@ -56,7 +56,7 @@ INCOMING/OUTGOING col D2; a live store-sync test asserts `mainCategory` is non-e
 
 ### Orphaned Tag (issue #123)
 Deleting a Categories sheet row while entries still carry that Tag:
-- Edits blocked by BOTH `frontend/src/lib/entryForm.svelte.ts` (`saveDisabled`) and
+- Edits blocked by BOTH `legacy/frontend/src/lib/entryForm.svelte.ts` (`saveDisabled`) and
   `clasp/src/lib/dispatch.ts` (`checkTagDirection`, lines ~165/218/307) — fixing only
   one side is not enough.
 - Tag rules: Incoming → Category only; Outgoing → Subcategory OR bare Category
@@ -69,11 +69,11 @@ validate-then-write, first invalid payload rejects the entire batch, ids assigne
 array order. Frontend side: a queued split is one `addBatch` item in `ms_queue`; its
 legs are FROZEN — per-leg edit/delete before sync shows
 `BATCH_FROZEN_MESSAGE` ("This entry is part of a split that hasn't synced yet…",
-`frontend/src/lib/mutationEngine.ts:44`). A genuinely half-saved split therefore means
+`legacy/frontend/src/lib/mutationEngine.ts:44`). A genuinely half-saved split therefore means
 either the write bypassed `addEntries` or an ADR-0008 invariant broke — escalate.
 
 ### Offline queue semantics (ADR-0004)
-Coalescing in `frontend/src/lib/queue.ts` (key `ms_queue`):
+Coalescing in `legacy/frontend/src/lib/queue.ts` (key `ms_queue`):
 | Incoming op | Existing queued op on same id | Result |
 |---|---|---|
 | edit | add / addBatch (temp id) | merged into the add payload |
@@ -86,7 +86,7 @@ Drain: FIFO, stops at first error; triggered by the window `online` event
 negatives; `compareEntriesForDisplay` sorts negative ids to the bottom.
 
 ### Amount input (10050-instead-of-50 class)
-`frontend/src/lib/formula.ts`:
+`legacy/frontend/src/lib/formula.ts`:
 - `sanitizeAmountInput` (line 44): unless the string starts with `=`, strips everything
   except `0-9 . + - * / ( )` — so `*`, `/`, parens survive TYPING.
 - `evaluateFormula` (line 76): accepts ONLY `SUM(...)` with literal numeric args plus a
@@ -121,17 +121,17 @@ the systematic mitigation effort is `money-sheet-gas-limits-campaign`.
   three, so partially-stale screens are possible; check each fetch, not just one.
 
 ## Error taxonomy (frontend)
-Defined in `frontend/src/lib/adapter-real.ts`, re-exported via `api.ts`:
+Defined in `legacy/frontend/src/lib/adapter-real.ts`, re-exported via `api.ts`:
 `ConnectionError` ⊃ `ConnectionMissingError`; `UnauthorizedError`. Outside the adapter,
 use only the predicates `isQueueable` / `isAuthError` / `userMessage` — never
 `instanceof` on adapter classes.
 
 ## Provenance and maintenance
 
-- Coalescing rules: `sed -n 30,90p frontend/src/lib/queue.ts`
-- Frozen-batch message: `grep -n "BATCH_FROZEN_MESSAGE" frontend/src/lib/mutationEngine.ts`
-- Formula asymmetry: `grep -n "sanitizeAmountInput\|evaluateFormula" frontend/src/lib/formula.ts`
-- Mock predicate + dev auto-connect: `grep -n "envMock\|VITE_GAS_URL" frontend/src/lib/connection.svelte.ts`
+- Coalescing rules: `sed -n 30,90p legacy/frontend/src/lib/queue.ts`
+- Frozen-batch message: `grep -n "BATCH_FROZEN_MESSAGE" legacy/frontend/src/lib/mutationEngine.ts`
+- Formula asymmetry: `grep -n "sanitizeAmountInput\|evaluateFormula" legacy/frontend/src/lib/formula.ts`
+- Mock predicate + dev auto-connect: `grep -n "envMock\|VITE_GAS_URL" legacy/frontend/src/lib/connection.svelte.ts`
 - Master allow-list: `sed -n 15,25p clasp/src/3_master.ts`
 - Saga SHAs: `git log --oneline | grep -E "89284ae|2b438ab|f6f22fd|9494859"`
 - Issues cited (#15, #92, #93, #101–#108, #123, #76): `gh issue view <n>`

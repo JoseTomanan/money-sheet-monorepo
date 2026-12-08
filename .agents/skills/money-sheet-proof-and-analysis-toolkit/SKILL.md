@@ -11,12 +11,12 @@ Turn the claim into an executable invariant. A proof is useful here only when it
 
 | Claim | Proof shape | Existing anchor |
 |---|---|---|
-| Frontend and clasp accept the same tags | enumerate/generate tag × direction cases and compare outcomes | `frontend/src/lib/parity.test.ts` |
-| Week grouping is timezone-independent | test boundary dates under multiple `TZ` values and compare the string algorithms | `frontend/src/lib/parity.test.ts`, `clasp/src/lib/weeks.test.ts`, `frontend/src/lib/groupEntries.test.ts` |
-| Wire shape cannot drift | compile type-level equality/assignability guards in all packages | `clasp/src/_contract_parity.ts`, `frontend/src/lib/wire-contract.parity.ts`, `tests/src/wire-contract.parity.ts` |
+| Frontend and clasp accept the same tags | enumerate/generate tag × direction cases and compare outcomes | `legacy/frontend/src/lib/parity.test.ts` |
+| Week grouping is timezone-independent | test boundary dates under multiple `TZ` values and compare the string algorithms | `legacy/frontend/src/lib/parity.test.ts`, `clasp/src/lib/weeks.test.ts`, `legacy/frontend/src/lib/groupEntries.test.ts` |
+| Wire shape cannot drift | compile type-level equality/assignability guards in all packages | `clasp/src/_contract_parity.ts`, `legacy/frontend/src/lib/wire-contract.parity.ts`, `tests/src/wire-contract.parity.ts` |
 | `addEntries` is all-or-nothing | construct an invalid later leg and assert no collaborator writes; assert ordered IDs on valid batches | `clasp/src/lib/dispatch.test.ts`, `clasp/src/lib/repository.test.ts` |
 | Mutations preserve row/lock safety | use injected lock/repository fakes to assert acquire → operation → release, including failure paths | `clasp/src/lib/locking.test.ts` |
-| Offline replay remains valid | enumerate queue-operation sequences and assert the resulting queue has no dangling dependency | `frontend/src/lib/queue.test.ts` |
+| Offline replay remains valid | enumerate queue-operation sequences and assert the resulting queue has no dangling dependency | `legacy/frontend/src/lib/queue.test.ts` |
 
 ## Proof loop
 

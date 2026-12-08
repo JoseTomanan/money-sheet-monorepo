@@ -46,7 +46,7 @@ sites instead of being made once, in one place.
 
 ## Decision
 
-Introduce `frontend/src/lib/amountField.ts` exporting two named adapters,
+Introduce `legacy/frontend/src/lib/amountField.ts` exporting two named adapters,
 each implementing one `AmountField` interface (`sanitize` / `resolve` /
 `validate`):
 

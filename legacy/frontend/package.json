@@ -1,0 +1,42 @@
+{
+  "name": "money-sheet-frontend",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "check": "svelte-check --tsconfig ./tsconfig.json",
+    "test": "vitest",
+    "test:run": "vitest run --maxWorkers=1",
+    "test:store-sync:live": "vitest run src/lib/store-sync.test.ts --maxWorkers=1 --mode store-sync-live",
+    "test:e2e": "playwright test",
+    "test:e2e:connection": "playwright test --config=playwright.connection.config.ts",
+    "test:e2e:ui": "playwright test --ui",
+    "shakedown": "playwright test --config=shakedown/playwright.config.ts"
+  },
+  "devDependencies": {
+    "@internationalized/date": "^3.12.2",
+    "@playwright/test": "^1.60.0",
+    "@sveltejs/vite-plugin-svelte": "^4.0.0",
+    "@tailwindcss/vite": "^4.0.0",
+    "@testing-library/jest-dom": "^6.9.1",
+    "@testing-library/svelte": "^5.3.1",
+    "@types/node": "^25.9.1",
+    "@vitest/browser": "^3.2.4",
+    "@vitest/coverage-v8": "^3.2.6",
+    "@vitest/ui": "^3.2.4",
+    "bits-ui": "^2.18.1",
+    "clsx": "^2.1.1",
+    "dotenv": "^17.4.2",
+    "jsdom": "^29.1.1",
+    "svelte": "^5.0.0",
+    "svelte-check": "^4.0.0",
+    "tailwind-merge": "^3.6.0",
+    "tailwindcss": "^4.0.0",
+    "typescript": "^5.4.5",
+    "vite": "^5.0.0",
+    "vitest": "^3.2.4"
+  }
+}
