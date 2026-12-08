@@ -15,6 +15,11 @@ test("command menu restores focus after keyboard and pointer dismissal", async (
   await launcher.click();
   await menu.getByRole("button", { name: "Close command menu" }).click();
   await expect(launcher).toBeFocused();
+
+  await launcher.click();
+  await page.mouse.click(4, 4);
+  await expect(menu).toBeHidden();
+  await expect(launcher).toBeFocused();
 });
 test("command search remains focused while arrows select and typing filters", async ({
   page,
@@ -75,14 +80,42 @@ test("disabled command explains why and cannot be invoked", async ({
   await page.goto("/");
   await page.getByRole("button", { name: "Command menu" }).click();
   const search = page.getByRole("combobox", { name: "Search commands" });
-  await search.fill("redistribution");
+  await search.fill("  REDISTRIBUTION  ");
+  const menu = page.getByRole("dialog", { name: "Command menu" });
+  const unavailable = menu.getByRole("option", { name: "Fund Redistribution" });
+  await expect(unavailable).toBeDisabled();
   await expect(
     page.getByText("Go to Entries to redistribute funds."),
   ).toBeVisible();
   await page.keyboard.press("Enter");
-  await expect(
-    page.getByRole("dialog", { name: "Command menu" }),
-  ).toBeVisible();
+  await unavailable.click({ force: true });
+  await expect(menu).toBeVisible();
+  await expect(search).toBeFocused();
+
+  await search.fill("no matching command");
+  await expect(menu.getByRole("status")).toHaveText("No commands found. Try another search.");
+  await expect(menu.getByRole("option")).toHaveCount(0);
+});
+
+test("only plain non-repeating Enter dispatches a command outside composition", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Command menu" }).click();
+  const menu = page.getByRole("dialog", { name: "Command menu" });
+  const search = menu.getByRole("combobox", { name: "Search commands" });
+  await search.fill("add entry");
+  await expect(menu.getByRole("option", { name: "Add entry" })).toHaveAttribute("aria-selected", "true");
+
+  for (const modifier of ["Control", "Meta", "Alt", "Shift"]) {
+    await search.press(`${modifier}+Enter`);
+    await expect(menu).toBeVisible();
+  }
+  for (const guard of [{ repeat: true }, { isComposing: true }, { keyCode: 229 }]) {
+    await search.dispatchEvent("keydown", { key: "Enter", ...guard });
+    await expect(menu).toBeVisible();
+  }
+
+  await search.press("Enter");
+  await expect(page.getByRole("dialog", { name: "Add entry" })).toBeVisible();
 });
 
 test("Cmd+K opens search and Shift+N focuses Amount", async ({ page }) => {
@@ -98,6 +131,21 @@ test("Cmd+K opens search and Shift+N focuses Amount", async ({ page }) => {
       .getByRole("dialog", { name: "Add entry" })
       .getByLabel("Amount", { exact: true }),
   ).toBeFocused();
+});
+
+test("Command Menu opens on Deeper Statistics with character shortcuts disabled", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("next_ms_character_shortcuts", "false"));
+  await page.goto("/summary/statistics/");
+  const launcher = page.getByRole("button", { name: "Command menu" });
+  const menu = page.getByRole("dialog", { name: "Command menu" });
+  await page.keyboard.press("Control+k");
+  await expect(menu.getByRole("combobox", { name: "Search commands" })).toBeFocused();
+  await expect(menu.getByRole("group", { name: "Actions" })).toBeVisible();
+  await expect(menu.getByRole("group", { name: "Navigation" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(launcher).toBeFocused();
+  await launcher.click();
+  await expect(menu.getByRole("combobox", { name: "Search commands" })).toBeFocused();
 });
 
 test("mobile Settings provides Help and preference", async ({ page }) => {

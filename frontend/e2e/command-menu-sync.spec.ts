@@ -18,7 +18,8 @@ test("passive Command Menu interactions issue no requests and availability follo
     const redistribute = palette.getByRole("option", { name: /^Fund Redistribution\b/i });
     await expect(add).toBeDisabled();
     await expect(redistribute).toBeDisabled();
-    await expect(palette.getByRole("option", { name: "Refresh data" })).toBeEnabled();
+    await expect(palette.getByRole("group", { name: "Sync" })
+      .getByRole("option", { name: "Refresh data" })).toBeEnabled();
     const search = palette.getByRole("combobox");
     await search.fill("Add Entry");
     await page.keyboard.press("Enter");
@@ -27,6 +28,7 @@ test("passive Command Menu interactions issue no requests and availability follo
 
     cold.resolve();
     await expect(add).toBeEnabled();
+    await expect(add).toHaveAttribute("aria-selected", "true");
     await search.clear();
     await expect(redistribute).toBeEnabled();
     await page.keyboard.press("Escape");
