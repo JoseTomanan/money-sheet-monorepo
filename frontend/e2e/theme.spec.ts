@@ -1,10 +1,10 @@
 import { test, expect } from "@playwright/test";
 
-const background = "rgb(20, 20, 20)";
-const card = "rgb(32, 32, 32)";
-const elevated = "rgb(40, 40, 40)";
-const field = "rgb(53, 53, 53)";
-const selected = "rgb(66, 66, 66)";
+const background = "rgb(0, 0, 0)";
+const card = "rgb(28, 28, 28)";
+const elevated = "rgb(36, 36, 36)";
+const field = "rgb(48, 48, 48)";
+const selected = "rgb(60, 60, 60)";
 
 for (const width of [390, 1280]) {
   for (const preference of ["dark", "system"] as const) {
