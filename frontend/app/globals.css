@@ -128,22 +128,22 @@
 
   /* Graphite. Both dark preference paths activate these values.
      Muted text channels retain contrast; surfaces use independent alpha. */
-  --dark-background: #141414;
-  --dark-card: #202020;
-  --dark-sheet-surface: #282828;
-  --dark-sheet-handle: #747474;
-  --dark-muted: #353535;
-  --dark-selected: #424242;
-  --dark-border: #454545;
+  --dark-background: #000000;
+  --dark-card: #1c1c1c;
+  --dark-sheet-surface: #242424;
+  --dark-sheet-handle: #6c6c6c;
+  --dark-muted: #303030;
+  --dark-selected: #3c3c3c;
+  --dark-border: #404040;
   --dark-foreground: #f2f2f2;
   --dark-muted-foreground: #b4b4b4;
   --dark-primary-fill: #e0e0e0;
-  --dark-primary-text: #202020;
+  --dark-primary-text: #1c1c1c;
   --dark-accent: #c4c4c4;
   --dark-modal-action: var(--dark-foreground);
   --dark-modal-control: var(--dark-muted);
   --dark-modal-action-edge: color-mix(in srgb, var(--dark-modal-action) 60%, var(--dark-sheet-surface));
-  --dark-keyboard-on: #767676;
+  --dark-keyboard-on: #727272;
   --dark-destructive-rgb: 233 158 147;
   --dark-destructive-fill: color-mix(in srgb, rgb(var(--destructive-rgb)) 65%, #000);
   --dark-positive-rgb: 125 186 143;
