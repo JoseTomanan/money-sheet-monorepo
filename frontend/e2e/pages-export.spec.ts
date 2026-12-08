@@ -4,6 +4,33 @@ import { FIXTURE_GAS_URL, interceptGas, seedConnection } from "./gas-fixture";
 const basePath = process.env.NEXT_PUBLIC_PAGES_BASE_PATH;
 test.skip(!basePath, "GitHub Pages export only");
 
+test("defaults Entries to the current week at the Pages path", async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date("2026-12-03T12:00:00"));
+  await page.goto(`${basePath}/entries/?keep=value`);
+
+  const weekPicker = page.locator("[data-week-trigger]");
+  await expect(weekPicker).toContainText("Nov 29");
+  await expect(page).toHaveURL(
+    `${basePath}/entries/?keep=value&week=2026-11-29`,
+  );
+  await expect(
+    page.locator("[data-entry-row]").filter({ hasText: "bon app" }),
+  ).toBeVisible();
+
+  await weekPicker.click();
+  await page.getByRole("button", { name: "More week options" }).click();
+  await page.getByRole("button", { name: "Previous week" }).click();
+  await expect(page).toHaveURL(
+    `${basePath}/entries/?keep=value&week=2026-11-22`,
+  );
+  await page.goBack();
+  await expect(weekPicker).toContainText("Nov 29");
+  await page.goForward();
+  await expect(weekPicker).toContainText("Nov 22");
+});
+
 test("serves the font, legacy bookmarks and nested routes at the Pages path", async ({
   page,
 }) => {
@@ -15,6 +42,7 @@ test("serves the font, legacy bookmarks and nested routes at the Pages path", as
     new RegExp(`${basePath}/entries/\\?keep=value&week=2026-11-29$`),
   );
   await expect(page.getByRole("heading", { name: "Entries" })).toBeVisible();
+  await expect(page.locator("[data-week-trigger]")).toContainText("Nov 29");
   await page.evaluate(() => document.fonts.load('16px "Roboto Mono"'));
   const font = await fontResponse;
   expect(font.ok()).toBe(true);

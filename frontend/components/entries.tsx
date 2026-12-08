@@ -19,6 +19,7 @@ import { normalizeWeek } from "../lib/routing.mjs";
 import { WeekPicker } from "./week-picker";
 
 const weekScrollPositions = new Map<string, number>();
+const entriesPath = `${process.env.NEXT_PUBLIC_PAGES_BASE_PATH ?? ""}/entries`;
 
 export function Entries() {
   const selectButton = useRef<HTMLButtonElement>(null);
@@ -99,7 +100,8 @@ export function Entries() {
   useEffect(() => {
     const read = () => {
       const url = new URL(window.location.href);
-      if (!/^\/entries\/?$/.test(url.pathname)) return;
+      if (url.pathname !== entriesPath && url.pathname !== `${entriesPath}/`)
+        return;
       const selected = normalizeWeek(
         url.searchParams.get("week"),
         weekStartOf(today()),
