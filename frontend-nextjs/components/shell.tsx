@@ -1,5 +1,6 @@
 "use client";
 import { AlignLeft, ChartNoAxesColumn, ChevronLeft, ChevronUp, Eye, EyeOff, House, Settings as SettingsIcon } from "lucide-react";
+import { Icon } from "./ui/icon";
 import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import "./launcher.css";
@@ -129,7 +130,7 @@ function SettingsPanel() {
     >
       <Dialog.Trigger asChild>
         <button className="icon-button header-settings" aria-label="Settings">
-          <SettingsIcon size={15} strokeWidth={2} aria-hidden="true" />
+          <Icon glyph={SettingsIcon} />
           <span>Settings</span>
         </button>
       </Dialog.Trigger>
@@ -236,7 +237,7 @@ function SettingsPanel() {
                     aria-label={showSecret ? "Hide secret" : "Show secret"}
                     onClick={() => setShowSecret((value) => !value)}
                   >
-                    {showSecret ? <EyeOff size={18} strokeWidth={2} aria-hidden="true" /> : <Eye size={18} strokeWidth={2} aria-hidden="true" />}
+                    {showSecret ? <Icon glyph={EyeOff} /> : <Icon glyph={Eye} />}
                   </button>
                 </div>
               </div>
@@ -419,7 +420,7 @@ function HeaderContext({
       : <span>Funds health</span>;
   return (
     <Link className="summary-route-link" href="/summary/" aria-label="Back to Summary">
-      <ChevronLeft size={12} strokeWidth={2.4} aria-hidden="true" />
+      <Icon glyph={ChevronLeft} size="inline" />
       Summary
     </Link>
   );
@@ -461,7 +462,7 @@ function ScrollToTop({ pathname }: { pathname: string }) {
         });
       }}
     >
-      <ChevronUp size={18} strokeWidth={2.6} aria-hidden="true" />
+      <Icon glyph={ChevronUp} size="prominent" />
     </button>
   );
 }
@@ -556,7 +557,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
                 aria-current={pathname === "/" ? "page" : undefined}
               >
                 <span className="dock-icon" aria-hidden="true">
-                  <House size={20} strokeWidth={2} aria-hidden="true" />
+                  <Icon glyph={House} size="prominent" />
                 </span>
                 <span className="dock-label">Home</span>
               </Link>
@@ -568,7 +569,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
                 }
               >
                 <span className="dock-icon" aria-hidden="true">
-                  <AlignLeft size={20} strokeWidth={2} aria-hidden="true" />
+                  <Icon glyph={AlignLeft} size="prominent" />
                 </span>
                 <span className="dock-label">Entries</span>
               </Link>
@@ -580,7 +581,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
                 }
               >
                 <span className="dock-icon" aria-hidden="true">
-                  <ChartNoAxesColumn size={20} strokeWidth={2} aria-hidden="true" />
+                  <Icon glyph={ChartNoAxesColumn} size="prominent" />
                 </span>
                 <span className="dock-label">Summary</span>
               </Link>

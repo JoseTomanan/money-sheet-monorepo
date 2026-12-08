@@ -1,5 +1,6 @@
 "use client";
 import { Plus, Search } from "lucide-react";
+import { Icon } from "../components/ui/icon";
 import { useEffect, useRef, useState } from "react";
 import splitStyles from "./split-entry.module.css";
 import "./forms.css";
@@ -532,7 +533,7 @@ function EntryForm({
                     focusLeg(next, event.detail > 0);
                   }}
                 >
-                  <span aria-hidden="true">+</span>
+                  <Icon glyph={Plus} size="inline" />
                   <span>{multipleLegs ? "Add leg" : "Split entry"}</span>
                 </button>
               </div>
@@ -796,7 +797,7 @@ export function CommandMenuButton() {
       disabled={!!activeOverlay}
       onClick={() => openOverlay("command-menu")}
     >
-      <Search size={16} strokeWidth={2} aria-hidden="true" />
+      <Icon glyph={Search} />
     </button>
   );
 }
@@ -1003,7 +1004,7 @@ export function AddEntryButton() {
           );
         }}
       >
-        <Plus size={16} strokeWidth={2.6} aria-hidden="true" />
+        <Icon glyph={Plus} size="prominent" />
       </button>
     </>
   );

@@ -1,5 +1,6 @@
 "use client";
-import { ArrowUpDown, Check, Trash2 } from "lucide-react";
+import { ArrowUpDown, Check, Plus, Trash2 } from "lucide-react";
+import { Icon } from "./ui/icon";
 import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -276,7 +277,7 @@ export function Entries() {
           disabled={!selectedEntries.length}
           onClick={(event) => openBulkDelete(event.currentTarget)}
         >
-          <Trash2 size={13} strokeWidth={2.2} aria-hidden="true" />
+          <Icon glyph={Trash2} size="inline" />
           Delete
         </button>
       </div>
@@ -292,7 +293,7 @@ export function Entries() {
             shell.openOverlay("redistribute", e.detail > 0 ? "pointer" : "keyboard", e.currentTarget)
           }
         >
-          <ArrowUpDown size={16} strokeWidth={2.2} aria-hidden="true" />
+          <Icon glyph={ArrowUpDown} />
           Redistribute
         </button>
         {selectMode ? (
@@ -458,7 +459,7 @@ export function Entries() {
                       {selectMode && (
                         <span className="bulk-checkbox" aria-hidden="true">
                           {selected.has(entry.id) && (
-                            <Check size={11} strokeWidth={2.2} aria-hidden="true" />
+                            <Icon glyph={Check} size="inline" />
                           )}
                         </span>
                       )}
@@ -477,11 +478,13 @@ export function Entries() {
                 className={
                   "entries-add" + (entries.length && !store.error ? " entries-add-populated" : "")
                 }
+                aria-label="+ Add Entry"
                 onClick={(e) =>
                   shell.openOverlay("add-entry", undefined, e.currentTarget)
                 }
               >
-                + ADD ENTRY
+                <Icon glyph={Plus} size="inline" />
+                ADD ENTRY
               </button>
             )}
           </div>

@@ -388,6 +388,12 @@ input:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
 }
+.ui-icon {
+  display: inline-block;
+  flex: none;
+  vertical-align: middle;
+}
+
 .icon-button {
   border: 0;
   background: transparent;
@@ -1049,7 +1055,9 @@ main { padding-bottom: calc(120px + env(safe-area-inset-bottom)); }
 }
 .entries-view .entries-add {
   display: flex;
+  align-items: center;
   justify-content: center;
+  gap: 4px;
   width: 100%;
   padding: 0;
   border-radius: var(--radius-md);

@@ -1,5 +1,6 @@
 "use client";
-import { X } from "lucide-react";
+import { CircleQuestionMark, X } from "lucide-react";
+import { Icon } from "../components/ui/icon";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { usePathname } from "next/navigation";
@@ -91,7 +92,7 @@ function HelpContent({ context }: { context?: "Entry" | "Settings" }) {
       <div className="keyboard-help-heading">
         <Dialog.Title>Keyboard shortcuts</Dialog.Title>
         <Dialog.Close type="button" aria-label="Close keyboard shortcuts">
-          <X size={16} aria-hidden="true" />
+          <Icon glyph={X} />
         </Dialog.Close>
       </div>
       <Dialog.Description className="keyboard-help-description">{descriptions[current]}</Dialog.Description>
@@ -194,7 +195,7 @@ export function HelpButton({
           aria-label="Keyboard shortcuts"
           title="Keyboard shortcuts"
         >
-          ?
+          <Icon glyph={CircleQuestionMark} />
         </button>
       </Dialog.Trigger>
       <Dialog.Portal>

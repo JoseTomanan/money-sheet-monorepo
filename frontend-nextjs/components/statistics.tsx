@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { ChevronDown, ChevronUp } from "lucide-react";
+import { Icon } from "./ui/icon";
 import { useFinancial } from "../lib/financial";
 import { CATEGORIES, CATEGORY_ORDER } from "../../frontend/src/lib/theme";
 import { peso } from "../../frontend/src/lib/format";
@@ -113,7 +115,7 @@ export function Statistics() {
               <div className={`stats-verdict ${verdict}`}>{grew ? "Grew" : "Shrank"}</div>
             </div>
             <div className="stats-net-amount">
-              <span className={verdict} aria-hidden="true">{grew ? "▲" : "▼"}</span>
+              <span className={verdict}><Icon glyph={grew ? ChevronUp : ChevronDown} size="inline" /></span>
               <span className="summary-money summary-total" data-negative={!grew || undefined}>
                 {money(totals.net)}
               </span>

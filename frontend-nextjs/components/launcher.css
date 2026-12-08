@@ -307,7 +307,6 @@
 .home-screen.skeleton .category-amount .skeleton-label { width: 60px; }
 
 @media (max-width: 1023px) {
-  .dock-icon svg { width: 18px; height: 18px; }
   .dock a { background-color: var(--dock-tab-fill); }
 }
 
@@ -355,7 +354,6 @@
     touch-action: manipulation;
   }
   .add-launcher:disabled { display: none; }
-  .add-launcher svg { width: 18px; height: 18px; }
   .add-launcher:focus-visible { outline-color: var(--accent); }
 
   .home-screen .page-heading { padding: 4px 24px 12px; }

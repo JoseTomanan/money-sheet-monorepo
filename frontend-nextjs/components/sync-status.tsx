@@ -1,5 +1,6 @@
 ﻿"use client";
 import { X } from "lucide-react";
+import { Icon } from "./ui/icon";
 import { useEffect, useRef, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { useFinancial } from "../lib/financial";
@@ -105,7 +106,7 @@ export function SyncStatus() {
             <Dialog.Title>Sync status</Dialog.Title>
             <Dialog.Close asChild>
               <button className="sync-close" aria-label="Close sync status">
-                <X size={20} strokeWidth={2} aria-hidden="true" />
+                <Icon glyph={X} />
               </button>
             </Dialog.Close>
           </div>

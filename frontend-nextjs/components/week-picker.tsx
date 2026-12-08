@@ -3,6 +3,7 @@
 import { useState } from "react";
 import * as Popover from "@radix-ui/react-popover";
 import { ChevronDown, ChevronLeft, ChevronRight, Ellipsis } from "lucide-react";
+import { Icon } from "./ui/icon";
 import { weekLabel } from "../../frontend/src/lib/groupEntries";
 
 export function WeekPicker({
@@ -51,7 +52,7 @@ export function WeekPicker({
           aria-label={week ? `Choose week, ${weekLabel(week)}` : "Choose week"}
         >
           {week ? weekLabel(week) : "Choose week"}
-          <ChevronDown size={12} strokeWidth={2.5} aria-hidden="true" />
+          <Icon glyph={ChevronDown} size="inline" />
         </button>
       </Popover.Trigger>
       <Popover.Portal>
@@ -79,12 +80,12 @@ export function WeekPicker({
             aria-controls={advanced ? "entries-other-weeks" : undefined}
             onClick={() => setAdvanced(!advanced)}
           >
-            <Ellipsis size={14} aria-hidden="true" />
+            <Icon glyph={Ellipsis} />
           </button>
           {advanced && (
             <div id="entries-other-weeks" className="week-options-advanced">
               <button type="button" aria-label="Previous week" onClick={() => onShift(-7)}>
-                <ChevronLeft size={16} aria-hidden="true" />
+                <Icon glyph={ChevronLeft} />
               </button>
               <input
                 type="date"
@@ -93,7 +94,7 @@ export function WeekPicker({
                 onChange={(event) => event.target.value && onSelect(event.target.value)}
               />
               <button type="button" aria-label="Next week" onClick={() => onShift(7)}>
-                <ChevronRight size={16} aria-hidden="true" />
+                <Icon glyph={ChevronRight} />
               </button>
             </div>
           )}

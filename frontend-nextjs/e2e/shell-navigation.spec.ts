@@ -7,8 +7,18 @@ test("dock links have visible labels and decorative icons", async ({ page }) => 
   for (const label of ["Home", "Entries", "Summary"]) {
     const link = dock.getByRole("link", { name: label, exact: true });
     await expect(link).toBeVisible();
-    await expect(link.locator("svg")).toHaveAttribute("aria-hidden", "true");
+    const icon = link.locator("svg");
+    await expect(icon).toHaveAttribute("aria-hidden", "true");
+    await expect(icon).toHaveCSS("width", "20px");
+    await expect(icon).toHaveAttribute("stroke-width", "2");
   }
+
+  const commandIcon = page.getByRole("button", { name: "Command menu" }).locator("svg");
+  await expect(commandIcon).toHaveCSS("width", "16px");
+  await expect(commandIcon).toHaveAttribute("stroke-width", "2");
+  const entriesIcon = page.getByRole("link", { name: "All entries", exact: true }).locator("svg");
+  await expect(entriesIcon).toHaveCSS("width", "12px");
+  await expect(entriesIcon).toHaveAttribute("aria-hidden", "true");
 });
 
 test("Home empty latest card opens current Sunday week", async ({ page }) => {

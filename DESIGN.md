@@ -6,7 +6,7 @@ Use this guide before changing frontend UI. Match the existing surface, componen
 
 The sections below describe the Svelte reference. For `frontend-nextjs/`, use the same visual and interaction intent while working with React and the primitives already in that package; Svelte components and Tailwind-specific examples are references, not drop-in implementations. Next styles live in [globals.css](frontend-nextjs/app/globals.css). See the [contributor guide](frontend-nextjs/README.md) for side-by-side Mock Mode and static export checks. [ADR-0020](docs/adr/0020-nextjs-staging-frontend.md) records the sibling architecture.
 
-- Use Lucide React for matching UI icons. Keep each control's icon size and stroke weight, hide decorative icons with `aria-hidden`, and give icon-only controls an accessible name on the button or link. [Lucide React](https://lucide.dev/guide/react)
+- Use Lucide React through the shared `Icon` component. Use 12 px for inline indicators and chevrons, 16 px for standard controls, and 20 px for the dock and floating actions. Icons use a stroke width of 2. Keep accessible names on the buttons or links. [Icon](frontend-nextjs/components/ui/icon.tsx)
 - Style the Entries Week Picker with the existing popover tokens. Radix anchors it to the trigger, keeps it within the viewport, and handles focus and dismissal. [Week Picker](frontend-nextjs/components/week-picker.tsx)
 - Compose bottom sheets with the local Radix-backed shadcn/ui Sheet. Fund Redistribution slides from the bottom on pointer or touch activation and fades the backdrop. Reduced motion fades both surfaces. Keyboard actions are immediate, and the shell restores focus after dismissal. [Sheet](frontend-nextjs/components/ui/sheet.tsx)
 

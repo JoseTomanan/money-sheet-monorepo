@@ -1,6 +1,7 @@
 "use client";
 
-import { ChevronRight } from "lucide-react";
+import { ChevronDown, ChevronRight, ChevronUp, Minus } from "lucide-react";
+import { Icon } from "./ui/icon";
 import Link from "next/link";
 import { useFinancial } from "../lib/financial";
 import { CATEGORIES, CATEGORY_ORDER } from "../../frontend/src/lib/theme";
@@ -188,7 +189,7 @@ export function Summary() {
         <h1>Summary</h1>
         <Link className="summary-route-link summary-deeper" href="/summary/statistics/" aria-label="Deeper statistics">
           Deeper stats
-          <ChevronRight size={12} strokeWidth={2.4} aria-hidden="true" />
+          <Icon glyph={ChevronRight} size="inline" />
         </Link>
       </div>
       <StatisticsStatus />
@@ -224,7 +225,7 @@ export function Summary() {
                     <div className="summary-change" role="group" aria-label={`This month: ${monthChange}`}>
                       <span aria-hidden="true">This month</span>
                       <span aria-hidden="true" className={change > 0 ? "summary-increase" : change < 0 ? "summary-decrease" : undefined}>
-                        {change > 0 ? "▲" : change < 0 ? "▼" : "–"}
+                        <Icon glyph={change > 0 ? ChevronUp : change < 0 ? ChevronDown : Minus} size="inline" />
                       </span>
                       <span aria-hidden="true">
                         <span className="summary-money" data-negative={change < 0 || undefined}>

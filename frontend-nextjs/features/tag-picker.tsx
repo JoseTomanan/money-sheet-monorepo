@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { ChevronLeft } from "lucide-react";
+import { Icon } from "../components/ui/icon";
 import { getMainCategory } from "../../frontend/src/lib/domain";
 import { CATEGORY_ORDER, resolveCategoryStyle } from "../../frontend/src/lib/theme";
 import type { CategoryMap, Direction } from "../../frontend/src/lib/types";
@@ -34,7 +36,7 @@ function TagChoice({ category, label, selected, back, select }: {
     <button type="button" className="form-tag" style={style} aria-pressed={selected}
       aria-label={back ? label : undefined} onClick={select}>
       <span className="form-tag-dot" aria-hidden="true" />
-      <span>{back && <span aria-hidden="true">&#8249; </span>}{label}</span>
+      <span>{back && <Icon glyph={ChevronLeft} size="inline" />}{label}</span>
     </button>
   );
 }
