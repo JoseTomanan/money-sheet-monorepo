@@ -21,7 +21,7 @@ Guards: GAS `getConfig()` (`clasp/src/8_config.ts`) returns `{}` when the sheet 
 
 ## Axis 2 — Frontend environment
 
-Next.js starts in Mock Mode in a fresh browser context. Configure a real Connection through Settings. `NEXT_PUBLIC_STORAGE_MODE=fixture-svelte` is a build-time switch for synthetic fixtures. See the [Next.js contributor guide](../../../frontend/README.md) for commands.
+Next.js starts in Mock Mode in a fresh browser context. Configure a real Connection through Settings. `NEXT_PUBLIC_PAGES_BASE_PATH` controls the production Pages path and preserves its prior Svelte browser storage keys. Local previews use isolated keys. `NEXT_PUBLIC_STORAGE_MODE=fixture-svelte` selects Svelte-compatible keys for synthetic fixtures. See the [Next.js contributor guide](../../../frontend/README.md) for commands.
 
 ### Legacy Svelte Vite variables
 

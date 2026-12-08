@@ -83,8 +83,8 @@ Read sites:
 - `clasp/.clasp.json`: committed; `rootDir: "./dist"` means `clasp push` only ships built output — hand-edits to `src/` do nothing until `npm run build` (see `money-sheet-build-and-env`).
 - `clasp/src/appsscript.json`: `strip-exports.js` copies it into `dist/` at build. `executeAs: USER_DEPLOYING` + `access: ANYONE_ANONYMOUS` is what makes unauthenticated GETs possible (auth is app-level via `API_SECRET`, per ADR-0002). `timeZone: Asia/Manila` drives `weekStartSunday` autohide math — one of multiple hardcoded "Asia/Manila" copies (known weak point).
 - `gas-deploy.yml`: triggers on push to `main` filtered to `clasp/**` (root CLAUDE.md says `master` — stale). The deploy step pins `--deploymentId AKfycbxdLiLCsSghYoyKEF5qk0yV8eBUCIDpFEZrWwlmjC-qS1FdZEIdGocV3BQ9TYjK74Xonw --description "Frontend API"` so the web app URL is stable across deploys. `CLASP_CREDENTIALS` repo secret is written to `~/.clasprc.json`.
-- `legacy/frontend/vite.config.ts` `base: "/money-sheet-monorepo/"`: required for GitHub Pages project hosting; asset URLs break if renamed repo or moved to a user page.
-- `vercel.json`: root-level; builds and serves the identical `legacy/frontend/dist` — no env/config beyond the three command fields.
+- `frontend/next.config.ts` uses `NEXT_PUBLIC_PAGES_BASE_PATH` from the Pages workflow for the production project URL. The legacy Svelte comparator still uses `base: "/money-sheet-monorepo/"` in `legacy/frontend/vite.config.ts`.
+- `vercel.json`: root-level; builds and serves the root-mounted Next.js export from `frontend/out` — no env/config beyond the three command fields.
 - `tests/.env` (gitignored; template `tests/.env.example`): `GAS_URL`, `API_SECRET` consumed by `requireEnv` in `tests/src/client.ts:35` and by the shakedown Playwright config. CI runs `tests/` typecheck only — integration needs these live creds, deliberately absent from CI.
 
 ## Provenance and maintenance
