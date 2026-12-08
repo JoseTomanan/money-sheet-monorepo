@@ -112,7 +112,10 @@ export function SyncStatus() {
           </div>
           <section className="sync-details" role="status" aria-label="Sync details">
             <h3 className={`sync-phase ${status.phase}`}>{phaseLabel}</h3>
-            <Dialog.Description className="sync-description">{status.detail}</Dialog.Description>
+            <Dialog.Description className="sync-description">
+              {status.detail}
+              {workflow.homeBalancesEstimated && " Home is showing estimated balances."}
+            </Dialog.Description>
             {workflow.lastUpdated != null && (
               <p className="sync-updated">
                 Last updated <time dateTime={new Date(workflow.lastUpdated).toISOString()}>{new Date(workflow.lastUpdated).toLocaleTimeString("en-PH", { hour: "numeric", minute: "2-digit" })}</time>

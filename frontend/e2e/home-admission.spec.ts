@@ -49,25 +49,37 @@ for (const outcome of ["confirmed", "uncertain"] as const) {
       await draft.getByLabel("Amount", { exact: true }).fill("42");
       await page.keyboard.press("Control+Enter");
       await expect(draft).toBeHidden();
-      const estimate = page.getByRole("status").filter({ hasText: "Estimated balances" });
+      const sync = page.getByRole("button", { name: "Sync status" });
+      const syncDialog = page.getByRole("dialog", { name: "Sync status" });
+      const estimate = syncDialog.getByText("Home is showing estimated balances.", { exact: false });
       await expect(onHand).toHaveText("$58.00");
       await expect(food).toHaveText("$58.00");
+      await sync.click();
       await expect(estimate).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(syncDialog).toBeHidden();
       delivery.resolve();
 
       if (outcome === "confirmed") {
         await expect.poll(() => requests.filter(({ action }) => action === "getEntries").length).toBe(2);
         await expect(onHand).toHaveText("$58.00");
         await expect(food).toHaveText("$58.00");
-        await expect(estimate).toBeVisible();
         coreRead.resolve();
         await expect(page.getByRole("button", { name: "Sync status: ready" })).toBeVisible();
+        await sync.click();
+        await expect(syncDialog).toBeVisible();
         await expect(estimate).toHaveCount(0);
+        await page.keyboard.press("Escape");
+        await expect(syncDialog).toBeHidden();
         await expect(onHand).toHaveText("$58.00");
         await expect(food).toHaveText("$58.00");
       } else {
+        await expect(page.getByRole("button", { name: "Sync status: waiting" })).toBeVisible();
+        await sync.click();
+        await expect(syncDialog).toBeVisible();
         await expect(estimate).toHaveCount(0);
-        await expect(page.getByRole("status").filter({ hasText: "Balances awaiting sync" })).toBeVisible();
+        await page.keyboard.press("Escape");
+        await expect(syncDialog).toBeHidden();
         await expect(onHand).toHaveText("$100.00");
         await expect(food).toHaveText("$100.00");
       }

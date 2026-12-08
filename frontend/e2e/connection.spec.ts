@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { interceptGas } from "./gas-fixture";
+import { interceptGas, seedConnection } from "./gas-fixture";
 
 test("setup link saves the connection in the isolated namespace and removes credentials", async ({
   page,
@@ -570,31 +570,54 @@ test("Copy setup link uses the saved Connection", async ({ page, context }) => {
   expect(copied.searchParams.get("apiSecret")).toBe("fixture");
 });
 
-test("failed refresh retains confirmed balances and marks them stale", async ({
-  page,
-}) => {
-  let fail = false;
-  await interceptGas(page, async ({ action, route }) => {
-    if (action === "getMaster") {
-      if (fail) await route.fulfill({ status: 503, body: "unavailable" });
-      else
+for (const [name, path, selector] of [
+  ["Home", "/", ".card-hero"],
+  ["Summary", "/summary/", ".summary-list"],
+]) {
+  test(`${name} keeps confirmed balances in place through a failed refresh and recovery`, async ({ page }) => {
+    let fail = false;
+    await seedConnection(page);
+    await interceptGas(page, async ({ action, route }) => {
+      if (action !== "getMaster") return;
+      if (fail) {
+        await route.fulfill({ status: 503, body: "unavailable" });
+      } else {
         await route.fulfill({
-          json: { master: { onHand: 1234, budgets: {} } },
+          json: { master: { onHand: 1234, budgets: { FOOD: 1234 } } },
         });
+      }
       return true;
+    });
+    await page.goto(path);
+    const ready = page.getByRole("button", { name: "Sync status: ready" });
+    await expect(ready).toBeVisible();
+    await page.evaluate(() => document.fonts.ready.then(() => undefined));
+    const card = page.locator(selector);
+    const balance = card.getByText("₱1,234.00", { exact: true });
+    await expect(balance).toBeVisible();
+    const cardTop = () => card.evaluate((element) => element.getBoundingClientRect().top);
+    const initialTop = await cardTop();
+
+    async function refresh() {
+      await page.getByRole("button", { name: "Sync status" }).click();
+      await page.getByRole("button", { name: "Refresh data" }).click();
+      await page.keyboard.press("Escape");
+      await expect(page.getByRole("dialog", { name: "Sync status" })).toBeHidden();
     }
+
+    fail = true;
+    await refresh();
+    await expect(page.getByRole("button", { name: "Sync status: waiting" })).toBeVisible();
+    await expect(balance).toBeVisible();
+    expect(await cardTop()).toBe(initialTop);
+
+    fail = false;
+    await refresh();
+    await expect(ready).toBeVisible();
+    await expect(balance).toBeVisible();
+    expect(await cardTop()).toBe(initialTop);
   });
-  await page.goto(
-    "/?gasUrl=https%3A%2F%2Ffixture.invalid%2Fexec&apiSecret=fixture",
-  );
-  await expect(page.getByText("1,234.00")).toBeVisible();
-  fail = true;
-  await page.getByRole("button", { name: "Sync status" }).click();
-  await page.getByRole("button", { name: "Refresh data" }).click();
-  await page.getByRole("button", { name: "Close sync status" }).click();
-  await expect(page.getByText("Balances awaiting sync")).toBeVisible();
-  await expect(page.getByText("1,234.00")).toBeVisible();
-});
+}
 
 test("secret rotation retains destination work and rejects the old read lifetime", async ({
   page,

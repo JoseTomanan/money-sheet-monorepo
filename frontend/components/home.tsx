@@ -93,11 +93,6 @@ export function Home() {
           {store.config.nickname ? `Hi, ${store.config.nickname}.` : "Hi!"}
         </h1>
       </div>
-      {store.homeBalancesEstimated ? (
-        <p className="home-balance-status" role="status">Estimated balances · awaiting sync</p>
-      ) : store.balancesStale ? (
-        <p className="home-balance-status" role="status">Balances awaiting sync</p>
-      ) : null}
       <div className="columns">
         <div>
           <section className="hero card-hero rounded-[var(--radius-lg)]">

@@ -206,12 +206,6 @@
   font: 600 28px/1.5 var(--font-display);
   letter-spacing: -.5px;
 }
-.home-balance-status {
-  min-height: 16px;
-  margin: 4px 16px 8px;
-  color: var(--muted-foreground);
-  font: 11px/1.5 var(--font-sans);
-}
 .home-screen .hero {
   position: relative;
   min-height: 0;
@@ -358,7 +352,6 @@
 
   .home-screen .page-heading { padding: 4px 24px 12px; }
   .home-screen .page-heading h1 { font-size: 30px; }
-  .home-balance-status { margin-inline: 24px; }
   .home-screen .columns { align-items: start; }
   .home-screen .categories .section-heading { padding-inline: 20px; }
   .home-category-rail { overflow: visible; padding-bottom: 8px; margin-bottom: 0; }

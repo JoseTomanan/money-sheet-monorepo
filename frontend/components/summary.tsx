@@ -7,7 +7,7 @@ import { useFinancial } from "../lib/financial";
 import { CATEGORIES, CATEGORY_ORDER } from "../../legacy/frontend/src/lib/theme";
 import { peso } from "../../legacy/frontend/src/lib/format";
 import { LoadError } from "./financial-load-state";
-import { StatisticsStatus, StatisticsUnavailable } from "./statistics-status";
+import { StatisticsUnavailable } from "./statistics-status";
 import "./summary.css";
 
 function PaceChart({
@@ -192,7 +192,6 @@ export function Summary() {
           <Icon glyph={ChevronRight} size="inline" />
         </Link>
       </div>
-      <StatisticsStatus />
       <div className="summary-columns">
         <div className="summary-card summary-list">
           {CATEGORY_ORDER.map((key) => {
