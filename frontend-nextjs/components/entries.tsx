@@ -1,4 +1,5 @@
 "use client";
+import { ArrowUpDown, Check, Trash2 } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -275,13 +276,7 @@ export function Entries() {
           disabled={!selectedEntries.length}
           onClick={(event) => openBulkDelete(event.currentTarget)}
         >
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <polyline points="3 6 5 6 21 6" />
-            <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
-            <path d="M10 11v6" />
-            <path d="M14 11v6" />
-            <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
-          </svg>
+          <Trash2 size={13} strokeWidth={2.2} aria-hidden="true" />
           Delete
         </button>
       </div>
@@ -297,10 +292,7 @@ export function Entries() {
             shell.openOverlay("redistribute", undefined, e.currentTarget)
           }
         >
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M7 16V4m0 0L3 8m4-4 4 4" />
-            <path d="M17 8v12m0 0 4-4m-4 4-4-4" />
-          </svg>
+          <ArrowUpDown size={16} strokeWidth={2.2} aria-hidden="true" />
           Redistribute
         </button>
         {selectMode ? (
@@ -466,9 +458,7 @@ export function Entries() {
                       {selectMode && (
                         <span className="bulk-checkbox" aria-hidden="true">
                           {selected.has(entry.id) && (
-                            <svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                              <polyline points="2 6 5 9 10 3" />
-                            </svg>
+                            <Check size={11} strokeWidth={2.2} aria-hidden="true" />
                           )}
                         </span>
                       )}

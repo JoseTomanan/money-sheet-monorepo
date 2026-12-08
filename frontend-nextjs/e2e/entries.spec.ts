@@ -310,6 +310,42 @@ test("week picker restores focus after selection", async ({ page }) => {
   await expect(trigger).toBeFocused();
 });
 
+test("keyboard opening focuses a week and Escape returns focus to the trigger", async ({ page }) => {
+  await page.goto("/entries/?week=2026-11-29");
+  const trigger = page.getByRole("button", { name: /Choose week/ });
+  const currentWeek = page.locator('[data-week-key="2026-11-29"]');
+  await trigger.press("Enter");
+  await expect(currentWeek).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(currentWeek).toBeHidden();
+  await expect(trigger).toBeFocused();
+});
+
+test.describe("touch Week Picker", () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+  test("dismisses outside and keeps advanced week navigation in browser history", async ({ page }) => {
+    await page.goto("/entries/?week=2026-11-29");
+    const trigger = page.getByRole("button", { name: /Choose week/ });
+    const more = page.getByRole("button", { name: "More week options" });
+    await trigger.tap();
+    await expect(more).toBeVisible();
+    await page.touchscreen.tap(4, 400);
+    await expect(more).toBeHidden();
+
+    await trigger.tap();
+    await more.tap();
+    await page.getByLabel("Week", { exact: true }).fill("2026-11-18");
+    await expect(page).toHaveURL(/week=2026-11-15$/);
+    await page.getByRole("button", { name: "Next week" }).tap();
+    await expect(page).toHaveURL(/week=2026-11-22$/);
+    await page.goBack();
+    await expect(page).toHaveURL(/week=2026-11-15$/);
+    await page.goForward();
+    await expect(page).toHaveURL(/week=2026-11-22$/);
+  });
+});
+
 test("Cancel returns focus to the Select trigger", async ({ page }) => {
   await page.goto("/entries/?week=2026-11-29");
   const select = page.getByRole("button", { name: "Enter bulk-select mode" });

@@ -289,6 +289,12 @@ test.describe("touch", () => {
     });
     await trigger.tap();
     const dialog = page.getByRole("dialog", { name: "Redistribute Funds" });
+    await expect(dialog).toBeVisible();
+    expect(await dialog.evaluate((sheet) => ({
+      bottom: Math.round(sheet.getBoundingClientRect().bottom),
+      viewportBottom: window.innerHeight,
+      animations: sheet.getAnimations().length,
+    }))).toEqual({ bottom: 844, viewportBottom: 844, animations: 0 });
     await dialog
       .getByRole("group", { name: "From (source)" })
       .getByRole("button", { name: "FOOD" })

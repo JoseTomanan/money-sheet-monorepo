@@ -1,5 +1,6 @@
 "use client";
 
+import { ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { useFinancial } from "../lib/financial";
 import { CATEGORIES, CATEGORY_ORDER } from "../../frontend/src/lib/theme";
@@ -187,9 +188,7 @@ export function Summary() {
         <h1>Summary</h1>
         <Link className="summary-route-link summary-deeper" href="/summary/statistics/" aria-label="Deeper statistics">
           Deeper stats
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <polyline points="9 18 15 12 9 6" />
-          </svg>
+          <ChevronRight size={12} strokeWidth={2.4} aria-hidden="true" />
         </Link>
       </div>
       <StatisticsStatus />

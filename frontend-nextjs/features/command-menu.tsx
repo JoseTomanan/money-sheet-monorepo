@@ -1,4 +1,5 @@
 "use client";
+import { X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { guardEscape, isMac } from "../../frontend/src/lib/keyboard";
@@ -47,9 +48,7 @@ export function CommandMenu({ close }: { close: () => void }) {
           <div className="command-menu-heading">
             <Dialog.Title>Command menu</Dialog.Title>
             <Dialog.Close className="command-menu-close" aria-label="Close command menu">
-              <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="m6 6 12 12M6 18 18 6" />
-              </svg>
+              <X size={20} strokeWidth={2} aria-hidden="true" />
             </Dialog.Close>
           </div>
           <Dialog.Description className="command-menu-description">

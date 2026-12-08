@@ -1095,9 +1095,10 @@ main { padding-bottom: calc(120px + env(safe-area-inset-bottom)); }
   min-height: 44px;
 }
 .week-options {
-  position: fixed;
   z-index: 50;
-  min-width: min(220px, 100vw);
+  width: min(220px, var(--radix-popover-content-available-width));
+  max-height: var(--radix-popover-content-available-height);
+  overflow-y: auto;
   padding: 4px;
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
