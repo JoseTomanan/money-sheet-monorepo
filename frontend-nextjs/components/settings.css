@@ -82,8 +82,8 @@
 }
 
 .settings-url:focus-within,
-.settings-secret:focus-within,
-.settings-shortcut-switch:focus-within {
+.settings-secret:has(input:focus),
+.settings-shortcut-switch:has(input:focus-visible) {
   outline: 2px solid var(--accent);
 }
 
@@ -91,7 +91,7 @@
   border-radius: var(--radius-md) var(--radius-md) 0 0;
 }
 
-.settings-secret:focus-within {
+.settings-secret:has(input:focus) {
   border-radius: 0 0 var(--radius-md) var(--radius-md);
 }
 
@@ -212,10 +212,6 @@
   cursor: pointer;
 }
 
-.settings-copy:hover {
-  text-decoration: underline;
-}
-
 .settings-keyboard {
   margin-bottom: 24px;
 }
@@ -238,7 +234,8 @@
   line-height: 20px;
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
+  .settings-copy:hover { text-decoration: underline; }
   .settings-help:hover {
     color: var(--foreground);
   }

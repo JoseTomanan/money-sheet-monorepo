@@ -1,16 +1,33 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import "./forms.css";
 import { usePathname } from "next/navigation";
-import * as Dialog from "@radix-ui/react-dialog";
+import {
+  Sheet,
+  SheetClose,
+  SheetContent,
+  SheetDescription,
+  SheetTitle,
+} from "../components/ui/sheet";
 import { useShell } from "../lib/shell-contract";
 import { useFinancial } from "../lib/financial";
 import { createRedistributionWorkflow } from "../../frontend/src/lib/redistributionWorkflow";
 import { redistributionAmount } from "../../frontend/src/lib/amountField";
 import { TagPicker } from "./tag-picker";
 
-function RedistributionSheet({ close }: { close: () => void }) {
+function RedistributionSheet({
+  close,
+  payload,
+}: {
+  close: () => void;
+  payload: unknown;
+}) {
   const store = useFinancial();
+  const [animateOpen, setAnimateOpen] = useState(payload === "pointer");
+  const content = useRef<HTMLDivElement>(null);
+  const overlay = useRef<HTMLDivElement>(null);
+  const pointerDismissal = useRef(false);
+  const closing = useRef<Promise<unknown> | null>(null);
   const [source, setSource] = useState("");
   const [target, setTarget] = useState("");
   const [amount, setAmount] = useState("");
@@ -19,84 +36,172 @@ function RedistributionSheet({ close }: { close: () => void }) {
   const form = createRedistributionWorkflow({ source, target, amount });
   const categories = store?.categories ?? {};
   const amountValidity = redistributionAmount.validate(amount);
-  const reason = !source ? 'Choose a source Category.' : !target ? 'Choose a target Category.' : source === target ? 'Choose different Categories.' : 'error' in amountValidity ? amountValidity.error : '';
-  function submit() {
-    if (!store || form.submitDisabled) return;
+  const reason = !source
+    ? "Choose a source Category."
+    : !target
+      ? "Choose a target Category."
+      : source === target
+        ? "Choose different Categories."
+        : "error" in amountValidity
+          ? amountValidity.error
+          : "";
+  useEffect(() => () => {
+    closing.current = null;
+  }, []);
+
+  function finishClose() {
+    closing.current = null;
+    close();
+  }
+
+  function dismiss(pointer: boolean) {
+    if (!pointer || !content.current || !overlay.current) {
+      finishClose();
+      return;
+    }
+    if (closing.current) return;
+
+    // Keep Radix modal and shell focus ownership until both surfaces finish.
+    content.current.style.pointerEvents = "none";
+    const surfaces = [content.current, overlay.current];
+    for (const surface of surfaces) surface.dataset.sheetClosing = "";
+    const transitions = surfaces.flatMap((surface) => surface.getAnimations());
+    const finished = Promise.allSettled(transitions.map((transition) => transition.finished));
+    closing.current = finished;
+    void finished.then(() => {
+      if (closing.current === finished) finishClose();
+    });
+  }
+
+  function submit(pointer: boolean) {
+    if (!store || form.submitDisabled || closing.current) return;
     const result = store.submitAddEntry(form.buildPayloads());
-    if (result.accepted) close();
+    if (result.accepted) dismiss(pointer);
     else setError(result.error ?? "Could not save on this device. Try again.");
   }
   return (
-    <Dialog.Root
+    <Sheet
       open
       onOpenChange={(open) => {
-        if (!open) close();
+        if (!open) dismiss(pointerDismissal.current);
       }}
     >
-      <Dialog.Portal>
-        <Dialog.Overlay className="overlay overlay--sheet" />
-        <Dialog.Content
-          className="sheet-surface redistribution-sheet"
-          onCloseAutoFocus={(event) => event.preventDefault()}
-          onKeyDown={(event) => {
-            if (
-              (event.ctrlKey || event.metaKey) &&
-              !event.shiftKey &&
-              !event.nativeEvent.isComposing &&
-              event.key === "Enter"
-            ) {
-              event.preventDefault();
-              submit();
-            }
-          }}
-        >
-          {error && <p className="form-admission-error" role="alert">{error}</p>}
-          <div className="form-sheet-handle" aria-hidden="true"><span /></div>
-          <div className="form-sheet-header">
-            <button type="button" onClick={close}>Cancel</button>
-            <Dialog.Title>Redistribute Funds</Dialog.Title>
-            <button type="button" disabled={form.submitDisabled} aria-describedby={reason ? "redistribution-reason" : undefined} onClick={submit}>Redistribute</button>
-          </div>
-          <Dialog.Description className="form-sheet-description">Move funds between Categories.</Dialog.Description>
-          <div className="redistribution-layout">
+      <SheetContent
+        ref={content}
+        overlayRef={overlay}
+        animateOpen={animateOpen}
+        className="redistribution-sheet"
+        // The shell restores focus to the Entries action or Command Menu.
+        onCloseAutoFocus={(event) => event.preventDefault()}
+        onPointerDownOutside={() => { pointerDismissal.current = true; }}
+        onEscapeKeyDown={() => { pointerDismissal.current = false; }}
+        onKeyDownCapture={(event) => {
+          if (closing.current) {
+            event.preventDefault();
+            event.stopPropagation();
+            finishClose();
+          } else {
+            setAnimateOpen(false);
+          }
+        }}
+        onKeyDown={(event) => {
+          if (
+            (event.ctrlKey || event.metaKey) &&
+            !event.shiftKey &&
+            !event.nativeEvent.isComposing &&
+            event.key === "Enter"
+          ) {
+            event.preventDefault();
+            submit(false);
+          }
+        }}
+      >
+        {error && (
+          <p className="form-admission-error" role="alert">
+            {error}
+          </p>
+        )}
+        <div className="form-sheet-handle" aria-hidden="true">
+          <span />
+        </div>
+        <div className="form-sheet-header">
+          <SheetClose
+            type="button"
+            onClick={(event) => { pointerDismissal.current = event.detail > 0; }}
+          >
+            Cancel
+          </SheetClose>
+          <SheetTitle>Redistribute Funds</SheetTitle>
+          <button
+            type="button"
+            disabled={form.submitDisabled}
+            aria-describedby={reason ? "redistribution-reason" : undefined}
+            onClick={(event) => submit(event.detail > 0)}
+          >
+            Redistribute
+          </button>
+        </div>
+        <SheetDescription className="form-sheet-description">
+          Move funds between Categories.
+        </SheetDescription>
+        <div className="redistribution-layout">
           <div className="amount-field">
-            <label htmlFor="redistribution-amount">Amount to move</label><span className="amount-value"><span aria-hidden="true">{store?.config.currency ?? "\u20b1"}</span>
-            <input
-              id="redistribution-amount"
-              inputMode="decimal"
-              placeholder="0.00"
-              value={amount}
-              onChange={(event) =>
-                setAmount(redistributionAmount.sanitize(event.target.value))
-              }
-              onBlur={() => {
-                const resolved = redistributionAmount.resolve(amount);
-                if (resolved.amount !== null) setAmount(resolved.amount);
-                setAmountError(resolved.error ?? "");
-              }}
-            />
+            <label htmlFor="redistribution-amount">Amount to move</label>
+            <span className="amount-value">
+              <span aria-hidden="true">
+                {store?.config.currency ?? "\u20b1"}
+              </span>
+              <input
+                id="redistribution-amount"
+                inputMode="decimal"
+                placeholder="0.00"
+                value={amount}
+                onChange={(event) =>
+                  setAmount(redistributionAmount.sanitize(event.target.value))
+                }
+                onBlur={() => {
+                  const resolved = redistributionAmount.resolve(amount);
+                  if (resolved.amount !== null) setAmount(resolved.amount);
+                  setAmountError(resolved.error ?? "");
+                }}
+              />
             </span>
-            <p className="amount-feedback" aria-live="polite">{amountError}</p>
+            <p className="amount-feedback" aria-live="polite">
+              {amountError}
+            </p>
           </div>
           <div className="redistribution-categories">
-          {(
-            [
-              ["From (source)", source, setSource],
-              ["To (target)", target, setTarget],
-            ] as const
-          ).map(([label, selected, select]) => (
-            <section className="redistribution-category" aria-label={label} role="group" key={label}>
-              <div className="form-picker-label">{label}</div>
-              <TagPicker direction="I" categories={categories} tag={selected}
-                onChange={select} compact={false} />
-            </section>
-          ))}
+            {(
+              [
+                ["From (source)", source, setSource],
+                ["To (target)", target, setTarget],
+              ] as const
+            ).map(([label, selected, select]) => (
+              <section
+                className="redistribution-category"
+                aria-label={label}
+                role="group"
+                key={label}
+              >
+                <div className="form-picker-label">{label}</div>
+                <TagPicker
+                  direction="I"
+                  categories={categories}
+                  tag={selected}
+                  onChange={select}
+                  compact={false}
+                />
+              </section>
+            ))}
           </div>
-          {reason && <p id="redistribution-reason" className="form-sheet-description">{reason}</p>}
-          </div>
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog.Root>
+          {reason && (
+            <p id="redistribution-reason" className="form-sheet-description">
+              {reason}
+            </p>
+          )}
+        </div>
+      </SheetContent>
+    </Sheet>
   );
 }
 
@@ -122,7 +227,7 @@ export function RedistributionFeature() {
           unavailableReason: !onEntries
             ? "Go to Entries to redistribute funds."
             : "Wait for Entries to load.",
-          run: () => openOverlay("redistribute"),
+          run: (activation) => openOverlay("redistribute", activation),
         },
       ]),
     [registerCommands, openOverlay, onEntries, ready],

@@ -1,4 +1,6 @@
 "use client";
+import { Plus, Search } from "lucide-react";
+import { Icon } from "../components/ui/icon";
 import { useEffect, useRef, useState } from "react";
 import splitStyles from "./split-entry.module.css";
 import "./forms.css";
@@ -12,7 +14,6 @@ import { useFinancial } from "../lib/financial";
 import { entryAmount } from "../../frontend/src/lib/amountField";
 import { entryCountLabel } from "../../frontend/src/lib/entrySelection";
 import { guardEscape, isEditable } from "../../frontend/src/lib/keyboard";
-import { pressFeedback } from "../../frontend/src/lib/pressFeedback";
 import { TagPicker } from "./tag-picker";
 import { createEntryWorkflow } from "../../frontend/src/lib/entryWorkflow";
 import type {
@@ -28,10 +29,6 @@ import {
   type Snap,
 } from "../../frontend/src/lib/dragGesture";
 
-function splitPressFeedback(button: HTMLButtonElement | null) {
-  if (button) return pressFeedback(button).destroy;
-}
-
 function EntryForm({
   close,
   payload,
@@ -41,10 +38,12 @@ function EntryForm({
   payload?: unknown;
   preview?: boolean;
 }) {
-  const entry =
-    payload && typeof payload === "object" && "id" in payload
-      ? (payload as Entry)
+  const editOrigin =
+    payload && typeof payload === "object" && "entry" in payload
+      ? (payload as { entry: Entry; pointer: boolean })
       : undefined;
+  const entry = editOrigin?.entry;
+  const [editMotion, setEditMotion] = useState(editOrigin?.pointer ?? false);
   const addOrigin =
     !entry && payload && typeof payload === "object"
       ? (payload as {
@@ -165,6 +164,7 @@ function EntryForm({
       return;
     event.preventDefault();
     event.currentTarget.setPointerCapture(event.pointerId);
+    setEditMotion(false);
     sheet.current.style.transition = "none";
     editDrag.current = {
       id: event.pointerId,
@@ -523,7 +523,6 @@ function EntryForm({
                   </span>
                 )}
                 <button
-                  ref={splitPressFeedback}
                   className={splitStyles.add}
                   aria-label="Add split"
                   type="button"
@@ -534,7 +533,7 @@ function EntryForm({
                     focusLeg(next, event.detail > 0);
                   }}
                 >
-                  <span aria-hidden="true">+</span>
+                  <Icon glyph={Plus} size="inline" />
                   <span>{multipleLegs ? "Add leg" : "Split entry"}</span>
                 </button>
               </div>
@@ -622,10 +621,15 @@ function EntryForm({
       }}
     >
       <Dialog.Portal>
-        <Dialog.Overlay ref={backdrop} className={confirmDelete ? "overlay" : "overlay overlay--sheet"} />
+        <Dialog.Overlay
+          ref={backdrop}
+          className={confirmDelete ? "overlay" : "overlay overlay--sheet"}
+          data-edit-entry-motion={editMotion ? "" : undefined}
+        />
         <Dialog.Content
           ref={sheet}
           data-entry-motion={addOrigin?.source}
+          data-edit-entry-motion={editMotion ? "" : undefined}
           onPointerDownCapture={() => { interaction.current = 'pointer'; }}
           onKeyDownCapture={() => { interaction.current = 'keyboard'; if (closing.current !== null) { clearTimeout(closing.current); closing.current = null; close(); } }}
           className={confirmDelete ? `settings entry-sheet entry-delete-confirmation entry-edit ${snap}` : `sheet-surface entry-sheet entry-form-sheet ${entry ? `entry-edit ${snap}` : ""}`}
@@ -793,10 +797,7 @@ export function CommandMenuButton() {
       disabled={!!activeOverlay}
       onClick={() => openOverlay("command-menu")}
     >
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-        <circle cx="10.5" cy="10.5" r="6.5" />
-        <path d="m16 16 5 5" />
-      </svg>
+      <Icon glyph={Search} />
     </button>
   );
 }
@@ -1003,9 +1004,7 @@ export function AddEntryButton() {
           );
         }}
       >
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true">
-          <path d="M12 5v14M5 12h14" />
-        </svg>
+        <Icon glyph={Plus} size="prominent" />
       </button>
     </>
   );

@@ -255,43 +255,58 @@ test("tablet pull hands the preview position to the real sheet", async ({
   expect((await dialog.boundingBox())!.y).toBeCloseTo(top, 0);
 });
 
-test("closing Sync before its entrance frames cannot restart the entrance", async ({
+test("closing Sync mid-entrance reverses the fade and restores focus", async ({
   page,
 }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.goto("/");
   await page.evaluate(() => {
-    const callbacks = new Map<number, FrameRequestCallback>();
-    let id = 0;
-    window.requestAnimationFrame = (callback) => {
-      callbacks.set(++id, callback);
-      return id;
+    const pauseEntrance = (event: TransitionEvent) => {
+      const panel = event.target;
+      if (
+        !(panel instanceof HTMLElement) ||
+        !panel.matches(".sync-panel") ||
+        event.propertyName !== "opacity"
+      ) return;
+      document.removeEventListener("transitionrun", pauseEntrance);
+      for (const animation of panel.getAnimations()) {
+        animation.pause();
+        animation.currentTime = 40;
+      }
+      panel.dataset.entrancePaused = "";
     };
-    window.cancelAnimationFrame = (frame) => {
-      callbacks.delete(frame);
-    };
-    (window as typeof window & { pendingFrames: () => number }).pendingFrames =
-      () => callbacks.size;
+    document.addEventListener("transitionrun", pauseEntrance);
   });
-  await page.getByRole("button", { name: /Sync status/ }).click();
+  const trigger = page.getByRole("button", { name: /Sync status/ });
+  await trigger.click();
   const dialog = page.getByRole("dialog", { name: "Sync status" });
-  await expect(dialog).toBeVisible();
-  expect(
-    await page.evaluate(() =>
-      (
-        window as typeof window & { pendingFrames: () => number }
-      ).pendingFrames(),
-    ),
-  ).toBe(1);
-  await dialog
-    .getByRole("button", { name: "Close sync status" })
-    .click({ force: true });
-  expect(
-    await page.evaluate(() =>
-      (
-        window as typeof window & { pendingFrames: () => number }
-      ).pendingFrames(),
-    ),
-  ).toBe(0);
-  await expect(dialog).toHaveCSS("opacity", "0");
+  await expect(dialog).toHaveAttribute("data-entrance-paused", "");
+  const { opacity, centerX, centerY } = await dialog.evaluate((panel) => {
+    const bounds = panel.getBoundingClientRect();
+    return {
+      opacity: Number(getComputedStyle(panel).opacity),
+      centerX: bounds.x + bounds.width / 2 - innerWidth / 2,
+      centerY: bounds.y + bounds.height / 2 - innerHeight / 2,
+    };
+  });
+  expect(opacity).toBeGreaterThan(0);
+  expect(opacity).toBeLessThan(1);
+  expect(centerX).toBeCloseTo(0, 0);
+  expect(centerY).toBeCloseTo(0, 0);
+
+  const exitOpacities = await dialog.evaluate((panel) => {
+    const close = panel.querySelector<HTMLButtonElement>(".sync-close")!;
+    close.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+    close.click();
+    const fade = panel.getAnimations().find(
+      (animation) => animation instanceof CSSTransition && animation.transitionProperty === "opacity",
+    );
+    if (!fade) throw new Error("Expected a reversed opacity transition");
+    const keyframes = (fade.effect as KeyframeEffect).getKeyframes();
+    return keyframes.map((keyframe) => Number(keyframe.opacity));
+  });
+  expect(exitOpacities[0]).toBeCloseTo(opacity);
+  expect(exitOpacities[1]).toBe(0);
   await expect(dialog).toBeHidden();
+  await expect(trigger).toBeFocused();
 });

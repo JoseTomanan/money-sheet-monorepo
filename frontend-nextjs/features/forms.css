@@ -13,6 +13,32 @@
   padding-bottom: 0;
 }
 
+[data-edit-entry-motion] {
+  transition: opacity 250ms var(--ease-out);
+}
+
+@starting-style {
+  [data-edit-entry-motion] { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .entry-form-sheet[data-edit-entry-motion] {
+    transition: opacity 250ms var(--ease-out), scale 250ms var(--ease-out);
+  }
+
+  @starting-style {
+    .entry-form-sheet[data-edit-entry-motion] { scale: 0.96; }
+  }
+}
+
+@media (max-width: 767px) {
+  .entry-form-sheet[data-edit-entry-motion] { transform-origin: bottom center; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-edit-entry-motion] { transition-duration: 80ms; }
+}
+
 .entry-form-sheet .entry-drag-handle,
 .redistribution-sheet .form-sheet-handle {
   display: flex;
@@ -132,7 +158,9 @@
   cursor: pointer;
 }
 
-.form-sheet-help button:hover { color: var(--foreground); }
+@media (hover: hover) and (pointer: fine) {
+  .form-sheet-help button:hover { color: var(--foreground); }
+}
 .form-admission-error { margin: 16px 16px 0; color: var(--destructive); font-size: 14px; line-height: 20px; }
 .form-save-reason { margin: -4px 0 4px; color: var(--muted-foreground); font-size: 11px; text-align: center; }
 

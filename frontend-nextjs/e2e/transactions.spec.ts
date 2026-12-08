@@ -104,6 +104,39 @@ entriesTest('edits an existing entry and restores focus to its row', async ({ pa
   await expect(page.locator('[data-entry-row]').filter({ hasText: 'Updated lunch' })).toBeFocused();
 });
 
+for (const reducedMotion of ['no-preference', 'reduce'] as const) {
+  entriesTest(`Edit Entry animates pointer activation with reduced motion set to ${reducedMotion}`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion });
+    await page.goto('/entries/?week=2026-11-29');
+    await page.evaluate(() => {
+      document.addEventListener('transitionrun', (event) => {
+        const target = event.target;
+        if (!(target instanceof HTMLElement) || !target.hasAttribute('data-edit-entry-motion')) return;
+        target.dataset.entrance = [target.dataset.entrance, event.propertyName].filter(Boolean).join(' ');
+      });
+    });
+
+    const row = page.locator('[data-entry-row]').filter({ hasText: 'bon app' });
+    const dialog = page.getByRole('dialog', { name: 'Edit entry' });
+    const backdrop = page.locator('.overlay[data-edit-entry-motion]');
+    await row.click();
+    await expect(dialog).toHaveAttribute('data-entrance', /\bopacity\b/);
+    await expect(backdrop).toHaveAttribute('data-entrance', 'opacity');
+    if (reducedMotion === 'reduce') {
+      await expect(dialog).toHaveCSS('transition-property', 'opacity');
+    } else {
+      await expect(dialog).toHaveAttribute('data-entrance', /\bscale\b/);
+    }
+
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await expect(row).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(dialog).toBeVisible();
+    await expect(dialog).not.toHaveAttribute('data-edit-entry-motion');
+  });
+}
+
 entriesTest('confirms and deletes an existing entry', async ({ page }) => {
   await page.goto('/entries/?week=2026-11-29');
   const row = page.locator('[data-entry-row]').filter({ hasText: 'bon app' });

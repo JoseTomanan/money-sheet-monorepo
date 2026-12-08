@@ -40,8 +40,8 @@
   cursor: pointer;
 }
 
-.keyboard-help-trigger:hover {
-  color: var(--foreground);
+@media (hover: hover) and (pointer: fine) {
+  .keyboard-help-trigger:hover { color: var(--foreground); }
 }
 
 .keyboard-help-trigger:focus-visible,
@@ -70,6 +70,8 @@
 }
 
 .keyboard-help-heading button {
+  display: grid;
+  place-items: center;
   min-width: 44px;
   min-height: 44px;
   padding: 0;
@@ -77,7 +79,6 @@
   border-radius: var(--radius-sm);
   background: transparent;
   color: var(--modal-action, var(--muted-foreground));
-  font: 18px/28px var(--font-sans);
   cursor: pointer;
 }
 
@@ -153,7 +154,7 @@
   cursor: pointer;
 }
 
-.keyboard-help-switch:focus-within {
+.keyboard-help-switch:has(input:focus-visible) {
   outline: 2px solid var(--accent);
 }
 

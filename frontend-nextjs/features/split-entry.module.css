@@ -76,12 +76,11 @@
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
   transform-origin: center;
   transition: transform 120ms var(--ease-out), background-color 150ms ease, color 150ms ease;
 }
 
-.add:enabled[data-pressed] { transform: scale(.98); }
+.add:enabled[data-pressed] { transform: scale(.98); opacity: 1; }
 .add:disabled { transition: none; }
 
 @media (prefers-reduced-motion: reduce) {
@@ -94,7 +93,7 @@
   line-height: 1;
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .add:hover { background: color-mix(in srgb, var(--modal-action, var(--accent)) 8%, transparent); }
 }
 

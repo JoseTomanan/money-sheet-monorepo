@@ -9,6 +9,10 @@
 - Follow the Radix Dialog patterns used by [Entry forms](frontend-nextjs/features/transactions.tsx) and [Fund Redistribution](frontend-nextjs/features/redistribution.tsx). Preserve keyboard focus, focus return, touch targets, reduced motion, and clearance around fixed controls.
 - Check affected views in light and dark at mobile and desktop widths. Use [shell navigation](frontend-nextjs/e2e/shell-navigation.spec.ts), [shortcuts](frontend-nextjs/e2e/shortcuts.spec.ts), and [Add Entry motion](frontend-nextjs/e2e/add-entry-motion.spec.ts) as examples. The [contributor guide](frontend-nextjs/README.md) covers static export checks and side-by-side Mock Mode comparisons.
 
+- Use Lucide React through the shared `Icon` component. Use 12 px for inline indicators and chevrons, 16 px for standard controls, and 20 px for the dock and floating actions. Icons use a stroke width of 2. Keep accessible names on the buttons or links. [Icon](frontend-nextjs/components/ui/icon.tsx)
+- Style the Entries Week Picker with the existing popover tokens. Radix anchors it to the trigger, keeps it within the viewport, and handles focus and dismissal. [Week Picker](frontend-nextjs/components/week-picker.tsx)
+- Compose bottom sheets with the local Radix-backed shadcn/ui Sheet. Fund Redistribution slides from the bottom on pointer or touch activation and fades the backdrop. Reduced motion fades both surfaces. Keyboard actions are immediate, and the shell restores focus after dismissal. [Sheet](frontend-nextjs/components/ui/sheet.tsx)
+
 ## Legacy Svelte reference
 
 The following conventions apply to the legacy app in `frontend/`.

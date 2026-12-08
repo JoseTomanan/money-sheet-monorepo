@@ -1,5 +1,7 @@
 "use client";
 
+import { ChevronDown, ChevronRight, ChevronUp, Minus } from "lucide-react";
+import { Icon } from "./ui/icon";
 import Link from "next/link";
 import { useFinancial } from "../lib/financial";
 import { CATEGORIES, CATEGORY_ORDER } from "../../frontend/src/lib/theme";
@@ -101,32 +103,65 @@ function PaceChart({
   );
 }
 
+function PaceLoading({ announce = false }: { announce?: boolean }) {
+  return (
+    <div
+      className="pace-chart"
+      role={announce ? "status" : undefined}
+      aria-label={announce ? "Loading statistics" : undefined}
+    >
+      <div className="summary-chart summary-skeleton" />
+      <div className="pace-legend pace-legend-loading">
+        <span className="summary-skeleton" />
+        <span className="summary-skeleton" />
+      </div>
+    </div>
+  );
+}
+
+function MonthChangeLoading({ announce = false }: { announce?: boolean }) {
+  return (
+    <div className="summary-change" aria-label={announce ? "Loading statistics" : undefined}>
+      <span className="summary-skeleton summary-change-skeleton" />
+    </div>
+  );
+}
+
 function SummaryLoading() {
   return (
     <div className="summary-page" role="status" aria-label="Loading your money sheet">
       <div className="summary-heading">
-        <div className="summary-skeleton summary-title-skeleton" />
+        <h1 aria-hidden="true"><span className="summary-skeleton summary-title-skeleton" /></h1>
+        <span className="summary-route-link summary-deeper">
+          <span className="summary-skeleton summary-route-skeleton" />
+        </span>
       </div>
       <div className="summary-columns">
         <div className="summary-card summary-list">
           {CATEGORY_ORDER.map((key) => (
             <div className="summary-row" key={key}>
               <div className="summary-name">
-                <div className="summary-skeleton summary-dot-skeleton" />
-                <div className="summary-skeleton summary-name-skeleton" />
+                <span className="summary-dot summary-skeleton" />
+                <span className="summary-skeleton summary-name-skeleton" />
               </div>
-              <div className="summary-skeleton summary-value-skeleton" />
+              <div className="summary-value">
+                <strong className="summary-money summary-total">
+                  <span className="summary-skeleton summary-value-skeleton" />
+                </strong>
+                <MonthChangeLoading />
+              </div>
             </div>
           ))}
         </div>
-        <div>
+        <section>
           <div className="summary-section-heading">
-            <div className="summary-skeleton summary-section-skeleton" />
+            <h2 aria-hidden="true"><span className="summary-skeleton summary-section-skeleton" /></h2>
+            <span className="summary-skeleton summary-pace-headline-skeleton" />
           </div>
-          <div className="summary-card pace-card pace-card-loading">
-            <div className="summary-skeleton pace-skeleton" />
+          <div className="summary-card pace-card">
+            <PaceLoading />
           </div>
-        </div>
+        </section>
       </div>
     </div>
   );
@@ -154,9 +189,7 @@ export function Summary() {
         <h1>Summary</h1>
         <Link className="summary-route-link summary-deeper" href="/summary/statistics/" aria-label="Deeper statistics">
           Deeper stats
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <polyline points="9 18 15 12 9 6" />
-          </svg>
+          <Icon glyph={ChevronRight} size="inline" />
         </Link>
       </div>
       <StatisticsStatus />
@@ -192,7 +225,7 @@ export function Summary() {
                     <div className="summary-change" role="group" aria-label={`This month: ${monthChange}`}>
                       <span aria-hidden="true">This month</span>
                       <span aria-hidden="true" className={change > 0 ? "summary-increase" : change < 0 ? "summary-decrease" : undefined}>
-                        {change > 0 ? "▲" : change < 0 ? "▼" : "–"}
+                        <Icon glyph={change > 0 ? ChevronUp : change < 0 ? ChevronDown : Minus} size="inline" />
                       </span>
                       <span aria-hidden="true">
                         <span className="summary-money" data-negative={change < 0 || undefined}>
@@ -201,7 +234,7 @@ export function Summary() {
                       </span>
                     </div>
                   ) : store.statsPending ? (
-                    <span className="summary-skeleton summary-change-skeleton" aria-label="Loading statistics" />
+                    <MonthChangeLoading announce />
                   ) : (
                     <span className="summary-row-unavailable">Statistics unavailable</span>
                   )}
@@ -219,6 +252,9 @@ export function Summary() {
                   {delta >= 0 ? `+${delta.toFixed(0)}% faster than usual` : `${Math.abs(delta).toFixed(0)}% slower than usual`}
                 </span>
               )}
+              {!store.hasStats && store.statsPending && (
+                <span className="summary-skeleton summary-pace-headline-skeleton" />
+              )}
             </span>
           </div>
           <div className="summary-card pace-card">
@@ -229,7 +265,7 @@ export function Summary() {
                 upToDay={upToDay}
               />
             ) : store.statsPending ? (
-              <div className="summary-skeleton pace-skeleton" role="status" aria-label="Loading statistics" />
+              <PaceLoading announce />
             ) : (
               <StatisticsUnavailable retry={() => void store.retrySync()} />
             )}

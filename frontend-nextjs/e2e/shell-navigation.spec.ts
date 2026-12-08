@@ -1,6 +1,26 @@
 import { test, expect } from "@playwright/test";
 import { interceptGas, seedConnection } from "./gas-fixture";
 
+test("dock links have visible labels and decorative icons", async ({ page }) => {
+  await page.goto("/");
+  const dock = page.getByRole("navigation", { name: "Main navigation" });
+  for (const label of ["Home", "Entries", "Summary"]) {
+    const link = dock.getByRole("link", { name: label, exact: true });
+    await expect(link).toBeVisible();
+    const icon = link.locator("svg");
+    await expect(icon).toHaveAttribute("aria-hidden", "true");
+    await expect(icon).toHaveCSS("width", "20px");
+    await expect(icon).toHaveAttribute("stroke-width", "2");
+  }
+
+  const commandIcon = page.getByRole("button", { name: "Command menu" }).locator("svg");
+  await expect(commandIcon).toHaveCSS("width", "16px");
+  await expect(commandIcon).toHaveAttribute("stroke-width", "2");
+  const entriesIcon = page.getByRole("link", { name: "All entries", exact: true }).locator("svg");
+  await expect(entriesIcon).toHaveCSS("width", "12px");
+  await expect(entriesIcon).toHaveAttribute("aria-hidden", "true");
+});
+
 test("Home empty latest card opens current Sunday week", async ({ page }) => {
   await page.clock.setFixedTime(new Date("2026-12-03T04:00:00Z"));
   await interceptGas(page);
@@ -80,6 +100,85 @@ for (const width of [390, 1280])
       ).toBe("column");
     });
   }
+
+test.describe("touch controls", () => {
+  test.use({ viewport: { width: 390, height: 700 }, hasTouch: true, isMobile: true });
+
+  test("shows a subdued fill on touch-down and clears it on cancel", async ({ page }) => {
+    await page.goto("/");
+    const entries = page
+      .getByRole("navigation", { name: "Main navigation" })
+      .getByRole("link", { name: "Entries" });
+    const box = (await entries.boundingBox())!;
+    const point = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    const idleFill = await entries.evaluate((link) => getComputedStyle(link).backgroundColor);
+    const cdp = await page.context().newCDPSession(page);
+
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [point] });
+    await expect(entries).toHaveAttribute("data-pressed", "");
+    await expect(entries).not.toHaveCSS("background-color", idleFill);
+    await expect(entries).toHaveCSS("box-shadow", "none");
+    await expect(entries).toHaveCSS("-webkit-tap-highlight-color", "rgba(0, 0, 0, 0)");
+    await expect(page).toHaveURL(/\/$/);
+
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchCancel", touchPoints: [] });
+    await expect(entries).toHaveCSS("background-color", idleFill);
+    await entries.tap();
+    await expect(page).toHaveURL(/\/entries\//);
+  });
+
+  for (const colorScheme of ["light", "dark"] as const) {
+    test(`shell and Entries controls give immediate press feedback in ${colorScheme} mode`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+      await page.goto("/entries/");
+      const cdp = await page.context().newCDPSession(page);
+      const settings = page.getByRole("button", { name: "Settings" });
+      const select = page.getByRole("button", { name: "Enter bulk-select mode" });
+      const controls = [
+        [settings, "background-color"],
+        [page.getByRole("button", { name: /^Sync status:/ }), "background-color"],
+        [page.getByRole("button", { name: "Add entry", exact: true }), "opacity"],
+        [page.getByRole("button", { name: "Redistribute", exact: true }), "background-color"],
+        [select, "background-color"],
+        [page.getByRole("button", { name: /^Choose week/ }), "background-color"],
+        [page.locator("[data-entry-row]").first(), "opacity"],
+      ] as const;
+
+      for (const [control, feedback] of controls) {
+        await expect(control).toBeEnabled();
+        await control.scrollIntoViewIfNeeded();
+        const box = (await control.boundingBox())!;
+        const point = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+        const idle = await control.evaluate((element, property) => {
+          const style = getComputedStyle(element);
+          return { feedback: style.getPropertyValue(property), shadow: style.boxShadow };
+        }, feedback);
+
+        await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [point] });
+        await expect(control).toHaveAttribute("data-pressed", "");
+        await expect(control).not.toHaveCSS(feedback, idle.feedback);
+        await expect(control).toHaveCSS("box-shadow", idle.shadow);
+        await expect(control).toHaveCSS("outline-style", "none");
+        await expect(control).toHaveCSS("-webkit-tap-highlight-color", "rgba(0, 0, 0, 0)");
+        await expect(control).toHaveCSS("user-select", "none");
+
+        await cdp.send("Input.dispatchTouchEvent", { type: "touchCancel", touchPoints: [] });
+        await expect(control).not.toHaveAttribute("data-pressed");
+        await expect(control).toHaveCSS(feedback, idle.feedback);
+      }
+
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+      await settings.tap();
+      const dialog = page.getByRole("dialog", { name: "Settings" });
+      await expect(dialog).toBeVisible();
+      await expect(dialog.getByRole("textbox", { name: "GAS URL" })).toHaveCSS("user-select", "auto");
+      await dialog.getByRole("button", { name: "Close settings" }).tap();
+      await expect(dialog).toBeHidden();
+      await select.tap();
+      await expect(page.getByRole("checkbox").first()).toBeVisible();
+    });
+  }
+});
 
 test("Scroll to top follows reduced motion and hides at the top", async ({
   page,

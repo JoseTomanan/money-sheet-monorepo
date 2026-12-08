@@ -1,4 +1,6 @@
 "use client";
+import { ArrowUpDown, Check, Plus, Trash2 } from "lucide-react";
+import { Icon } from "./ui/icon";
 import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -275,13 +277,7 @@ export function Entries() {
           disabled={!selectedEntries.length}
           onClick={(event) => openBulkDelete(event.currentTarget)}
         >
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <polyline points="3 6 5 6 21 6" />
-            <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
-            <path d="M10 11v6" />
-            <path d="M14 11v6" />
-            <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
-          </svg>
+          <Icon glyph={Trash2} size="inline" />
           Delete
         </button>
       </div>
@@ -294,13 +290,10 @@ export function Entries() {
           className="entries-redistribute"
           disabled={store.loading}
           onClick={(e) =>
-            shell.openOverlay("redistribute", undefined, e.currentTarget)
+            shell.openOverlay("redistribute", e.detail > 0 ? "pointer" : "keyboard", e.currentTarget)
           }
         >
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M7 16V4m0 0L3 8m4-4 4 4" />
-            <path d="M17 8v12m0 0 4-4m-4 4-4-4" />
-          </svg>
+          <Icon glyph={ArrowUpDown} />
           Redistribute
         </button>
         {selectMode ? (
@@ -447,7 +440,7 @@ export function Entries() {
                             ? toggle(entry.id)
                             : shell.openOverlay(
                                 "edit-entry",
-                                entry,
+                                { entry, pointer: e.detail > 0 },
                                 e.currentTarget,
                                 selectButton.current,
                               );
@@ -466,9 +459,7 @@ export function Entries() {
                       {selectMode && (
                         <span className="bulk-checkbox" aria-hidden="true">
                           {selected.has(entry.id) && (
-                            <svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                              <polyline points="2 6 5 9 10 3" />
-                            </svg>
+                            <Icon glyph={Check} size="inline" />
                           )}
                         </span>
                       )}
@@ -487,11 +478,13 @@ export function Entries() {
                 className={
                   "entries-add" + (entries.length && !store.error ? " entries-add-populated" : "")
                 }
+                aria-label="+ Add Entry"
                 onClick={(e) =>
                   shell.openOverlay("add-entry", undefined, e.currentTarget)
                 }
               >
-                + ADD ENTRY
+                <Icon glyph={Plus} size="inline" />
+                ADD ENTRY
               </button>
             )}
           </div>
