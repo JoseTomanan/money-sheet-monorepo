@@ -1,11 +1,13 @@
 ---
 name: money-sheet-nextjs
-description: Work on the staging Next.js frontend: find App Router pages, React components and shared financial workflows; preview Mock Mode and choose unit, static export, or browser checks.
+description: Work on the Next.js frontend. Find App Router pages, React components, and shared financial workflows, preview Mock Mode, and choose unit, static export, or browser checks.
 ---
 
 # Next.js frontend
 
-Read `CONTEXT.md`, `DESIGN.md`, and `frontend-nextjs/README.md` first. The README is the source of truth for setup, ports, static export, fixture-only storage compatibility, intercepted GAS, and same-clock comparison with the Svelte reference. Use Node 24 and install dependencies separately in each package. The Next package is a staging sibling, not the deployed Svelte app.
+> **Next.js cutover draft (#395).** This skill describes the repository after cutover. Today Next.js is on `staging-nextjs`, and `main` still publishes Svelte to GitHub Pages.
+
+`frontend-nextjs/` is the production frontend on `main`. Read `CONTEXT.md`, `DESIGN.md`, and `frontend-nextjs/README.md` first. The contributor guide covers setup, static export, storage fixtures, intercepted GAS, and comparison with the legacy Svelte reference. Use Node 24 and install dependencies inside each package.
 
 ## Locate and change
 

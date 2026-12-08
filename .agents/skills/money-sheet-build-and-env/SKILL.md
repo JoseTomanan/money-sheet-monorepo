@@ -5,12 +5,14 @@ description: Recreate the money-sheet-monorepo working environment from scratch 
 
 # Build and environment setup
 
+> **Next.js cutover draft (#395).** This skill describes the repository after cutover. Today Next.js is on `staging-nextjs`, and `main` still publishes Svelte to GitHub Pages.
+
 Recreate the working environment from a fresh clone to green checks. All paths relative to the repo root. Facts date-stamped (as of 2026-07-10).
 
 
-## Next.js staging sibling
+## Production frontend
 
-`frontend-nextjs/` is another independent package on `staging-nextjs`. Use Node 24, `npm ci`, `npm run typecheck`, `npm test`, `npm run build`, and `npm run test:e2e` from that package. Next dev uses 3111; browser tests serve the export at `/` on 3112 or `NEXT_TEST_PORT`. Svelte retains port 1111 and `/money-sheet-monorepo/`. See [the Next.js contributor guide](../../../frontend-nextjs/README.md) and [Next.js skill](../money-sheet-nextjs/SKILL.md) for Mock Mode, fixture-only storage compatibility and credential-free intercepted GAS checks. `.github/workflows/nextjs-ci.yml` is the Next CI source of truth.
+`frontend-nextjs/` is the production frontend on `main`. Use Node 24. See the [Next.js contributor guide](../../../frontend-nextjs/README.md) for local development on port 3111, static export checks on port 3112, and credential-free fixtures.
 
 ## Prerequisites
 
@@ -25,7 +27,7 @@ Recreate the working environment from a fresh clone to green checks. All paths r
 There is NO root `package.json`. Install each package separately:
 
 ```bash
-cd clasp && npm install && cd ../frontend && npm install && cd ../tests && npm install
+cd clasp && npm install && cd ../frontend-nextjs && npm ci && cd ../frontend && npm install && cd ../tests && npm install
 ```
 
 ## Existing package verification
@@ -33,10 +35,11 @@ cd clasp && npm install && cd ../frontend && npm install && cd ../tests && npm i
 | Package | cwd | Commands |
 |---|---|---|
 | clasp (GAS backend) | `clasp/` | `npx tsc --noEmit` · `npm run test:run` · `npm run build` (= `tsc && node scripts/strip-exports.js` → `dist/`) |
-| frontend (Svelte 5 SPA) | `frontend/` | `npm run check` (svelte-check) · `npm run test:run` · `npm run build` · `npm run dev -- --port 1111` |
+| Production Next.js | `frontend-nextjs/` | `npm run typecheck` · `npm test` · `npm run build` · `npm run dev` |
+| Legacy Svelte | `frontend/` | `npm run check` · `npm run test:run` · `npm run build` · `npm run dev -- --port 1111` |
 | tests (live integration) | `tests/` | `npm run typecheck` · `npm test` (needs `tests/.env` — see below; hits the REAL sheet, run deliberately) |
 
-**Port 1111 is law.** `frontend/vite.config.ts` sets `port: 1111, strictPort: true`. If port 1111 is already listening, it IS this project's dev server — reuse it; never start another server or use a different port. Playwright e2e (`frontend/playwright.config.ts`) auto-starts/reuses the same server with `VITE_MOCK=true`.
+The legacy Svelte server uses strict port 1111. Reuse its existing server if the port is occupied. Next.js development uses port 3111.
 
 ## Environment files (all gitignored — NEVER commit or print contents)
 
@@ -65,15 +68,14 @@ Without any `.env`, the frontend still works in Mock Mode; `tests/` cannot run a
 | strict mode differs | `clasp/tsconfig.json` `strict: true`; `frontend/tsconfig.json` `strict: false`. Code moved between packages may newly fail (or newly pass) checks. |
 | jsdom + matchMedia stub | Frontend unit tests run in `environment: "jsdom"` with `setupFiles: ["./src/test-setup.ts"]`, which stubs `window.matchMedia` (jsdom lacks it). A test bypassing this setup file dies with `matchMedia is not a function`. |
 | `clasp/dist/` is generated | Never hand-edit; never `clasp push` without `npm run build` first (strip-exports removes `export ` keywords and relative imports — GAS has no module loader). Rationale and gates: `money-sheet-change-control`. |
-| AGENTS.md deploy branch is stale | Root AGENTS.md says deploy on push to `master`; all workflows actually trigger on `main`. |
 
 ## Green-environment checklist
 
-- [ ] `node --version` → v20.x
+- [ ] `node --version` reports Node 24 for Next.js.
 - [ ] `cd clasp && npx tsc --noEmit && npm run test:run` → 0 errors, all tests pass
 - [ ] `cd frontend && npm run check && npm run test:run` → 0 errors (parity tests prove clasp/ is wired)
 - [ ] `cd tests && npm run typecheck` → 0 errors (CI runs only typecheck here; `npm test` needs live creds)
-- [ ] `cd frontend && npm run dev -- --port 1111` → serves at http://localhost:1111 (Mock Mode banner if no creds)
+- [ ] `cd frontend-nextjs && npm run dev` opens at `http://localhost:3111/` and shows Mock Mode in a fresh browser context.
 
 ## When NOT to use this skill
 

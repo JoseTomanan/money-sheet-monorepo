@@ -80,11 +80,11 @@ for (const width of [390, 1280]) {
     });
 
     try {
-      await page.goto("/");
-      await page.getByRole("link", { name: "Entries", exact: true }).click();
-      const loading = page.getByRole("status", { name: "Loading your money sheet" });
+      await page.goto("/entries/?week=2026-11-29");
+      const loading = page.locator(".loading-entries").and(page.getByRole("status", { name: "Loading your money sheet" }));
       await expect(loading).toBeVisible();
       await expect(loading.getByRole("button")).toHaveCount(0);
+      await expect(loading.locator(".entry").first()).toBeVisible();
       const regions = [".entries-heading", ".entries-direction", ".entry"];
       const measure = () => Promise.all([
         page.locator(".topbar").boundingBox(),
@@ -96,6 +96,7 @@ for (const width of [390, 1280]) {
       await expect(page.getByRole("heading", { name: "Entries" })).toBeVisible();
       await expect(page.getByRole("button", { name: /Choose week/ })).toBeVisible();
       await expect(page.getByRole("group", { name: "Category" }).getByRole("button", { name: /Food/ })).toBeVisible();
+      await expect(page.getByText("Lunch", { exact: true })).toBeVisible();
       await expect(loading).toHaveCount(0);
       expect(await measure()).toEqual(before);
     } finally {

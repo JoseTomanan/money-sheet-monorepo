@@ -1,5 +1,7 @@
 # Domain Glossary
 
+> **Next.js cutover draft (#395).** The frontend references below describe the repository after cutover. Today Next.js is on `staging-nextjs`, and `main` still publishes Svelte to GitHub Pages.
+
 ## Entry
 A single financial transaction. One row in the INCOMING/OUTGOING sheet. Fields: date, tag, main category (formula-resolved), description, direction, amount, entry ID, and a write-once Mutation ID. The unit of all reads and writes via the GAS API. Amount is normally positive, but the manual entry form permits typing a negative amount or zero directly on **either** direction (ADR-0012) — most commonly to indicate a redistribution drain on an Incoming Entry (see Fund Redistribution), but not restricted to that case. See Amount Field for where that rule lives. Entries in the sheet are ordered chronologically by date; a newly added Entry, or an existing Entry whose date changes, follows existing Entries on the same date. Within a date, display order follows the Entry's 1-based sheet row position (not Entry ID) — dragging rows in the sheet reorders the website to match; an Entry not yet written to the sheet (optimistic or offline-queued) has no row and sorts last in its date group until confirmed.
 
@@ -76,7 +78,7 @@ focus without committing a Tag; native activation preserves optional Subcategory
 and bare Outgoing Category semantics.
 
 Character shortcuts (Shift+N, ?, G sequences) default on and can be disabled
-together in Settings or contextual help. The `ms_character_shortcuts` localStorage
+together in Settings or contextual help. The `next_ms_character_shortcuts` localStorage
 key stores this browser/device preference (`false` disables; absent defaults on),
 independently of the Connection and Config sheet. Visible help and ordinary
 traversal/Ctrl/Cmd shortcuts remain usable. See README for the complete bindings.
@@ -94,7 +96,7 @@ The non-character binding remains available when character shortcuts are disable
 A runtime demo state in which the app runs entirely on in-memory fixture data (see `mock.ts`) rather than a real spreadsheet. Mock Mode activates automatically for first-time visitors who have no Connection saved — serving as a portfolio showcase. It is suppressed permanently once the user opts out (see Mock Dismissal). All CRUD operations work in Mock Mode but mutations are ephemeral: they live only for the current page session and are discarded on exit or reload.
 
 ## Mock Dismissal
-The permanent opt-out from Mock Mode. Recorded as a truthy value under the `ms_mock_dismissed` key in localStorage. Once set, Mock Mode never activates again — even if the Connection is later cleared. Set explicitly when the user clicks "Exit" on the Mock Banner, or implicitly on first boot when a Connection is already present (migration path for existing users).
+The permanent opt-out from Mock Mode. Next.js records it under `next_ms_mock_dismissed` in browser storage. The legacy Svelte app uses `ms_mock_dismissed`. The flag is set when the user exits Mock Mode or on startup when a Connection is already present. Clearing the Connection preserves the flag.
 
 ## Local Entry
 An Entry that is visible in the app's UI but has not yet been confirmed written to the spreadsheet. Holds a temporary negative integer ID until it syncs and receives a real Entry ID from GAS. Displayed with standard Entry styling, with sync status available through the sync dot. A Local Entry exists because its originating mutation was queued in the Offline Queue rather than successfully sent.
@@ -120,7 +122,7 @@ the existing queue owner. Delivery runs only while the app is open.
 
 One small floating status dot stays in the viewport's upper-left corner, respecting
 device safe areas, with saturated green/blue/red colors, a minimal `shadow-xs`, and
-a keyboard/touch-accessible status modal (bits-ui Dialog). Color-coded status text
+a keyboard/touch-accessible status modal. Color-coded status text
 appears only inside the modal, alongside the full explanation and recovery action.
 The modal contains focus, closes with Escape or its close button, and restores focus
 to the dot; opening or closing it sends no requests. Background transitions update
@@ -161,9 +163,9 @@ pointer activation, with its backdrop fading at the same time. Keyboard and
 unprovenanced activations are immediate; keyboard input interrupts motion.
 Reduced motion replaces scale with an 80 ms fade. A mouse or pen backdrop
 press dismisses only after the click completes; cancelled presses do not dismiss.
-Bits UI retains modal focus, isolation, and scroll-lock ownership (#272).
+The dialog primitive owns modal focus, isolation, and scroll lock. Next.js uses Radix Dialog, and the legacy Svelte app uses Bits UI (#272).
 
-Frontend workflow rules are exposed by plain TypeScript createEntryWorkflow and createRedistributionWorkflow, with Svelte rune factories supplying reactive drafts. createConnectionWorkflow owns saved credentials and change notifications through injected storage; createFinancialWorkflow owns the financial lifecycle through an injected environment and exposes subscribe/getSnapshot for external-store consumers; the Svelte store supplies reactive state and browser dependencies. The queue remains the durable delivery owner, and the application creates one active financial owner. The existing Svelte entry points remain:
+The plain TypeScript `createEntryWorkflow` and `createRedistributionWorkflow` expose frontend workflow rules. `createConnectionWorkflow` owns saved credentials and change notifications through injected storage. `createFinancialWorkflow` owns the financial lifecycle through an injected environment and exposes `subscribe` and `getSnapshot`. The Next.js root layout mounts one `FinancialProvider` that subscribes across routes. The queue owns durable delivery. The legacy Svelte store supplies its own reactive state and browser dependencies through these same workflows. The following details describe the legacy Svelte rendering adapters:
 `createEntryForm` owns Entry drafts and `EntryMutation` construction;
 `createRedistributionForm` owns Fund Redistribution draft reset, validity, and
 the ordered negative-source/positive-target Incoming pair. The rendering adapters
@@ -178,8 +180,9 @@ not a new ViewModel framework; store/queue ownership and ADR-0018 remain unchang
 
 ## Offline Queue
 
-Queues and cached financial snapshots are destination-scoped under `ms_queue:v2:<JSON URL>` and `ms_cache:v2:<JSON URL>`. Returning to the exact URL restores its own work with original Mutation IDs. Mock Mode uses ephemeral work and never consumes real queues or writes real snapshots. Unknown-origin legacy `ms_queue` bytes are retained in one quarantine, excluded from automatic delivery and display; Settings requires explicit confirmation of their original saved URL before association. Unknown-origin legacy cache is never displayed. The `ms_queue_legacy_owner` recovery journal makes confirmed association resumable after interruption (ADR-0017).
-The ordered list of pending mutations (addEntry, addEntries, updateEntry, deleteEntry), persisted in localStorage (`ms_queue`) before delivery so it survives page reloads and ambiguous timeouts. The Offline Queue owns persistence, Mutation ID lifetime, submission, replay coordination, and frozen-new-save enforcement; storage errors are reported instead of acknowledged as durable saves (ADR-0004, issue #220). Drained in order when connectivity is restored — either automatically on the browser `online` event, or manually via a "Sync now" trigger. Coalescing rules apply to confirmed-entry edits/deletes. A failed new Entry save is immutable because its request may already have committed before the browser timed out: its single `add` or self-contained `addBatch` queue item retains the original Mutation ID and payload, and its Local Entries are **frozen** (read-only) until sync (ADR-0013).
+Next.js scopes its queue and cache to the exact Connection URL under `next_ms_queue:v2:<JSON URL>` and `next_ms_cache:v2:<JSON URL>`. Legacy Svelte uses the corresponding keys without `next_`. Returning to the exact URL restores its work with the original Mutation IDs. Mock Mode keeps its work in memory. Each app quarantines older pending work of unknown origin within its own storage namespace until the user confirms the original destination in Settings. A recovery journal makes confirmed association resumable after interruption (ADR-0017).
+
+The Offline Queue is the ordered list of pending mutations (`addEntry`, `addEntries`, `updateEntry`, `deleteEntry`). It persists before delivery and survives page reloads and ambiguous timeouts. It owns Mutation ID lifetime, submission, replay coordination, and frozen-new-save enforcement. Storage errors are reported to the user (ADR-0004, issue #220). Work drains in order on reconnection or through **Sync now**. Coalescing applies to confirmed Entry edits and deletes. Failed new saves retain the original payload and Mutation ID, and their Local Entries stay frozen until sync (ADR-0013).
 
 ## Sheets
 

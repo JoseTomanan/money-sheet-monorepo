@@ -5,14 +5,15 @@ description: Runbook for running, building, deploying, and operating money-sheet
 
 # Run and operate money-sheet-monorepo
 
-The independently installed packages include `clasp/` (Google Apps Script backend), `frontend/` (Svelte 5 + Vite SPA), `frontend-nextjs/` (staging Next.js frontend), and `tests/` (integration tests). No root workspace — always `cd` into the package first. All facts below verified 2026-07-10.
+> **Next.js cutover draft (#395).** This skill describes the repository after cutover. Today Next.js is on `staging-nextjs`, and `main` still publishes Svelte to GitHub Pages.
 
+Use `frontend-nextjs/` for the production frontend, `frontend/` for the legacy Svelte app and shared workflows, `clasp/` for GAS, and `tests/` for integration tests. Run commands from the relevant package.
 
-## Next.js staging sibling
+## Production frontend
 
-`frontend-nextjs/` is another independent package on `staging-nextjs`. Use Node 24, `npm ci`, `npm run typecheck`, `npm test`, `npm run build`, and `npm run test:e2e` from that package. Next dev uses 3111; browser tests serve the export at `/` on 3112 or `NEXT_TEST_PORT`. Svelte retains port 1111 and `/money-sheet-monorepo/`. See [the Next.js contributor guide](../../../frontend-nextjs/README.md) and [Next.js skill](../money-sheet-nextjs/SKILL.md) for Mock Mode, fixture-only storage compatibility and credential-free intercepted GAS checks. `.github/workflows/nextjs-ci.yml` is the Next CI source of truth.
+`frontend-nextjs/` is the production frontend on `main`. Use Node 24. See the [Next.js contributor guide](../../../frontend-nextjs/README.md) for local development on port 3111, static export checks on port 3112, and credential-free fixtures.
 
-## Dev server
+## Legacy Svelte dev server
 
 ```bash
 cd frontend && npm run dev -- --port 1111
@@ -36,20 +37,17 @@ Real credentials live only in gitignored local files (`frontend/.env`); `fronten
 
 | Package | Command (from package dir) | Output | Notes |
 |---|---|---|---|
-| frontend | `npm run build` | `frontend/dist/` | Vite, `base: "/money-sheet-monorepo/"` — assets 404 if served from a different path |
+| Production Next.js | `npm run build` | `frontend-nextjs/out/` | Static export |
+| Legacy Svelte | `npm run build` | `frontend/dist/` | Vite with base `/money-sheet-monorepo/` |
 | clasp | `npm run build` | `clasp/dist/` | `tsc` then `scripts/strip-exports.js` (strips `export` keywords so files work as GAS globals). **`clasp/dist/` is generated and gitignored — NEVER hand-edit it or push without building**; see `money-sheet-change-control` |
 
 ## Deploys
 
-**Automatic (normal path)** — GitHub Actions on push to `main`, path-filtered (root AGENTS.md says `master` — stale; all workflows trigger on `main`):
+Production uses the static export from `frontend-nextjs/out/`. See the [contributor guide](../../../frontend-nextjs/README.md) for build and export checks. The GAS workflow runs after a pull request with `clasp/**` changes merges to `main`.
 
 | Workflow | Trigger paths | What it does |
 |---|---|---|
-| `.github/workflows/gas-deploy.yml` ("Deploy GAS") | `clasp/**` | `npm run build` → `npx @google/clasp push -f` → `npx @google/clasp deploy --deploymentId <pinned id hardcoded in the workflow>` |
-| `.github/workflows/pages-deploy.yml` ("Deploy Frontend") | `frontend/**` | Build → GitHub Pages (`actions/deploy-pages`) |
-| `vercel.json` (repo root) | Vercel's own git integration | Alternate host of the same `frontend/dist` build |
-
-Both workflows also support manual `workflow_dispatch` (`gh workflow run gas-deploy.yml`).
+| `.github/workflows/gas-deploy.yml` ("Deploy GAS") | `clasp/**` | Build, verify, push, and redeploy the personal and template-bound Apps Script targets using the environment-configured deployment IDs |
 
 **CRITICAL — versioned deployment model.** `clasp push` only updates the script project's *source* (what the editor shows / HEAD deployment). The public `/exec` web-app URL is bound to a **pinned deployment** and serves a frozen *version* until that deployment is redeployed. So after any `doGet`/`doPost` change: pushing is NOT enough — `clasp deploy --deploymentId <pinned>` must run to cut a new version onto the same URL. CI does this; a manual `npm run push` does NOT. Full model: `sheets-gas-reference`.
 
@@ -85,17 +83,17 @@ curl -sL -H "Content-Type: text/plain" -d '{"action":"validate","secret":"'$API_
 
 All four GET actions (`getEntries`, `getMaster`, `getCategories`, `getConfig`) are unauthenticated; every mutation POSTs `Content-Type: text/plain`. Error envelope: `{ok:false, error, code, message}`, `code ∈ auth|validation|not_found|internal`. Full curl anatomy per action, envelope semantics, and cold-start expectations: [REFERENCE.md](REFERENCE.md).
 
-Check deploy status: `gh run list --limit 5` (workflow names: "Deploy GAS", "Deploy Frontend", "CI").
+Check recent workflows with `gh run list --limit 5`.
 
 ## Artifact map
 
 | Path | What | Committed? |
 |---|---|---|
-| `frontend/dist/` | Pages/Vercel payload | no (gitignored) |
+| `frontend-nextjs/out/` | Next.js static export | no (gitignored) |
+| `frontend/dist/` | Legacy Svelte build | no (gitignored) |
 | `clasp/dist/` | GAS push payload (generated) | no |
 | `frontend/coverage/` | vitest coverage HTML — **stale** (last generated 2026-06-15 as of 2026-07-10) | no |
 | `frontend/test-results/`, `frontend/playwright-report/` | Playwright artifacts | no |
-| GitHub Pages URL | `https://<owner>.github.io/money-sheet-monorepo/` (repo: JoseTomanan/money-sheet-monorepo) | — |
 
 ## When NOT to use this skill
 

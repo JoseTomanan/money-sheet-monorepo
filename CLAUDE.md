@@ -1,14 +1,16 @@
 # CLAUDE.md
 
-A personal finances tracker. Google Apps Script (GAS) backend exposing an HTTP API over a Google Sheets spreadsheet; Svelte 5 frontend deployed to GitHub Pages.
+> **Next.js cutover draft (#395).** This guide describes the repository after cutover. Today Next.js is on `staging-nextjs`, and `main` still publishes Svelte to GitHub Pages.
+
+A personal finance tracker with a static Next.js frontend and a Google Apps Script (GAS) backend exposing an HTTP API over a Google Sheets spreadsheet.
 
 ## Repo structure
 
 ```
 money-sheet-monorepo/
 ├── clasp/          # GAS TypeScript source — independent package
-├── frontend/       # Svelte 5 + Vite + Tailwind v4 — independent package
-├── frontend-nextjs/ # Next.js staging sibling, independent package
+├── frontend-nextjs/ # Production Next.js App Router frontend
+├── frontend/       # Legacy Svelte app and shared TypeScript workflows
 ├── CONTEXT.md      # Domain glossary — read this first
 └── docs/adr/       # Architecture decision records
 ```
@@ -76,7 +78,13 @@ A per-subcategory-level `getStats`/STATS breakdown, with a
 
 **Auth**: shared secret passed as `body.secret` in POST requests. Stored in GAS Script Properties as `API_SECRET`. OAuth is deferred.
 
-## frontend/
+## frontend-nextjs/
+
+The production frontend on `main` uses Next.js App Router and static export. Read the [contributor guide](frontend-nextjs/README.md), [DESIGN.md](DESIGN.md), and the [Next.js skill](.agents/skills/money-sheet-nextjs/SKILL.md) before changing it. Use Node 24. `npm run dev` serves at `/` on port 3111. `npm run build` writes `out/`, and `npm run test:e2e` serves that export on port 3112 by default.
+
+Use native Next navigation. The routing boundary translates supported Svelte hash links, and the Entries page owns the selected Sunday week through its URL. The root layout mounts one financial provider across routes. It composes the shared framework-independent TypeScript workflows in `frontend/src/lib/`.
+
+## frontend/ (legacy Svelte)
 
 Svelte 5 + Vite + Tailwind v4. No SvelteKit. Single-page app; view switching via component switcher if multi-view is needed.
 
@@ -101,14 +109,10 @@ selection; do not introduce SvelteKit or browser-path routing.
 - All data fetching is client-side via `fetch()` to the GAS web app URL
 - GAS URL and API secret stored as Vite env vars (`VITE_GAS_URL`, `VITE_API_SECRET`)
 
-## frontend-nextjs/ (staging-nextjs)
-
-The independently installed Next.js App Router sibling is an in-progress port. Read [its contributor guide](frontend-nextjs/README.md), [DESIGN.md](DESIGN.md), and the [money-sheet-nextjs skill](.agents/skills/money-sheet-nextjs/SKILL.md) before changing it. Use Node 24; `npm run dev` serves port 3111. Its export is served at `/` on port 3112 by the browser test server, independently of the Svelte reference at port 1111 and `/money-sheet-monorepo/`. For static checks, fixtures, storage isolation, and same-clock comparisons follow the guide. The existing Svelte deployment remains authoritative until a separate deployment decision.
-
 ## Deployment
 
 - **GAS**: after a PR with `clasp/**` changes is merged into `main`, GitHub Actions builds, tests, pushes, redeploys, and smoke-tests both the personal and template-bound Apps Script projects. Target IDs come from the `gas-personal` and `gas-template` GitHub environments; both use the `CLASP_CREDENTIALS` secret. Direct pushes and manual dispatch do not deploy (ADR-0015).
-- **Frontend**: GitHub Actions builds `frontend/` and deploys `dist/` to GitHub Pages
+- **Frontend** builds the static export from `frontend-nextjs/` on `main`. See the [contributor guide](frontend-nextjs/README.md) for the build and export checks.
 
 ## ADRs
 
@@ -116,6 +120,7 @@ The independently installed Next.js App Router sibling is an in-progress port. R
 - `docs/adr/0002` — GAS HTTP API + shared-secret write auth
 - `docs/adr/0003` — Plain Svelte 5 + Vite, no SvelteKit
 - `docs/adr/0006` — Tailwind CSS usage rules (utilities, `@apply`, `group-*`, inline `style=`)
+- `docs/adr/0020` — Next.js architecture, static export, and storage isolation during staging
 
 ## Agent skills
 

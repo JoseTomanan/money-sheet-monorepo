@@ -1,23 +1,27 @@
 # Next.js contributor guide
 
-`frontend-nextjs/` is the independently installed Next.js App Router sibling on `staging-nextjs`. `frontend/` remains the runnable Svelte reference and the deployed GitHub Pages app. The Next port is in progress. Read [DESIGN.md](../DESIGN.md), [CONTEXT.md](../CONTEXT.md), [ADR-0020](../docs/adr/0020-nextjs-staging-frontend.md), and the [repo-specific Next.js skill](../.agents/skills/money-sheet-nextjs/SKILL.md) before changes.
+> **Next.js cutover draft (#395).** This guide describes the repository after cutover. Today Next.js is on `staging-nextjs`, and `main` still publishes Svelte to GitHub Pages.
+
+`frontend-nextjs/` is the production Next.js App Router frontend on `main`. `frontend/` contains the runnable legacy Svelte reference and the shared plain TypeScript workflows. Before changing the frontend, read [DESIGN.md](../DESIGN.md), [CONTEXT.md](../CONTEXT.md), and the [Next.js skill](../.agents/skills/money-sheet-nextjs/SKILL.md). [ADR-0020](../docs/adr/0020-nextjs-staging-frontend.md) records the architecture established during staging.
 
 ## Install, run, and check
 
-Use Node 24 (the Next CI version), with the complete repository checked out. Install each package separately. There is no root npm workspace. In separate terminals:
-
-```sh
-cd frontend
-npm ci
-VITE_MOCK=true npm run dev -- --port 1111
-# http://localhost:1111/money-sheet-monorepo/
-```
+Use Node 24 and check out the complete repository. Install dependencies inside each package. Start with the production frontend:
 
 ```sh
 cd frontend-nextjs
 npm ci
 npm run dev
 # http://localhost:3111/
+```
+
+For a parity comparison, run the legacy reference in a separate terminal:
+
+```sh
+cd frontend
+npm ci
+VITE_MOCK=true npm run dev -- --port 1111
+# http://localhost:1111/money-sheet-monorepo/
 ```
 
 On PowerShell, run `$env:VITE_MOCK = "true"; npm.cmd run dev -- --port 1111` for Svelte so the port argument reaches Vite. Use fresh browser contexts for first-run Mock Mode. Svelte dev credentials can otherwise auto-connect. Port 1111 belongs to Svelte and is strict. Reuse its existing server when occupied. Next dev uses 3111. To run another Next worktree while 3111 is occupied, run `npx next dev -p 3113` from that worktree's `frontend-nextjs/` directory, choosing any free port. Start each server from the intended worktree and verify its origin before comparing. The Next static browser suite uses port 3112 by default. Set `NEXT_TEST_PORT` for independent test instances.
@@ -68,7 +72,7 @@ Inspect both at the same viewport and theme. This compares synthetic data.
 
 ## Where to work
 
-App Router pages live under `app/`, with shared layout and styles in `app/layout.tsx` and `app/globals.css`. `components/` holds React views and shell UI. `features/` registers feature behavior, and `lib/` holds routing and provider seams. Follow existing React components and Radix primitives. The root layout hosts one `FinancialProvider` in `lib/financial.tsx`, which composes the shared plain TypeScript workflows in `frontend/src/lib/` and owns the Connection lifetime. `lib/shell-contract.tsx` supplies command and overlay registration and focus restoration. Use native Next navigation. `lib/routing.mjs` handles supported legacy hash links. On integrated staging, routes include `/`, `/entries/?week=YYYY-MM-DD`, `/summary/`, and `/summary/statistics/`.
+App Router pages live under `app/`, with shared layout and styles in `app/layout.tsx` and `app/globals.css`. `components/` holds React views and shell UI. `features/` registers feature behavior, and `lib/` holds routing and provider seams. Follow existing React components and Radix primitives. The root layout hosts one `FinancialProvider` in `lib/financial.tsx`, which composes the shared plain TypeScript workflows in `frontend/src/lib/` and owns the Connection lifetime. `lib/shell-contract.tsx` supplies command and overlay registration and focus restoration. Use native Next navigation. `lib/routing.mjs` handles supported legacy hash links. The main routes are `/`, `/entries/?week=YYYY-MM-DD`, `/summary/`, and `/summary/statistics/`.
 
 Browser-to-GAS transport and sheet-derived metrics remain shared architectural constraints: see [ADR-0002](../docs/adr/0002-gas-http-api-with-shared-secret.md), [ADR-0011](../docs/adr/0011-stats-sheet-derived-metrics.md), [ADR-0017](../docs/adr/0017-connection-financial-lifetimes.md), and [ADR-0018](../docs/adr/0018-durable-admission-background-sync.md). Local admission and later delivery are separate. Preserve destination-scoped queue and cache behavior.
 
@@ -80,6 +84,6 @@ Browser-to-GAS transport and sheet-derived metrics remain shared architectural c
 
 ## Generated agent instructions
 
-The installed Next CLI can generate `frontend-nextjs/AGENTS.md` during `next dev`. In the independent scratch walkthrough it appeared as an untracked local file. Inspect `git status` after those commands and read any applicable generated instructions alongside the repository instructions. Follow the repository's change process when deciding whether to include a generated file. The installed Next documentation is under `frontend-nextjs/node_modules/next/dist/docs/`.
+Read the tracked [Next.js agent instructions](AGENTS.md) alongside the repository instructions. The installed Next CLI manages the marked blocks and can regenerate them during `next dev`. Review any generated changes after a Next.js upgrade. The installed Next documentation is under `frontend-nextjs/node_modules/next/dist/docs/`.
 
 The [independent walkthrough record](../docs/verification/349-nextjs-contributor-walkthrough.md) lists its task, commands, and results.
