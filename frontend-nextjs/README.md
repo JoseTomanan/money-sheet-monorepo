@@ -74,7 +74,7 @@ Browser-to-GAS transport and sheet-derived metrics remain shared architectural c
 
 ## UI primitives
 
-- Import matching icons by name from `lucide-react`. Set `size` and `strokeWidth` to match the control and put its accessible name on the control itself. Mark decorative icons with `aria-hidden="true"`. [Lucide React](https://lucide.dev/guide/react)
+- Import dock icons from `@heroicons/react/24/outline` and other matching icons from `lucide-react`. Keep the control's icon dimensions and stroke width, put its accessible name on the control itself, and mark decorative icons with `aria-hidden="true"`. [Heroicons](https://heroicons.com/) · [Lucide React](https://lucide.dev/guide/react)
 - The Entries Week Picker uses Radix Popover for positioning, Escape, outside dismissal, and focus management. Use `Popover.Close` for a recent-week choice. Advanced controls can change the week with the popover open. The Entries route and shared week helpers own Sunday normalization and browser history. [Week Picker](components/week-picker.tsx)
 - Fund Redistribution composes the repository-owned shadcn/ui bottom Sheet with the existing Radix Dialog dependency. The shell registers the feature and restores focus after close. The feature keeps its draft until the shared workflow accepts local admission. [Sheet](components/ui/sheet.tsx) · [Fund Redistribution](features/redistribution.tsx)
 

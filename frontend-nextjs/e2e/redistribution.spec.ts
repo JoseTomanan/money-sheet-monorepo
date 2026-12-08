@@ -1,6 +1,52 @@
 import { test, expect } from "@playwright/test";
 import { interceptGas, seedConnection } from "./gas-fixture";
 
+for (const reducedMotion of ["no-preference", "reduce"] as const) {
+  test(`pointer opens and closes Redistribution with ${reducedMotion} motion`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion });
+    await page.goto("/entries/");
+    const trigger = page.getByRole("button", { name: "Redistribute", exact: true });
+    const dialog = page.getByRole("dialog", { name: "Redistribute Funds" });
+    const transitions = await page.evaluateHandle(() => {
+      const events: string[] = [];
+      document.addEventListener("transitionrun", (event) => {
+        if (!(event.target instanceof HTMLElement)) return;
+        const surface = event.target.dataset.slot;
+        if (surface !== "sheet-content" && surface !== "sheet-overlay") return;
+        const phase = event.target.hasAttribute("data-sheet-closing") ? "exit" : "enter";
+        events.push(`${phase} ${surface} ${event.propertyName}`);
+      });
+      return events;
+    });
+    const property = reducedMotion === "reduce" ? "opacity" : "transform";
+
+    await trigger.click();
+    await expect.poll(() => transitions.jsonValue()).toEqual(
+      expect.arrayContaining([`enter sheet-content ${property}`, "enter sheet-overlay opacity"]),
+    );
+    await dialog.getByRole("button", { name: "Cancel" }).click();
+    await expect(dialog).toBeHidden();
+    await expect(trigger).toBeFocused();
+    const events = await transitions.jsonValue();
+    expect(events.sort()).toEqual([
+      `enter sheet-content ${property}`, "enter sheet-overlay opacity",
+      `exit sheet-content ${property}`, "exit sheet-overlay opacity",
+    ].sort());
+  });
+}
+
+test("keyboard opens and dismisses Redistribution immediately", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/entries/");
+  const trigger = page.getByRole("button", { name: "Redistribute", exact: true });
+  await trigger.press("Enter");
+  const dialog = page.getByRole("dialog", { name: "Redistribute Funds" });
+  expect(await dialog.evaluate((sheet) => sheet.getAnimations().length)).toBe(0);
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(trigger).toBeFocused();
+});
+
 test("Entries opens redistribution and Cancel restores focus", async ({
   page,
 }) => {
@@ -290,11 +336,9 @@ test.describe("touch", () => {
     await trigger.tap();
     const dialog = page.getByRole("dialog", { name: "Redistribute Funds" });
     await expect(dialog).toBeVisible();
-    expect(await dialog.evaluate((sheet) => ({
-      bottom: Math.round(sheet.getBoundingClientRect().bottom),
-      viewportBottom: window.innerHeight,
-      animations: sheet.getAnimations().length,
-    }))).toEqual({ bottom: 844, viewportBottom: 844, animations: 0 });
+    expect(await dialog.evaluate(
+      (sheet) => Math.round(sheet.getBoundingClientRect().bottom) === innerHeight,
+    )).toBe(true);
     await dialog
       .getByRole("group", { name: "From (source)" })
       .getByRole("button", { name: "FOOD" })

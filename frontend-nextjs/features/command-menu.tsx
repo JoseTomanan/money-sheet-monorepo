@@ -26,10 +26,10 @@ export function CommandMenu({ close }: { close: () => void }) {
   );
   const selected = enabled.find((command) => command.id === activeId) ?? enabled[0];
 
-  function invoke(command: ShellCommand) {
+  function invoke(command: ShellCommand, activation: "keyboard" | "pointer") {
     if (command.available === false || activating.current) return;
     activating.current = true;
-    runAfterOverlayCloses(command.run);
+    runAfterOverlayCloses(() => command.run(activation));
   }
 
   return (
@@ -85,7 +85,7 @@ export function CommandMenu({ close }: { close: () => void }) {
               if (event.key === "Enter") {
                 event.preventDefault();
                 if (selected && !event.repeat && !event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey)
-                  invoke(selected);
+                  invoke(selected, "keyboard");
               }
             }}
           />
@@ -110,7 +110,9 @@ export function CommandMenu({ close }: { close: () => void }) {
                         onPointerMove={(event) => {
                           if (!disabled && event.buttons === 0) setActiveId(command.id);
                         }}
-                        onClick={() => invoke(command)}
+                        onClick={(event) =>
+                          invoke(command, event.detail > 0 ? "pointer" : "keyboard")
+                        }
                       >
                         <span>{command.label}</span>
                         {reason && <span className="command-menu-reason" id={`command-reason-${command.id}`}>{reason}</span>}

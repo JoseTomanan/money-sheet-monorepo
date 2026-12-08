@@ -289,7 +289,7 @@ export function Entries() {
           className="entries-redistribute"
           disabled={store.loading}
           onClick={(e) =>
-            shell.openOverlay("redistribute", undefined, e.currentTarget)
+            shell.openOverlay("redistribute", e.detail > 0 ? "pointer" : "keyboard", e.currentTarget)
           }
         >
           <ArrowUpDown size={16} strokeWidth={2.2} aria-hidden="true" />

@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import "./forms.css";
 import { usePathname } from "next/navigation";
 import {
@@ -15,8 +15,19 @@ import { createRedistributionWorkflow } from "../../frontend/src/lib/redistribut
 import { redistributionAmount } from "../../frontend/src/lib/amountField";
 import { TagPicker } from "./tag-picker";
 
-function RedistributionSheet({ close }: { close: () => void }) {
+function RedistributionSheet({
+  close,
+  payload,
+}: {
+  close: () => void;
+  payload: unknown;
+}) {
   const store = useFinancial();
+  const [animateOpen, setAnimateOpen] = useState(payload === "pointer");
+  const content = useRef<HTMLDivElement>(null);
+  const overlay = useRef<HTMLDivElement>(null);
+  const pointerDismissal = useRef(false);
+  const closing = useRef<Promise<unknown> | null>(null);
   const [source, setSource] = useState("");
   const [target, setTarget] = useState("");
   const [amount, setAmount] = useState("");
@@ -34,23 +45,65 @@ function RedistributionSheet({ close }: { close: () => void }) {
         : "error" in amountValidity
           ? amountValidity.error
           : "";
-  function submit() {
-    if (!store || form.submitDisabled) return;
+  useEffect(() => () => {
+    closing.current = null;
+  }, []);
+
+  function finishClose() {
+    closing.current = null;
+    close();
+  }
+
+  function dismiss(pointer: boolean) {
+    if (!pointer || !content.current || !overlay.current) {
+      finishClose();
+      return;
+    }
+    if (closing.current) return;
+
+    // Keep Radix modal and shell focus ownership until both surfaces finish.
+    content.current.style.pointerEvents = "none";
+    const surfaces = [content.current, overlay.current];
+    for (const surface of surfaces) surface.dataset.sheetClosing = "";
+    const transitions = surfaces.flatMap((surface) => surface.getAnimations());
+    const finished = Promise.allSettled(transitions.map((transition) => transition.finished));
+    closing.current = finished;
+    void finished.then(() => {
+      if (closing.current === finished) finishClose();
+    });
+  }
+
+  function submit(pointer: boolean) {
+    if (!store || form.submitDisabled || closing.current) return;
     const result = store.submitAddEntry(form.buildPayloads());
-    if (result.accepted) close();
+    if (result.accepted) dismiss(pointer);
     else setError(result.error ?? "Could not save on this device. Try again.");
   }
   return (
     <Sheet
       open
       onOpenChange={(open) => {
-        if (!open) close();
+        if (!open) dismiss(pointerDismissal.current);
       }}
     >
       <SheetContent
+        ref={content}
+        overlayRef={overlay}
+        animateOpen={animateOpen}
         className="redistribution-sheet"
         // The shell restores focus to the Entries action or Command Menu.
         onCloseAutoFocus={(event) => event.preventDefault()}
+        onPointerDownOutside={() => { pointerDismissal.current = true; }}
+        onEscapeKeyDown={() => { pointerDismissal.current = false; }}
+        onKeyDownCapture={(event) => {
+          if (closing.current) {
+            event.preventDefault();
+            event.stopPropagation();
+            finishClose();
+          } else {
+            setAnimateOpen(false);
+          }
+        }}
         onKeyDown={(event) => {
           if (
             (event.ctrlKey || event.metaKey) &&
@@ -59,7 +112,7 @@ function RedistributionSheet({ close }: { close: () => void }) {
             event.key === "Enter"
           ) {
             event.preventDefault();
-            submit();
+            submit(false);
           }
         }}
       >
@@ -72,13 +125,18 @@ function RedistributionSheet({ close }: { close: () => void }) {
           <span />
         </div>
         <div className="form-sheet-header">
-          <SheetClose type="button">Cancel</SheetClose>
+          <SheetClose
+            type="button"
+            onClick={(event) => { pointerDismissal.current = event.detail > 0; }}
+          >
+            Cancel
+          </SheetClose>
           <SheetTitle>Redistribute Funds</SheetTitle>
           <button
             type="button"
             disabled={form.submitDisabled}
             aria-describedby={reason ? "redistribution-reason" : undefined}
-            onClick={submit}
+            onClick={(event) => submit(event.detail > 0)}
           >
             Redistribute
           </button>
@@ -169,7 +227,7 @@ export function RedistributionFeature() {
           unavailableReason: !onEntries
             ? "Go to Entries to redistribute funds."
             : "Wait for Entries to load.",
-          run: () => openOverlay("redistribute"),
+          run: (activation) => openOverlay("redistribute", activation),
         },
       ]),
     [registerCommands, openOverlay, onEntries, ready],
