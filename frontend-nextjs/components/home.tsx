@@ -1,5 +1,7 @@
 "use client";
 import Link from "next/link";
+import { ChevronRight } from "lucide-react";
+import { Icon } from "./ui/icon";
 import { useFinancial } from "../lib/financial";
 import { CATEGORIES, CATEGORY_ORDER } from "../../frontend/src/lib/theme";
 import { peso, fmtDate, dayOfWeek } from "../../frontend/src/lib/format";
@@ -110,7 +112,7 @@ export function Home() {
             <h2>
               Latest · {date ? `${dayOfWeek(date)}, ${fmtDate(date)}` : "Today"}
             </h2>
-            <Link href={entriesHref}>All entries <span aria-hidden="true">→</span></Link>
+            <Link href={entriesHref}>All entries <Icon glyph={ChevronRight} size="inline" /></Link>
           </div>
           <Link href={entriesHref} className="latest-link" aria-label="Go to entries">
             <div className="entries latest-card">
@@ -132,7 +134,7 @@ export function Home() {
         <section className="categories">
           <div className="section-heading">
             <h2>By category</h2>
-            <Link href="/summary/">See all <span aria-hidden="true">→</span></Link>
+            <Link href="/summary/">See all <Icon glyph={ChevronRight} size="inline" /></Link>
           </div>
           <div className="home-category-rail">
             <div className="category-list">

@@ -1,6 +1,26 @@
 import { test, expect } from "@playwright/test";
 import { interceptGas, seedConnection } from "./gas-fixture";
 
+test("dock links have visible labels and decorative icons", async ({ page }) => {
+  await page.goto("/");
+  const dock = page.getByRole("navigation", { name: "Main navigation" });
+  for (const label of ["Home", "Entries", "Summary"]) {
+    const link = dock.getByRole("link", { name: label, exact: true });
+    await expect(link).toBeVisible();
+    const icon = link.locator("svg");
+    await expect(icon).toHaveAttribute("aria-hidden", "true");
+    await expect(icon).toHaveCSS("width", "20px");
+    await expect(icon).toHaveAttribute("stroke-width", "2");
+  }
+
+  const commandIcon = page.getByRole("button", { name: "Command menu" }).locator("svg");
+  await expect(commandIcon).toHaveCSS("width", "16px");
+  await expect(commandIcon).toHaveAttribute("stroke-width", "2");
+  const entriesIcon = page.getByRole("link", { name: "All entries", exact: true }).locator("svg");
+  await expect(entriesIcon).toHaveCSS("width", "12px");
+  await expect(entriesIcon).toHaveAttribute("aria-hidden", "true");
+});
+
 test("Home empty latest card opens current Sunday week", async ({ page }) => {
   await page.clock.setFixedTime(new Date("2026-12-03T04:00:00Z"));
   await interceptGas(page);

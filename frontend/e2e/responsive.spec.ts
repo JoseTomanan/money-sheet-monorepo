@@ -328,18 +328,20 @@ test.describe("mobile 390px — layout unchanged", () => {
   test('Entry sheet keeps the full Add leg action visible inside the sheet', async ({ page }) => {
     await page.getByRole('button', { name: 'Add entry', exact: true }).click();
 
-    const sheet = page.locator('.sheet[data-state="open"]');
+    const sheetSelector = '.sheet[data-state="open"]';
+    const sheet = page.locator(sheetSelector);
     const addLeg = sheet.getByRole('button', { name: /Split entry/ });
     await expect(addLeg).toBeVisible();
+    await expectTouchTarget(addLeg);
 
-    const sheetBox = await sheet.boundingBox();
-    const addLegBox = await addLeg.boundingBox();
+    const [sheetBox, addLegBox] = await layoutBoxes(sheet.locator('..'), [
+      sheetSelector,
+      `${sheetSelector} .add-card`,
+    ]);
     expect(sheetBox).not.toBeNull();
     expect(addLegBox).not.toBeNull();
     expect(addLegBox!.x).toBeGreaterThanOrEqual(sheetBox!.x);
     expect(addLegBox!.x + addLegBox!.width).toBeLessThanOrEqual(sheetBox!.x + sheetBox!.width);
-    expect(addLegBox!.width).toBeGreaterThanOrEqual(44);
-    expect(addLegBox!.height).toBeGreaterThanOrEqual(44);
   });
 
   test('Split Entry keeps multiple legs snapping and reveals keyboard focus', async ({ page }) => {

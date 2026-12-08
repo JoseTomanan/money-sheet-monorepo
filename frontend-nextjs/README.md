@@ -72,6 +72,12 @@ App Router pages live under `app/`, with shared layout and styles in `app/layout
 
 Browser-to-GAS transport and sheet-derived metrics remain shared architectural constraints: see [ADR-0002](../docs/adr/0002-gas-http-api-with-shared-secret.md), [ADR-0011](../docs/adr/0011-stats-sheet-derived-metrics.md), [ADR-0017](../docs/adr/0017-connection-financial-lifetimes.md), and [ADR-0018](../docs/adr/0018-durable-admission-background-sync.md). Local admission and later delivery are separate. Preserve destination-scoped queue and cache behavior.
 
+## UI primitives
+
+- Import glyphs by name from `lucide-react` and render them through `Icon`. Use `inline` (12 px), the default `control` (16 px), or `prominent` (20 px). The component supplies the stroke and hides the SVG from assistive technology. Give icon-only buttons and links an accessible name. [Icon](components/ui/icon.tsx)
+- The Entries Week Picker uses Radix Popover for positioning, Escape, outside dismissal, and focus management. Use `Popover.Close` for a recent-week choice. Advanced controls can change the week with the popover open. The Entries route and shared week helpers own Sunday normalization and browser history. [Week Picker](components/week-picker.tsx)
+- Fund Redistribution composes the repository-owned shadcn/ui bottom Sheet with the existing Radix Dialog dependency. The shell registers the feature and restores focus after close. The feature keeps its draft until the shared workflow accepts local admission. [Sheet](components/ui/sheet.tsx) · [Fund Redistribution](features/redistribution.tsx)
+
 ## Generated agent instructions
 
 The installed Next CLI can generate `frontend-nextjs/AGENTS.md` during `next dev`. In the independent scratch walkthrough it appeared as an untracked local file. Inspect `git status` after those commands and read any applicable generated instructions alongside the repository instructions. Follow the repository's change process when deciding whether to include a generated file. The installed Next documentation is under `frontend-nextjs/node_modules/next/dist/docs/`.

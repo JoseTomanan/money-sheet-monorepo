@@ -388,6 +388,12 @@ input:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
 }
+.ui-icon {
+  display: inline-block;
+  flex: none;
+  vertical-align: middle;
+}
+
 .icon-button {
   border: 0;
   background: transparent;
@@ -1049,7 +1055,9 @@ main { padding-bottom: calc(120px + env(safe-area-inset-bottom)); }
 }
 .entries-view .entries-add {
   display: flex;
+  align-items: center;
   justify-content: center;
+  gap: 4px;
   width: 100%;
   padding: 0;
   border-radius: var(--radius-md);
@@ -1095,9 +1103,10 @@ main { padding-bottom: calc(120px + env(safe-area-inset-bottom)); }
   min-height: 44px;
 }
 .week-options {
-  position: fixed;
   z-index: 50;
-  min-width: min(220px, 100vw);
+  width: min(220px, var(--radix-popover-content-available-width));
+  max-height: var(--radix-popover-content-available-height);
+  overflow-y: auto;
   padding: 4px;
   border: 1px solid var(--border);
   border-radius: var(--radius-md);

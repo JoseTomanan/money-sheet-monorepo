@@ -86,7 +86,11 @@ export function LoadError({
             Retry
           </button>
           {settings && (
-            <button className="load-error-settings" type="button" onClick={settings.run}>
+            <button
+              className="load-error-settings"
+              type="button"
+              onClick={(event) => settings.run(event.detail > 0 ? "pointer" : "keyboard")}
+            >
               Check Settings
             </button>
           )}
