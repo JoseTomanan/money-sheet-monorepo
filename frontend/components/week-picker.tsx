@@ -4,7 +4,7 @@ import { useState } from "react";
 import * as Popover from "@radix-ui/react-popover";
 import { ChevronDown, ChevronLeft, ChevronRight, Ellipsis } from "lucide-react";
 import { Icon } from "./ui/icon";
-import { weekLabel } from "../../legacy/frontend/src/lib/groupEntries";
+import { weekLabel } from "../lib/groupEntries";
 
 export function WeekPicker({
   week,

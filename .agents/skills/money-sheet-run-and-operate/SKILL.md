@@ -1,42 +1,25 @@
 ---
 name: money-sheet-run-and-operate
-description: Runbook for running, building, deploying, and operating money-sheet-monorepo. Use when starting the dev server (npm run dev, port 1111, "Port 1111 is already in use", strictPort), toggling Mock Mode vs a real Connection (VITE_MOCK, MockBanner, SettingsGate, dev auto-connect), building (frontend/out/, clasp/dist/ is GENERATED — never hand-edit), deploying ("my doGet/doPost change isn't live", pinned deploymentId, clasp push vs clasp deploy, gas-deploy.yml, pages-deploy.yml, GitHub Pages, vercel.json, workflow_dispatch), running manual clasp push (cd clasp && npm run push, clasp login), spreadsheet operations (Autohide menu, Run setup, setup(), installWeeklyVisibilityTrigger, separator rows with blank col H, Categories menu category-sync trigger), or smoke-testing the live API (curl getEntries/getMaster/getCategories/getConfig, validate POST, error envelope, "unauthorized", GAS cold start, gh run list). Also answers "what output lands where" (dist dirs, Pages URL, coverage/, test-results/).
+description: Runbook for running, building, deploying, and operating money-sheet-monorepo. Use when starting the dev server (npm run dev, port 3111), toggling Mock Mode vs a real Connection (Connection settings and Mock Mode dismissal), building (frontend/out/, clasp/dist/ is GENERATED — never hand-edit), deploying ("my doGet/doPost change isn't live", pinned deploymentId, clasp push vs clasp deploy, gas-deploy.yml, pages-deploy.yml, GitHub Pages, vercel.json, workflow_dispatch), running manual clasp push (cd clasp && npm run push, clasp login), spreadsheet operations (Autohide menu, Run setup, setup(), installWeeklyVisibilityTrigger, separator rows with blank col H, Categories menu category-sync trigger), or smoke-testing the live API (curl getEntries/getMaster/getCategories/getConfig, validate POST, error envelope, "unauthorized", GAS cold start, gh run list). Also answers "what output lands where" (dist dirs, Pages URL, coverage/, test-results/).
 ---
 
 # Run and operate money-sheet-monorepo
 
-Use `frontend/` for the production frontend, `legacy/frontend/` for the legacy Svelte app and shared workflows, `clasp/` for GAS, and `tests/` for integration tests. Run commands from the relevant package.
+Use `frontend/` for the production frontend, `clasp/` for GAS, and `tests/` for integration tests. Run commands from the relevant package.
 
 ## Production frontend
 
 `frontend/` is the production frontend on `main`. Use Node 24. See the [Next.js contributor guide](../../../frontend/README.md) for local development on port 3111, static export checks on port 3112, and credential-free fixtures.
 
-## Legacy Svelte dev server
+## Mock Mode and Connections
 
-```bash
-cd legacy/frontend && npm run dev -- --port 1111
-```
-
-- Port 1111 is baked into `legacy/frontend/vite.config.ts` (`port: 1111, strictPort: true`), so plain `npm run dev` also uses it. **If port 1111 is already listening, it is this project's server — reuse it, never start another or pick a different port** (house rule, root AGENTS.md).
-- URL: `http://localhost:1111/money-sheet-monorepo/` — the Vite `base` is `/money-sheet-monorepo/` even in dev.
-
-**Mock vs real mode** (predicate in `legacy/frontend/src/lib/connection.svelte.ts`):
-
-| Condition | Result |
-|---|---|
-| `VITE_MOCK=true` in env | Mock Mode forced (in-memory data, no network). e2e uses this. |
-| DEV (non-Vitest) + `VITE_GAS_URL` + `VITE_API_SECRET` set in `legacy/frontend/.env` | Auto-connect: a real Connection is synthesized from env; app talks to live GAS |
-| No Connection stored and `ms_mock_dismissed` absent from localStorage | Mock Mode with `MockBanner` across the top (first-run default) |
-| Exited Mock Mode (`ms_mock_dismissed` set) but no Connection | `SettingsGate` full-screen setup form |
-
-Real credentials live only in gitignored local files (`legacy/frontend/.env`); `legacy/frontend/.env.example` shows the three vars. Deeper config semantics: see `money-sheet-config-and-flags`.
+A fresh browser context starts in Mock Mode. Use Settings to connect to GAS. Exiting Mock Mode without a Connection opens setup. See the contributor guide for synthetic fixture and Pages storage modes.
 
 ## Builds
 
 | Package | Command (from package dir) | Output | Notes |
 |---|---|---|---|
 | Production Next.js | `npm run build` | `frontend/out/` | Static export |
-| Legacy Svelte | `npm run build` | `legacy/frontend/dist/` | Vite with base `/money-sheet-monorepo/` |
 | clasp | `npm run build` | `clasp/dist/` | `tsc` then `scripts/strip-exports.js` (strips `export` keywords so files work as GAS globals). **`clasp/dist/` is generated and gitignored — NEVER hand-edit it or push without building**; see `money-sheet-change-control` |
 
 ## Deploys
@@ -88,15 +71,13 @@ Check recent workflows with `gh run list --limit 5`.
 | Path | What | Committed? |
 |---|---|---|
 | `frontend/out/` | Next.js static export | no (gitignored) |
-| `legacy/frontend/dist/` | Legacy Svelte build | no (gitignored) |
 | `clasp/dist/` | GAS push payload (generated) | no |
-| `legacy/frontend/coverage/` | vitest coverage HTML — **stale** (last generated 2026-06-15 as of 2026-07-10) | no |
-| `legacy/frontend/test-results/`, `legacy/frontend/playwright-report/` | Playwright artifacts | no |
+| `frontend/test-results/` | Playwright traces and test artifacts | no |
 
 ## When NOT to use this skill
 
 - Env-from-scratch setup, tool versions, strip-exports internals → `money-sheet-build-and-env`
-- What VITE_MOCK / localStorage keys / Config sheet keys mean → `money-sheet-config-and-flags`
+- What browser storage keys / Config sheet keys mean → `money-sheet-config-and-flags`
 - Something is broken and you're triaging a symptom → `money-sheet-debugging-playbook`
 - GAS runtime theory (deployments vs versions in depth, locks, quotas, CORS trick) → `sheets-gas-reference`
 - Whether/how a change may be made or merged, CI gates → `money-sheet-change-control`

@@ -4,7 +4,7 @@ import { Icon } from "../components/ui/icon";
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { usePathname } from "next/navigation";
-import { guardEscape, isEditable, isMac, type KeyboardContext } from "../../legacy/frontend/src/lib/keyboard";
+import { guardEscape, isEditable, isMac, type KeyboardContext } from "../lib/keyboard";
 import { useShell } from "../lib/shell-contract";
 import { storageKey } from "../lib/storage-key";
 import "./shortcuts.css";

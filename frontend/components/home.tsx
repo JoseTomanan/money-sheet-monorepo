@@ -3,13 +3,13 @@ import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { Icon } from "./ui/icon";
 import { useFinancial } from "../lib/financial";
-import { CATEGORIES, CATEGORY_ORDER } from "../../legacy/frontend/src/lib/theme";
-import { peso, fmtDate, dayOfWeek } from "../../legacy/frontend/src/lib/format";
+import { CATEGORIES, CATEGORY_ORDER } from "../lib/theme";
+import { peso, fmtDate, dayOfWeek } from "../lib/format";
 import {
   recentForDisplay,
   splitRunPositions,
-} from "../../legacy/frontend/src/lib/groupEntries";
-import { latestEntryDate } from "../../legacy/frontend/src/lib/aggregations";
+} from "../lib/groupEntries";
+import { latestEntryDate } from "../lib/aggregations";
 import { EntryRow } from "./entry-row";
 import { LoadError } from "./financial-load-state";
 

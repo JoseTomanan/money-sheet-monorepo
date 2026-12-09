@@ -18,28 +18,26 @@ Match the evidence to the change. Run commands from the package named below; thi
 |---|---|---|
 | `clasp/` implementation | `npx tsc --noEmit` and `npm run test:run` | focused `src/**/*.test.ts` unit test with injected GAS collaborators |
 | Next.js app or UI | In `frontend/`, run `npm run typecheck` and `npm test` | Build and run `npm run test:e2e` for an affected user flow |
-| Legacy Svelte logic or UI | In `legacy/frontend/`, run `npm run check` and `npm run test:run` | Targeted Vitest or legacy Playwright spec |
-| Shared frontend workflow | Run applicable checks in both frontend packages | Cover the affected behavior in both consumers |
-| Wire types, tag validation, or week logic crossing packages | all clasp and frontend checks plus `cd tests && npm run typecheck` | preserve the type guards and `legacy/frontend/src/lib/parity.test.ts`; update both sides together |
-| Real GAS and spreadsheet mutation path | normal local checks; then an explicitly authorized live test | `cd tests && npm test` for integration, or `cd legacy/frontend && npm run shakedown` for full CRUD |
+| Frontend workflows | `npm run typecheck` and `npm test` in `frontend/` | Targeted intercepted GAS or Mock Mode browser checks |
+| Wire types, tag validation, or week logic crossing packages | all clasp and frontend checks plus `cd tests && npm run typecheck` | preserve the type guards and `frontend/lib/parity.test.ts`; update both sides together |
+| Real GAS and spreadsheet mutation path | normal local checks; then an explicitly authorized live test | `cd tests && npm test` for integration |
 
 Use the applicable jobs in the workflow files for CI evidence. Browser tests cover Mock Mode and intercepted GAS.
 
 ## Tight local loop
 
 1. Start with the smallest affected test file, then run its package suite.
-2. Run the package type checks. Next.js uses `npm run typecheck`, legacy Svelte uses `npm run check`, and clasp uses `npx tsc --noEmit`.
+2. Run the package type checks. Next.js uses `npm run typecheck`, and clasp uses `npx tsc --noEmit`.
 3. For cross-package behavior, run all contract/parity gates. A failed guard means the implementation drifted, not that the guard should be relaxed.
-4. Use Mock Mode or intercepted GAS for browser checks. Next.js Playwright serves the static export. Legacy Svelte Playwright uses Vite with `VITE_MOCK=true`.
+4. Use Mock Mode or intercepted GAS for browser checks. Next.js Playwright serves the static export.
 
 ## Live-test boundary
 
-`tests/.env` contains `GAS_URL` and `API_SECRET`; it is gitignored and its values must never appear in output or commits. Both live suites mutate the real spreadsheet.
+`tests/.env` contains `GAS_URL` and `API_SECRET`; it is gitignored and its values must never appear in output or commits. The live suite mutates the real spreadsheet.
 
 - `cd tests && npm test` exercises integration contracts against GAS.
-- `cd legacy/frontend && npm run shakedown` runs serial, headed real-browser CRUD. It creates rows marked `__GOLIVECHK__…` and sweeps them in `afterAll`, but interrupted runs can leave rows behind. Run only with explicit authorization and inspect/clean any marked stragglers afterward.
 
-For a backend mutation change, shakedown is a final confidence check, never a substitute for deterministic unit tests.
+For a backend mutation change, use the authorized live suite after deterministic unit tests.
 
 ## Test design rules
 
@@ -67,6 +65,6 @@ cd tests && npm run typecheck
 
 ## Provenance
 
-- Scripts: `clasp/package.json`, `legacy/frontend/package.json`, `tests/package.json`.
-- CI boundary: `.github/workflows/ci.yml`.
-- E2E and shakedown behavior: `legacy/frontend/playwright.config.ts`, `legacy/frontend/shakedown/playwright.config.ts`, `legacy/frontend/shakedown/live-crud.spec.ts`.
+- Scripts: `clasp/package.json`, `frontend/package.json`, `tests/package.json`.
+- CI boundary: `.github/workflows/ci.yml` and `.github/workflows/nextjs-ci.yml`.
+- Browser behavior: `frontend/playwright.config.ts`.

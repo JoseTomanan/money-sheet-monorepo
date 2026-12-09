@@ -4,7 +4,7 @@
 A single financial transaction. One row in the INCOMING/OUTGOING sheet. Fields: date, tag, main category (formula-resolved), description, direction, amount, entry ID, and a write-once Mutation ID. The unit of all reads and writes via the GAS API. Amount is normally positive, but the manual entry form permits typing a negative amount or zero directly on **either** direction (ADR-0012) — most commonly to indicate a redistribution drain on an Incoming Entry (see Fund Redistribution), but not restricted to that case. See Amount Field for where that rule lives. Entries in the sheet are ordered chronologically by date; a newly added Entry, or an existing Entry whose date changes, follows existing Entries on the same date. Within a date, display order follows the Entry's 1-based sheet row position (not Entry ID) — dragging rows in the sheet reorders the website to match; an Entry not yet written to the sheet (optimistic or offline-queued) has no row and sorts last in its date group until confirmed.
 
 ## Amount Field
-A policy-bearing amount input in the frontend (`legacy/frontend/src/lib/amountField.ts`, ADR-0012): sanitizing keystrokes, resolving formulas/arithmetic on blur, and validating for save/submit are all decided by one named adapter, never a boolean threaded separately through each. Two adapters exist: `entryAmount` (manual Add/Edit Entry, either direction — accepts any sign, including zero) and `redistributionAmount` (Fund Redistribution's "Amount to move" — must be strictly positive; moving zero or less between Categories has no sensible meaning).
+A policy-bearing amount input in the frontend (`frontend/lib/amountField.ts`, ADR-0012): sanitizing keystrokes, resolving formulas/arithmetic on blur, and validating for save/submit are all decided by one named adapter, never a boolean threaded separately through each. Two adapters exist: `entryAmount` (manual Add/Edit Entry, either direction — accepts any sign, including zero) and `redistributionAmount` (Fund Redistribution's "Amount to move" — must be strictly positive; moving zero or less between Categories has no sensible meaning).
 
 Amount Field validation also returns the numeric submission value used by Add,
 Edit, Split Entry, and Fund Redistribution, without requiring blur first.
@@ -161,20 +161,9 @@ pointer activation, with its backdrop fading at the same time. Keyboard and
 unprovenanced activations are immediate; keyboard input interrupts motion.
 Reduced motion replaces scale with an 80 ms fade. A mouse or pen backdrop
 press dismisses only after the click completes; cancelled presses do not dismiss.
-The dialog primitive owns modal focus, isolation, and scroll lock. Next.js uses Radix Dialog, and the legacy Svelte app uses Bits UI (#272).
+Radix Dialog owns modal focus, isolation, and scroll lock (#272).
 
-The plain TypeScript `createEntryWorkflow` and `createRedistributionWorkflow` expose frontend workflow rules. `createConnectionWorkflow` owns saved credentials and change notifications through injected storage. `createFinancialWorkflow` owns the financial lifecycle through an injected environment and exposes `subscribe` and `getSnapshot`. The Next.js root layout mounts one `FinancialProvider` that subscribes across routes. The queue owns durable delivery. The legacy Svelte store supplies its own reactive state and browser dependencies through these same workflows. The following details describe the legacy Svelte rendering adapters:
-`createEntryForm` owns Entry drafts and `EntryMutation` construction;
-`createRedistributionForm` owns Fund Redistribution draft reset, validity, and
-the ordered negative-source/positive-target Incoming pair. The rendering adapters
-own DOM focus, amount-input blur feedback, and admission-time dismissal. Focus
-uses semantic `data-entry-amount` and `data-app-navigation` hooks. The Tag picker
-seeds Outgoing expansion from the initial Tag and clears expansion on a Direction
-change without relying on a parent remount. Filtering, `rowIntent`, and bulk
-selection retain the existing row eligibility policy. App alone initializes and
-disposes the financial lifetime across routes and responsive changes. Settings
-validates a Connection before committing it. These are behavior seams for #246,
-not a new ViewModel framework; store/queue ownership and ADR-0018 remain unchanged.
+The plain TypeScript `createEntryWorkflow` and `createRedistributionWorkflow` expose frontend workflow rules. `createConnectionWorkflow` owns saved credentials and change notifications through injected storage. `createFinancialWorkflow` owns the financial lifecycle through an injected environment and exposes `subscribe` and `getSnapshot`. The Next.js root layout mounts one `FinancialProvider` that subscribes across routes. The queue owns durable delivery. The Entry and Redistribution features own draft presentation, focus, and admission-time dismissal. Settings validates a Connection before committing it.
 
 ## Offline Queue
 
@@ -244,13 +233,13 @@ return date.toISOString().slice(0, 10);           // "YYYY-MM-DD" of week start
 ```
 
 - **clasp**: `weekStartOfStr(dateStr)` in `clasp/src/lib/domain/calendar.ts`
-- **frontend**: `weekStartOf(dateStr)` in `legacy/frontend/src/lib/groupEntries.ts`
+- **frontend**: `weekStartOf(dateStr)` in `frontend/lib/groupEntries.ts`
 
 Both functions produce identical output for the same input. Tests covering Dec 31 / Jan 1 crossings, all seven weekdays, and a multi-year range live in the corresponding `*.test.ts` files.
 
 **Week label format** — two different formats exist today:
 
-- **Frontend UI week picker**, via `weekLabel` (`legacy/frontend/src/lib/groupEntries.ts`), kept in parity with `weekLabelFromStr` (`clasp/src/lib/domain/calendar.ts`) by `legacy/frontend/src/lib/parity.test.ts`:
+- **Frontend UI week picker**, via `weekLabel` (`frontend/lib/groupEntries.ts`), kept in parity with `weekLabelFromStr` (`clasp/src/lib/domain/calendar.ts`) by `frontend/lib/parity.test.ts`:
   - Same month: `"Mon D – D, YYYY"` (e.g. `"May 11 – 17, 2025"`)
   - Cross-month: `"Mon D – Mon D, YYYY"` (e.g. `"Apr 27 – May 3, 2025"`)
   - Year is always the year of the Saturday (end of week)

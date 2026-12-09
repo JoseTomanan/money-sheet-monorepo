@@ -26,12 +26,19 @@ jobs:
       - run: npm run build
         env:
           NEXT_PUBLIC_STORAGE_MODE: fixture-svelte
-      - run: npx playwright test e2e/connection.spec.ts -g 'fixture compatibility'
+      - run: npx playwright test e2e/connection.spec.ts -g 'fixture compatibility' --output test-results/fixture
         env:
           NEXT_PUBLIC_STORAGE_MODE: fixture-svelte
       - run: npm run build
         env:
           NEXT_PUBLIC_PAGES_BASE_PATH: /${{ github.event.repository.name }}
-      - run: npx playwright test e2e/pages-export.spec.ts
+      - run: npx playwright test e2e/pages-export.spec.ts --output test-results/pages
         env:
           NEXT_PUBLIC_PAGES_BASE_PATH: /${{ github.event.repository.name }}
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: nextjs-browser-evidence
+          path: frontend/test-results/
+          if-no-files-found: ignore
+          retention-days: 14

@@ -12,23 +12,23 @@ import * as Dialog from "@radix-ui/react-dialog";
 import { useShell } from "../lib/shell-contract";
 import { useFinancial } from "../lib/financial";
 import { eligibleBulkEntryIds, type BulkDeleteProposal } from "../lib/bulk-selection";
-import { entryAmount } from "../../legacy/frontend/src/lib/amountField";
-import { entryCountLabel } from "../../legacy/frontend/src/lib/entrySelection";
-import { guardEscape, installNavigationSequence, isEditable } from "../../legacy/frontend/src/lib/keyboard";
+import { entryAmount } from "../lib/amountField";
+import { entryCountLabel } from "../lib/entrySelection";
+import { guardEscape, installNavigationSequence, isEditable } from "../lib/keyboard";
 import { TagPicker } from "./tag-picker";
-import { createEntryWorkflow } from "../../legacy/frontend/src/lib/entryWorkflow";
+import { createEntryWorkflow } from "../lib/entryWorkflow";
 import type {
   Entry,
   CategoryMap,
-} from "../../legacy/frontend/src/lib/types";
-import { createAddEntrySwipe } from "../../legacy/frontend/src/components/entry/addEntrySwipe";
+} from "../lib/types";
+import { createAddEntrySwipe } from "../lib/addEntrySwipe";
 import {
   startDrag,
   moveDrag,
   endDrag,
   type DragState,
   type Snap,
-} from "../../legacy/frontend/src/lib/dragGesture";
+} from "../lib/dragGesture";
 import type { TagPickerHandle } from "./tag-picker";
 
 function EntryForm({

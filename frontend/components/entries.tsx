@@ -8,9 +8,9 @@ import {
   compareEntriesForDisplay,
   splitRunPositions,
   groupEntriesByDate,
-} from "../../legacy/frontend/src/lib/groupEntries";
-import { CATEGORIES, CATEGORY_ORDER } from "../../legacy/frontend/src/lib/theme";
-import { today } from "../../legacy/frontend/src/lib/format";
+} from "../lib/groupEntries";
+import { CATEGORIES, CATEGORY_ORDER } from "../lib/theme";
+import { today } from "../lib/format";
 import { useFinancial } from "../lib/financial";
 import { eligibleBulkEntryIds, type BulkDeleteProposal } from "../lib/bulk-selection";
 import { EntryRow } from "./entry-row";
