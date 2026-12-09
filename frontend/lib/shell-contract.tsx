@@ -9,6 +9,7 @@ import {
   useRef,
   type ComponentType,
 } from "react";
+import { useFinancial } from "./financial";
 
 export type ShellCommand = {
   id: string;
@@ -53,7 +54,13 @@ export function ShellProvider({ children }: { children: React.ReactNode }) {
     {},
   );
   const [active, setActive] = useState<Overlay>(null);
-  const [selectionMode, setSelectionMode] = useState(false);
+  const store = useFinancial();
+  const [selectionLifetime, setSelectionLifetime] = useState<number | null>(null);
+  const selectionMode = selectionLifetime !== null &&
+    selectionLifetime === store?.connectionLifetime;
+  const setSelectionMode = useCallback((value: boolean) => {
+    setSelectionLifetime(value ? (store?.connectionLifetime ?? null) : null);
+  }, [store]);
   const [external, setExternalOverlay] = useState<string | null>(null);
   const focus = useRef<HTMLElement | null>(null);
   const fallbackFocus = useRef<HTMLElement | null>(null);
@@ -134,6 +141,7 @@ export function ShellProvider({ children }: { children: React.ReactNode }) {
     [
       commands,
       selectionMode,
+      setSelectionMode,
       active,
       external,
       registerCommands,

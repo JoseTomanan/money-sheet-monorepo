@@ -13,7 +13,7 @@ import { useShell } from "../lib/shell-contract";
 import { useFinancial } from "../lib/financial";
 import { createRedistributionWorkflow } from "../../legacy/frontend/src/lib/redistributionWorkflow";
 import { redistributionAmount } from "../../legacy/frontend/src/lib/amountField";
-import { TagPicker } from "./tag-picker";
+import { TagPicker, type TagPickerHandle } from "./tag-picker";
 
 function RedistributionSheet({
   close,
@@ -33,18 +33,16 @@ function RedistributionSheet({
   const [amount, setAmount] = useState("");
   const [amountError, setAmountError] = useState("");
   const [error, setError] = useState("");
+  const [showProblem, setShowProblem] = useState(false);
+  const amountInput = useRef<HTMLInputElement>(null);
+  const sourcePicker = useRef<TagPickerHandle>(null);
+  const targetPicker = useRef<TagPickerHandle>(null);
   const form = createRedistributionWorkflow({ source, target, amount });
   const categories = store?.categories ?? {};
-  const amountValidity = redistributionAmount.validate(amount);
-  const reason = !source
-    ? "Choose a source Category."
-    : !target
-      ? "Choose a target Category."
-      : source === target
-        ? "Choose different Categories."
-        : "error" in amountValidity
-          ? amountValidity.error
-          : "";
+  const problem = form.problem;
+  const inlineProblem = problem?.field === "amount" && problem.reason === amountError;
+  const announceAmountProblem = inlineProblem && showProblem;
+  const problemId = inlineProblem ? "redistribution-amount-error" : "redistribution-reason";
   useEffect(() => () => {
     closing.current = null;
   }, []);
@@ -74,7 +72,15 @@ function RedistributionSheet({
   }
 
   function submit(pointer: boolean) {
-    if (!store || form.submitDisabled || closing.current) return;
+    if (!store || closing.current) return;
+    setError("");
+    if (problem) {
+      if (problem.field === "amount") amountInput.current?.focus();
+      else if (problem.field === "source") sourcePicker.current?.focusChoice();
+      else targetPicker.current?.focusChoice();
+      setShowProblem(true);
+      return;
+    }
     const result = store.submitAddEntry(form.buildPayloads());
     if (result.accepted) dismiss(pointer);
     else setError(result.error ?? "Could not save on this device. Try again.");
@@ -134,8 +140,8 @@ function RedistributionSheet({
           <SheetTitle>Redistribute Funds</SheetTitle>
           <button
             type="button"
-            disabled={form.submitDisabled}
-            aria-describedby={reason ? "redistribution-reason" : undefined}
+            disabled={!!problem}
+            aria-describedby={problem ? problemId : undefined}
             onClick={(event) => submit(event.detail > 0)}
           >
             Redistribute
@@ -152,31 +158,41 @@ function RedistributionSheet({
                 {store?.config.currency ?? "\u20b1"}
               </span>
               <input
+                ref={amountInput}
                 id="redistribution-amount"
                 inputMode="decimal"
                 placeholder="0.00"
                 value={amount}
-                onChange={(event) =>
-                  setAmount(redistributionAmount.sanitize(event.target.value))
-                }
-                onBlur={() => {
-                  const resolved = redistributionAmount.resolve(amount);
+                aria-describedby={amountError ? "redistribution-amount-error" : undefined}
+                onChange={(event) => {
+                  setAmount(redistributionAmount.sanitize(event.target.value));
+                  setAmountError("");
+                  setShowProblem(false);
+                }}
+                onBlur={(event) => {
+                  const resolved = redistributionAmount.resolve(event.currentTarget.value);
                   if (resolved.amount !== null) setAmount(resolved.amount);
                   setAmountError(resolved.error ?? "");
                 }}
               />
             </span>
-            <p className="amount-feedback" aria-live="polite">
+            <p
+              key={String(announceAmountProblem)}
+              id="redistribution-amount-error"
+              className="amount-feedback"
+              aria-live={announceAmountProblem ? undefined : "polite"}
+              role={announceAmountProblem ? "alert" : undefined}
+            >
               {amountError}
             </p>
           </div>
           <div className="redistribution-categories">
             {(
               [
-                ["From (source)", source, setSource],
-                ["To (target)", target, setTarget],
+                ["From (source)", source, setSource, sourcePicker],
+                ["To (target)", target, setTarget, targetPicker],
               ] as const
-            ).map(([label, selected, select]) => (
+            ).map(([label, selected, select, picker]) => (
               <section
                 className="redistribution-category"
                 aria-label={label}
@@ -185,18 +201,27 @@ function RedistributionSheet({
               >
                 <div className="form-picker-label">{label}</div>
                 <TagPicker
+                  ref={picker}
                   direction="I"
                   categories={categories}
                   tag={selected}
-                  onChange={select}
+                  onChange={(tag) => {
+                    select(tag);
+                    setShowProblem(false);
+                  }}
                   compact={false}
                 />
               </section>
             ))}
           </div>
-          {reason && (
-            <p id="redistribution-reason" className="form-sheet-description">
-              {reason}
+          {problem && !inlineProblem && (
+            <p
+              key={String(showProblem)}
+              id="redistribution-reason"
+              className="form-sheet-description"
+              role={showProblem ? "alert" : undefined}
+            >
+              {problem.reason}
             </p>
           )}
         </div>

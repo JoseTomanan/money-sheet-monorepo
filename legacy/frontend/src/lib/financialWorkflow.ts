@@ -951,6 +951,7 @@ export function createFinancialWorkflow(env: FinancialEnvironment, makeState?: <
   return {
     subscribe(listener: () => void) { listeners.add(listener); return () => { listeners.delete(listener); }; },
     getSnapshot() { return revision; },
+    get connectionLifetime() { return lifetime; },
     get syncStatus() { return syncStatus(); },
     get legacyWork() { return state.legacyWork; },
     recoverLegacyWork,
