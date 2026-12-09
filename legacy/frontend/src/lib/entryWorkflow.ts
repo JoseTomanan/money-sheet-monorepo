@@ -9,13 +9,22 @@ export function initialEntryDraft(date = todayStr()): EntryDraft {
 
 export function createEntryWorkflow(getCategories: () => CategoryMap, draft: EntryDraft = initialEntryDraft()) {
   const today = draft.date;
+  function firstProblem() {
+    if (!draft.date) return { field: 'date' as const, reason: 'Choose a date.' };
+    const validity = validateSplit(draft.split, draft.direction, getCategories());
+    if (validity.ok === true) return null;
+    const { field, reason, legIndex } = validity;
+    return { field, reason, legIndex };
+  }
+
   return {
     get date() { return draft.date; }, set date(v: string) { draft.date = v; },
     get direction() { return draft.direction; },
     get description() { return draft.description; }, set description(v: string) { draft.description = v; },
     get split() { return draft.split; }, set split(v: SplitState) { draft.split = v; },
-    get saveDisabled() { return !validateSplit(draft.split, draft.direction, getCategories()).ok; },
-    get saveDisabledReason() { const validity = validateSplit(draft.split, draft.direction, getCategories()); return 'reason' in validity ? validity.reason : null; },
+    get problem() { return firstProblem(); },
+    get saveDisabled() { return firstProblem() !== null; },
+    get saveDisabledReason() { return firstProblem()?.reason ?? null; },
     get title() { return (draft.isEditing ? 'Edit' : 'New') + (draft.direction === 'I' ? ' Incoming' : ' Outgoing'); },
     reset(entry?: Entry | null, defaultDirection: Direction = 'O') {
       draft.isEditing = entry != null; draft.date = entry?.date ?? today;

@@ -41,7 +41,8 @@ export function updateLeg(state: SplitState, index: number, patch: Partial<Leg>)
   };
 }
 
-export type LegValidity = { ok: true } | { ok: false; reason: string };
+type LegProblem = { ok: false; field: "tag" | "amount"; reason: string };
+export type LegValidity = { ok: true } | LegProblem;
 
 /**
  * Validates one Leg, returning *why* it fails so the UI can explain a disabled
@@ -52,25 +53,28 @@ export type LegValidity = { ok: true } | { ok: false; reason: string };
  * pending formula error -> amount acceptable under the entryAmount policy.
  */
 export function validateLeg(leg: Leg, direction: Direction, categories: CategoryMap): LegValidity {
-  if (leg.tag.trim() === "") return { ok: false, reason: "Pick a tag" };
+  if (leg.tag.trim() === "") return { ok: false, field: "tag", reason: "Pick a tag" };
   if (!isValidTag(leg.tag, direction, categories)) {
     return {
       ok: false,
+      field: "tag",
       reason: direction === 'I' ? "Tag must be a Category" : "Tag must be a Subcategory or Category",
     };
   }
-  if (leg.error) return { ok: false, reason: leg.error };
-  if (leg.amount.trim() === "") return { ok: false, reason: "Enter an amount" };
+  if (leg.error) return { ok: false, field: "amount", reason: leg.error };
+  if (leg.amount.trim() === "") return { ok: false, field: "amount", reason: "Enter an amount" };
   const amount = entryAmount.validate(leg.amount);
-  if ('error' in amount) return { ok: false, reason: amount.error };
+  if ('error' in amount) return { ok: false, field: "amount", reason: amount.error };
   return { ok: true };
 }
 
-/** Validates every Leg in a split; returns the first failing Leg's reason. */
-export function validateSplit(state: SplitState, direction: Direction, categories: CategoryMap): LegValidity {
-  for (const leg of state.legs) {
+type SplitValidity = { ok: true } | (LegProblem & { legIndex: number });
+
+/** Returns the first problem in the split's current Leg order. */
+export function validateSplit(state: SplitState, direction: Direction, categories: CategoryMap): SplitValidity {
+  for (const [legIndex, leg] of state.legs.entries()) {
     const result = validateLeg(leg, direction, categories);
-    if (!result.ok) return result;
+    if (result.ok === false) return { ...result, legIndex };
   }
   return { ok: true };
 }
