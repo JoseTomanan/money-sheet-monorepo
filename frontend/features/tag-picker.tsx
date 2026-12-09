@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useImperativeHandle, useRef, useState, type Ref } from "react";
 import { ChevronLeft } from "lucide-react";
 import { Icon } from "../components/ui/icon";
 import { getMainCategory } from "../../legacy/frontend/src/lib/domain";
@@ -41,8 +41,10 @@ function TagChoice({ category, label, selected, back, select }: {
   );
 }
 
+export type TagPickerHandle = { focusChoice: () => void };
+
 export function TagPicker({
-  label, direction, categories, tag, onChange, compact = true,
+  label, direction, categories, tag, onChange, compact = true, ref,
 }: {
   label?: string;
   direction: Direction;
@@ -50,7 +52,17 @@ export function TagPicker({
   tag: string;
   onChange: (tag: string) => void;
   compact?: boolean;
+  ref?: Ref<TagPickerHandle>;
 }) {
+  const picker = useRef<HTMLDivElement>(null);
+  useImperativeHandle(ref, () => ({
+    focusChoice() {
+      const option = picker.current?.querySelector<HTMLButtonElement>(
+        'button[aria-pressed="false"]:not([aria-label])',
+      );
+      (option ?? picker.current?.querySelector("button"))?.focus();
+    },
+  }), []);
   const [active, setActive] = useState(() =>
     direction === "O" && tag ? getMainCategory(tag, categories) : "",
   );
@@ -68,9 +80,9 @@ export function TagPicker({
       (key) => !CATEGORY_ORDER.includes(key as (typeof CATEGORY_ORDER)[number]),
     ),
   ];
-  const expanded = direction === "O" && !!active;
+  const expanded = direction === "O" && ordered.includes(active);
   return (
-    <div className={`form-tag-picker${compact ? " form-tag-picker--compact" : ""}`}
+    <div ref={picker} className={`form-tag-picker${compact ? " form-tag-picker--compact" : ""}`}
       role={label ? "group" : undefined} aria-label={label}>
       {!compact && <div className="form-picker-label">{expanded ? "Subcategory" : "Category"}</div>}
       <div className="form-tag-rail">

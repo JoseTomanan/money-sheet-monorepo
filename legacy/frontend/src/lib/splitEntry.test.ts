@@ -208,14 +208,14 @@ describe("validateLeg", () => {
     // Silent-corruption scenario: direction='I' but tag is a Subcategory ('Dining').
     const leg = { tag: "Dining", amount: "50" };
     const result = validateLeg(leg, "I", CATEGORIES);
-    expect(result).toEqual({ ok: false, reason: "Tag must be a Category" });
+    expect(result).toEqual({ ok: false, field: "tag", reason: "Tag must be a Category" });
   });
 
   it("gives a plain 'Enter an amount' reason for a blank amount, not the raw formula error (ADR-0012)", () => {
     // Distinguishing blank-because-untouched from a malformed formula matters once the
     // UI surfaces `reason` directly — see EntrySheet.svelte's saveDisabledReason banner.
     const result = validateLeg({ tag: "Dining", amount: "" }, "O", CATEGORIES);
-    expect(result).toEqual({ ok: false, reason: "Enter an amount" });
+    expect(result).toEqual({ ok: false, field: "amount", reason: "Enter an amount" });
   });
 
   it("accepts a zero or negative amount on an Outgoing leg (ADR-0012 regression pin, at the validateLeg interface)", () => {
@@ -230,10 +230,10 @@ describe("validateSplit", () => {
   it("returns the first failing leg's reason across multiple legs", () => {
     const state = updateLeg(
       updateLeg(addLeg(initSplitState()), 0, { tag: "FOOD", amount: "500" }),
-      1, { tag: "", amount: "200" } // leg 1 has no tag
+      1, { tag: "", amount: "200" } // the second leg has no tag
     );
     const result = validateSplit(state, "O", CATEGORIES);
-    expect(result).toEqual({ ok: false, reason: "Pick a tag" });
+    expect(result).toEqual({ ok: false, field: "tag", legIndex: 1, reason: "Pick a tag" });
   });
 
   it("is ok when every leg is individually valid", () => {

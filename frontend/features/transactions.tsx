@@ -14,7 +14,7 @@ import { useFinancial } from "../lib/financial";
 import { entryAmount } from "../../legacy/frontend/src/lib/amountField";
 import { entryCountLabel } from "../../legacy/frontend/src/lib/entrySelection";
 import { guardEscape, isEditable } from "../../legacy/frontend/src/lib/keyboard";
-import { TagPicker } from "./tag-picker";
+import { TagPicker, type TagPickerHandle } from "./tag-picker";
 import { createEntryWorkflow } from "../../legacy/frontend/src/lib/entryWorkflow";
 import type {
   Entry,
@@ -214,8 +214,10 @@ function EntryForm({
     return workflow;
   });
   const [, render] = useState(0);
+  const [showProblem, setShowProblem] = useState(false);
   function update(change: () => void) {
     change();
+    setShowProblem(false);
     render((value) => value + 1);
   }
   const { date, direction, description } = form;
@@ -223,6 +225,7 @@ function EntryForm({
   const nextLegKey = useRef(1);
   const rail = useRef<HTMLDivElement>(null);
   const legAmounts = useRef<(HTMLInputElement | null)[]>([]);
+  const legTags = useRef<(TagPickerHandle | null)[]>([]);
   const legExits = useRef(new Set<HTMLElement>());
   useEffect(() => {
     const exits = legExits.current;
@@ -282,14 +285,26 @@ function EntryForm({
     });
   }
   const multipleLegs = form.split.legs.length > 1;
-  const amountErrorIndex = form.split.legs.findIndex((leg) => leg.error);
+  const problem = form.problem;
+  const inlineProblemIndex =
+    problem?.field === "amount" && form.split.legs[problem.legIndex].error
+      ? problem.legIndex
+      : -1;
+  const problemId = inlineProblemIndex < 0
+    ? "entry-save-reason"
+    : `entry-amount-error-${legKeys[inlineProblemIndex]}`;
   const [error, setError] = useState("");
   const [confirmDelete, setConfirmDelete] = useState(false);
   const saveAccepted = useRef(false);
   function save() {
     if (!store || saveAccepted.current) return;
-    if (!date || form.saveDisabled) {
-      setError(form.saveDisabledReason ?? "Choose a date.");
+    setError("");
+    if (problem) {
+      if (problem.field === "date") dateInput.current?.focus();
+      else if (problem.field === "tag") legTags.current[problem.legIndex]?.focusChoice();
+      else legAmounts.current[problem.legIndex]?.focus();
+      // Focusing another field can synchronously blur an amount and update the draft.
+      setShowProblem(true);
       return;
     }
     const mutation = form.buildMutation(entry?.id);
@@ -356,14 +371,8 @@ function EntryForm({
         <button
           type="button"
           onClick={save}
-          disabled={!date || form.saveDisabled}
-          aria-describedby={
-            !date || form.saveDisabled
-              ? !date || amountErrorIndex < 0
-                ? "entry-save-reason"
-                : `entry-amount-error-${legKeys[amountErrorIndex]}`
-              : undefined
-          }
+          disabled={!!problem}
+          aria-describedby={problem ? problemId : undefined}
         >
           Save
         </button>
@@ -382,9 +391,14 @@ function EntryForm({
             {error}
           </p>
         )}
-        {(!date || (form.saveDisabled && amountErrorIndex < 0)) && (
-          <p id="entry-save-reason" className="form-save-reason">
-            {!date ? "Choose a date." : form.saveDisabledReason}
+        {problem && inlineProblemIndex < 0 && (
+          <p
+            key={String(showProblem)}
+            id="entry-save-reason"
+            className="form-save-reason"
+            role={showProblem ? "alert" : undefined}
+          >
+            {problem.reason}
           </p>
         )}
         <div className="entry-sheet-grid">
@@ -478,14 +492,19 @@ function EntryForm({
                     />
                     {leg.error && (
                       <p
+                        key={String(showProblem && index === inlineProblemIndex)}
                         id={`entry-amount-error-${legKeys[index]}`}
                         className={splitStyles.legError}
+                        role={showProblem && index === inlineProblemIndex ? "alert" : undefined}
                       >
                         {leg.error}
                       </p>
                     )}
                   </div>
                   <TagPicker
+                    ref={(picker) => {
+                      legTags.current[index] = picker;
+                    }}
                     label={index === 0 ? "Tag" : `Split tag ${index + 1}`}
                     direction={direction}
                     categories={categories.current}
