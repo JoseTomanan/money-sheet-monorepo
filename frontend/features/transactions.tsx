@@ -14,7 +14,7 @@ import { useFinancial } from "../lib/financial";
 import { entryAmount } from "../../legacy/frontend/src/lib/amountField";
 import { entryCountLabel } from "../../legacy/frontend/src/lib/entrySelection";
 import { guardEscape, isEditable } from "../../legacy/frontend/src/lib/keyboard";
-import { TagPicker, type TagPickerHandle } from "./tag-picker";
+import { TagPicker } from "./tag-picker";
 import { createEntryWorkflow } from "../../legacy/frontend/src/lib/entryWorkflow";
 import type {
   Entry,
@@ -28,6 +28,7 @@ import {
   type DragState,
   type Snap,
 } from "../../legacy/frontend/src/lib/dragGesture";
+import type { TagPickerHandle } from "./tag-picker";
 
 function EntryForm({
   close,
