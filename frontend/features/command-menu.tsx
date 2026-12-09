@@ -68,9 +68,16 @@ export function CommandMenu({ close }: { close: () => void }) {
   return (
     <Dialog.Root open onOpenChange={(open) => { if (!open) close(); }}>
       <Dialog.Portal>
-        <Dialog.Overlay className="overlay command-overlay" />
+        <Dialog.Overlay
+          className="overlay command-overlay"
+          onClick={(event) => {
+            if (event.button === 0 && !event.ctrlKey) close();
+          }}
+        />
         <Dialog.Content
           className="command-menu"
+          // The backdrop handles clicks immediately, including before Radix's listener is ready.
+          onPointerDownOutside={(event) => event.preventDefault()}
           onEscapeKeyDown={guardEscape}
           onOpenAutoFocus={(event) => {
             event.preventDefault();
