@@ -1,5 +1,8 @@
 .app {
-  --mobile-dock-bottom: max(16px, env(safe-area-inset-bottom, 0px));
+  --mobile-dock-bottom: max(
+    20px,
+    calc(env(safe-area-inset-bottom, 0px) + 3px)
+  );
   --mobile-dock-left: calc(20px + env(safe-area-inset-left, 0px));
   --mobile-dock-right: calc(20px + env(safe-area-inset-right, 0px));
   --mobile-control-edge: max(
