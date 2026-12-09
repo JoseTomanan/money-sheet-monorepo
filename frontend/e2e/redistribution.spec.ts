@@ -47,6 +47,37 @@ test("keyboard opens and dismisses Redistribution immediately", async ({ page })
   await expect(trigger).toBeFocused();
 });
 
+test("Command Menu waits for a click and hands off pointer activation to Redistribution", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/entries/");
+  const launcher = page.getByRole("button", { name: "Command menu" });
+  await launcher.click();
+  const menu = page.getByRole("dialog", { name: "Command menu" });
+  const action = menu.getByRole("option", { name: "Fund Redistribution" });
+  await action.hover();
+  await page.mouse.down();
+  await menu.getByRole("combobox").hover();
+  await page.mouse.up();
+  await expect(menu).toBeVisible();
+
+  const pointerAnimation = await page.evaluateHandle(() => {
+    const state = { started: false };
+    document.addEventListener("transitionrun", (event) => {
+      if (event.target instanceof HTMLElement &&
+          event.target.dataset.slot === "sheet-content" && event.propertyName === "transform") {
+        state.started = true;
+      }
+    });
+    return state;
+  });
+  await action.click();
+  const dialog = page.getByRole("dialog", { name: "Redistribute Funds" });
+  await expect(dialog).toBeVisible();
+  await expect.poll(() => pointerAnimation.jsonValue()).toEqual({ started: true });
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await expect(launcher).toBeFocused();
+});
+
 test("Entries opens redistribution and Cancel restores focus", async ({
   page,
 }) => {

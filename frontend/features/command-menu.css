@@ -98,7 +98,7 @@
   border-top: 1px solid var(--border);
 }
 
-.command-menu-list h3 {
+.command-menu-list [cmdk-group-heading] {
   margin: 0;
   padding: 12px 12px 4px;
   color: var(--muted-foreground);
