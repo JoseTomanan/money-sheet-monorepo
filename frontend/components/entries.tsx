@@ -12,6 +12,7 @@ import {
 import { CATEGORIES, CATEGORY_ORDER } from "../../legacy/frontend/src/lib/theme";
 import { today } from "../../legacy/frontend/src/lib/format";
 import { useFinancial } from "../lib/financial";
+import { eligibleBulkEntryIds, type BulkDeleteProposal } from "../lib/bulk-selection";
 import { EntryRow } from "./entry-row";
 import { EntriesLoading, LoadError } from "./financial-load-state";
 import { useShell } from "../lib/shell-contract";
@@ -156,21 +157,16 @@ export function Entries() {
     .sort()
     .reverse();
   const dateGroups = groupEntriesByDate(entries);
-  const eligible = entries.filter(
-    (entry) =>
-      entry.id >= 0 &&
-      !store?.busyIds.has(entry.id) &&
-      !store?.deletePendingIds.has(entry.id),
-  );
-  const selectedEntries = (store?.entries ?? []).filter(
-    (entry) =>
-      selected.has(entry.id) &&
-      entry.id >= 0 &&
-      !store?.busyIds.has(entry.id) &&
-      !store?.deletePendingIds.has(entry.id),
-  );
+  const eligibleIds = eligibleBulkEntryIds(store);
+  const visibleEligibleIds = entries
+    .map(({ id }) => id)
+    .filter((id) => eligibleIds.has(id));
+  const selectedIds = selectMode
+    ? [...eligibleIds].filter((id) => selected.has(id))
+    : [];
   const allSelected =
-    eligible.length > 0 && eligible.every((entry) => selected.has(entry.id));
+    visibleEligibleIds.length > 0 && visibleEligibleIds.every((id) => selected.has(id));
+  const selectVisible = () => setSelected(new Set(visibleEligibleIds));
   const toggle = (id: number) =>
     setSelected((old) => {
       const next = new Set(old);
@@ -188,13 +184,23 @@ export function Entries() {
       selectButton.current?.focus({ preventScroll: true }),
     );
   };
-  const openBulkDelete = (returnFocus = bulkDeleteButton.current) =>
+  const lifetime = store?.connectionLifetime;
+  const openBulkDelete = (returnFocus = bulkDeleteButton.current) => {
+    if (!selectMode || !store || lifetime === undefined ||
+        store.connectionLifetime !== lifetime || !selectedIds.length) return;
     shell.openOverlay(
       "delete-entries",
-      { entries: selectedEntries, onAccepted: cancel },
+      {
+        ids: selectedIds,
+        lifetime,
+        onAccepted: () => {
+          if (store.connectionLifetime === lifetime) cancel();
+        },
+      } satisfies BulkDeleteProposal,
       returnFocus,
       bulkDeleteButton.current,
     );
+  };
   useEffect(() => {
     const keyboard = (event: KeyboardEvent) => {
       if (!selectMode || shell.activeOverlay || event.defaultPrevented || event.repeat) return;
@@ -208,7 +214,7 @@ export function Entries() {
         event.key.toLowerCase() === "a"
       ) {
         event.preventDefault();
-        setSelected(new Set(eligible.map((e) => e.id)));
+        selectVisible();
       } else if (
         !event.altKey &&
         !event.ctrlKey &&
@@ -224,7 +230,7 @@ export function Entries() {
         !event.metaKey &&
         !event.shiftKey &&
         event.key === "Delete" &&
-        selectedEntries.length
+        selectedIds.length
       ) {
         event.preventDefault();
         openBulkDelete();
@@ -272,11 +278,11 @@ export function Entries() {
         >
           Cancel
         </button>
-        <span className="bulk-selected-count">{selectedEntries.length} selected</span>
+        <span className="bulk-selected-count">{selectedIds.length} selected</span>
         <button
           ref={bulkDeleteButton}
           className="bulk-delete-action"
-          disabled={!selectedEntries.length}
+          disabled={!selectedIds.length}
           onClick={(event) => openBulkDelete(event.currentTarget)}
         >
           <Icon glyph={Trash2} size="inline" />
@@ -315,6 +321,7 @@ export function Entries() {
                 event.detail === 0 &&
                 document.activeElement === event.currentTarget;
               setSelectionBarMotion(isPointerAction(event));
+              setSelected(new Set());
               setSelectMode(true);
               if (moveFocus) {
                 requestAnimationFrame(() => {
@@ -335,7 +342,7 @@ export function Entries() {
           <button
             className="bulk-select-all"
             data-all-selected={allSelected || undefined}
-            onClick={() => setSelected(allSelected ? new Set() : new Set(eligible.map((e) => e.id)))}
+            onClick={allSelected ? () => setSelected(new Set()) : selectVisible}
           >
             {allSelected ? "Clear all" : "Select all"}
           </button>
@@ -418,60 +425,54 @@ export function Entries() {
                   data-date-group={group[0].date}
                   key={group[0].date}
                 >
-                  {group.map((entry, i) => (
-                    <div
-                      data-entry-row={entry.id}
-                      key={entry.id}
-                      role={selectMode ? "checkbox" : "button"}
-                      aria-checked={
-                        selectMode ? selected.has(entry.id) : undefined
-                      }
-                      tabIndex={0}
-                      aria-disabled={
-                        entry.id < 0 ||
-                        store?.busyIds.has(entry.id) ||
-                        store?.deletePendingIds.has(entry.id)
-                      }
-                      onClick={(e) => {
-                        if (
-                          entry.id >= 0 &&
-                          !store?.busyIds.has(entry.id) &&
-                          !store?.deletePendingIds.has(entry.id)
-                        )
-                          selectMode
-                            ? toggle(entry.id)
-                            : shell.openOverlay(
-                                "edit-entry",
-                                { entry, pointer: e.detail > 0 },
-                                e.currentTarget,
-                                selectButton.current,
-                              );
-                      }}
-                      onKeyDown={(e) => {
-                        if (
-                          (e.key === "Enter" ||
-                            (selectMode && e.key === " ")) &&
-                          !e.repeat
-                        ) {
-                          e.preventDefault();
-                          e.currentTarget.click();
-                        }
-                      }}
-                    >
-                      {selectMode && (
-                        <span className="bulk-checkbox" aria-hidden="true">
-                          {selected.has(entry.id) && (
-                            <Icon glyph={Check} size="inline" />
-                          )}
-                        </span>
-                      )}
-                      <EntryRow
-                        entry={entry}
-                        position={positions[i]}
-                        currency={store?.config.currency ?? "\u20b1"}
-                      />
-                    </div>
-                  ))}
+                  {group.map((entry, i) => {
+                    const eligible = eligibleIds.has(entry.id);
+                    const checked = eligible && selected.has(entry.id);
+                    return (
+                      <div
+                        data-entry-row={entry.id}
+                        key={entry.id}
+                        role={selectMode ? "checkbox" : "button"}
+                        aria-checked={selectMode ? checked : undefined}
+                        tabIndex={0}
+                        aria-disabled={!eligible}
+                        onClick={(e) => {
+                          if (eligible)
+                            selectMode
+                              ? toggle(entry.id)
+                              : shell.openOverlay(
+                                  "edit-entry",
+                                  { entry, pointer: e.detail > 0 },
+                                  e.currentTarget,
+                                  selectButton.current,
+                                );
+                        }}
+                        onKeyDown={(e) => {
+                          if (
+                            (e.key === "Enter" ||
+                              (selectMode && e.key === " ")) &&
+                            !e.repeat
+                          ) {
+                            e.preventDefault();
+                            e.currentTarget.click();
+                          }
+                        }}
+                      >
+                        {selectMode && (
+                          <span className="bulk-checkbox" aria-hidden="true">
+                            {checked && (
+                              <Icon glyph={Check} size="inline" />
+                            )}
+                          </span>
+                        )}
+                        <EntryRow
+                          entry={entry}
+                          position={positions[i]}
+                          currency={store?.config.currency ?? "\u20b1"}
+                        />
+                      </div>
+                    );
+                  })}
                 </div>
               );
             })}

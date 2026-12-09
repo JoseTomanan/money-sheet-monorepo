@@ -114,7 +114,8 @@
   font: 600 13px/1.5 var(--font-sans);
 }
 
-.entries-view .bulk-delete-action:disabled {
+.entries-view .bulk-delete-action:disabled,
+.bulk-confirm-actions button:disabled {
   opacity: .4;
   cursor: not-allowed;
 }
