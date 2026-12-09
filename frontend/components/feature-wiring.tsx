@@ -1,4 +1,5 @@
 "use client";
+import { Suspense } from "react";
 import { EntriesFeature } from "../features/entries";
 import { SummaryFeature } from "../features/summary";
 import { TransactionsFeature } from "../features/transactions";
@@ -10,7 +11,9 @@ export function FeatureWiring() {
     <>
       <EntriesFeature />
       <SummaryFeature />
-      <TransactionsFeature />
+      <Suspense fallback={null}>
+        <TransactionsFeature />
+      </Suspense>
       <RedistributionFeature />
     </>
   );

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { installPageShortcuts, primaryModifier } from './keyboard';
 
-let dispose: () => void;
+let shortcuts: ReturnType<typeof installPageShortcuts>;
 let characters = true;
 let context = 'home';
 const add = vi.fn();
@@ -15,9 +15,9 @@ const key = (value: string, init: KeyboardEventInit = {}, target: EventTarget = 
 beforeEach(() => {
   vi.useFakeTimers();
   characters = true; context = 'home'; add.mockClear(); navigate.mockClear(); commandMenu.mockClear();
-  dispose = installPageShortcuts({ context: () => context, available: () => context !== 'gate', canAdd: () => true, charactersEnabled: () => characters, add, navigate, commandMenu });
+  shortcuts = installPageShortcuts({ context: () => context, available: () => context !== 'gate', canAdd: () => true, charactersEnabled: () => characters, add, navigate, commandMenu });
 });
-afterEach(() => { dispose(); document.body.replaceChildren(); vi.restoreAllMocks(); vi.useRealTimers(); });
+afterEach(() => { shortcuts.dispose(); document.body.replaceChildren(); vi.restoreAllMocks(); vi.useRealTimers(); });
 
 it.each(['Win32', 'Linux x86_64', 'MacIntel'])('uses the platform save/select-all modifier on %s', platform => {
   vi.spyOn(navigator, 'platform', 'get').mockReturnValue(platform);
@@ -37,19 +37,93 @@ it.each(['input', 'textarea', 'select', 'contenteditable'])('leaves typing and t
   expect(add).not.toHaveBeenCalled(); expect(navigate).not.toHaveBeenCalled();
 });
 
-it.each(['timeout', 'focus', 'context', 'overlay', 'unrelated', 'composition'])('cancels G sequences on %s', async reason => {
+it.each([['h', 'home'], ['e', 'entries'], ['s', 'summary']])('navigates once for G then %s before the deadline', (second, destination) => {
+  expect(key('g').defaultPrevented).toBe(false);
+  vi.advanceTimersByTime(999);
+  expect(key(second).defaultPrevented).toBe(true);
+  expect(key(second).defaultPrevented).toBe(false);
+  expect(navigate).toHaveBeenCalledExactlyOnceWith(destination);
+});
+
+it('starts a fresh one-second window with another eligible G', () => {
   key('g');
-  if (reason === 'timeout') vi.advanceTimersByTime(1000);
-  if (reason === 'focus') window.dispatchEvent(new Event('focusin'));
+  vi.advanceTimersByTime(750);
+  key('g');
+  vi.advanceTimersByTime(999);
+  key('s');
+  expect(navigate).toHaveBeenCalledExactlyOnceWith('summary');
+});
+
+it.each(['focusin', 'pointerdown', 'blur', 'compositionstart', 'compositionend'])('cancels a pending G on %s without another key', reason => {
+  key('g');
+  window.dispatchEvent(new Event(reason));
+  expect(key('s').defaultPrevented).toBe(false);
+  expect(navigate).not.toHaveBeenCalled();
+});
+
+it.each(['deadline', 'expired', 'context', 'overlay', 'unrelated'])('cancels G sequences on %s', async reason => {
+  key('g');
+  if (reason === 'deadline') vi.advanceTimersByTime(1000);
+  if (reason === 'expired') vi.advanceTimersByTime(1001);
   if (reason === 'context') context = 'entries';
   if (reason === 'unrelated') key('x');
-  if (reason === 'composition') { window.dispatchEvent(new Event('compositionstart')); window.dispatchEvent(new Event('compositionend')); }
   if (reason === 'overlay') {
     const overlay = document.createElement('div');
     overlay.setAttribute('data-dialog-content', ''); overlay.dataset.state = 'open'; document.body.append(overlay);
     await Promise.resolve(); overlay.remove();
   }
   key('s');
+  expect(navigate).not.toHaveBeenCalled();
+});
+
+it.each([
+  { repeat: true }, { shiftKey: true }, { altKey: true },
+  { ctrlKey: true }, { metaKey: true }, { isComposing: true }, { keyCode: 229 },
+])('guards both keys and clears a pending G for %j', modifiers => {
+  key('g', modifiers);
+  expect(key('e').defaultPrevented).toBe(false);
+  key('g');
+  expect(key('e', modifiers).defaultPrevented).toBe(false);
+  expect(key('s').defaultPrevented).toBe(false);
+  expect(navigate).not.toHaveBeenCalled();
+});
+
+it('cannot arm from G during active composition even without the keydown flag', () => {
+  window.dispatchEvent(new Event('compositionstart'));
+  key('g');
+  expect(key('e').defaultPrevented).toBe(false);
+  window.dispatchEvent(new Event('compositionend'));
+  expect(key('e').defaultPrevented).toBe(false);
+  expect(navigate).not.toHaveBeenCalled();
+});
+
+it('requires a new G after eligibility is lost and restored', () => {
+  key('g');
+  characters = false;
+  shortcuts.cancelNavigation();
+  key('g');
+  characters = true;
+  expect(key('e').defaultPrevented).toBe(false);
+  expect(navigate).not.toHaveBeenCalled();
+});
+
+it.each(['preventDefault', 'stopPropagation'] as const)('cancels G when a control uses %s', handle => {
+  const button = document.body.appendChild(document.createElement('button'));
+  button.addEventListener('keydown', event => event[handle]());
+  key('g');
+  key('e', {}, button);
+  expect(key('s').defaultPrevented).toBe(false);
+  expect(navigate).not.toHaveBeenCalled();
+});
+
+it('cancels G when an overlay opens and closes before the next key', () => {
+  key('g');
+  const overlay = document.createElement('div');
+  overlay.setAttribute('data-dialog-content', '');
+  overlay.dataset.state = 'open';
+  document.body.append(overlay);
+  overlay.remove();
+  expect(key('s').defaultPrevented).toBe(false);
   expect(navigate).not.toHaveBeenCalled();
 });
 
