@@ -12,9 +12,10 @@ export type GasRequest = {
 export async function interceptGas(
   page: Page,
   override?: (request: GasRequest) => Promise<boolean | void>,
+  url = FIXTURE_GAS_URL,
 ) {
   const requests: GasRequest[] = [];
-  await page.route(`${FIXTURE_GAS_URL}**`, async (route) => {
+  await page.route(`${url}**`, async (route) => {
     const req = route.request();
     const body =
       req.method() === "POST"

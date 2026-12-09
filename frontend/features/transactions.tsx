@@ -1,7 +1,7 @@
 "use client";
 import { Plus, Search } from "lucide-react";
 import { Icon } from "../components/ui/icon";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import splitStyles from "./split-entry.module.css";
 import "./forms.css";
 import "./bulk-selection.css";
@@ -11,6 +11,7 @@ import { characterShortcutsEnabled, HelpButton, ShortcutHelp, useCharacterShortc
 import * as Dialog from "@radix-ui/react-dialog";
 import { useShell } from "../lib/shell-contract";
 import { useFinancial } from "../lib/financial";
+import { eligibleBulkEntryIds, type BulkDeleteProposal } from "../lib/bulk-selection";
 import { entryAmount } from "../../legacy/frontend/src/lib/amountField";
 import { entryCountLabel } from "../../legacy/frontend/src/lib/entrySelection";
 import { guardEscape, isEditable } from "../../legacy/frontend/src/lib/keyboard";
@@ -706,11 +707,36 @@ function DeleteEntries({
   const [open, setOpen] = useState(true);
   const [error, setError] = useState("");
   const accepted = useRef(false);
-  const { entries, onAccepted } = payload as {
-    entries: Entry[];
-    onAccepted: () => void;
-  };
-  const entryNoun = entries.length === 1 ? "entry" : "entries";
+  const { ids, lifetime, onAccepted } = payload as BulkDeleteProposal;
+  const invalidated = useRef(false);
+  const [invalid, setInvalid] = useState(false);
+  const invalidate = useCallback(() => {
+    invalidated.current = true;
+    setInvalid(true);
+  }, []);
+  const proposalIsEligible = useCallback(() => {
+    const eligibleIds = eligibleBulkEntryIds(store);
+    return ids.every((id) => eligibleIds.has(id));
+  }, [ids, store]);
+  const sameLifetime = store?.connectionLifetime === lifetime;
+  useEffect(() => {
+    if (!sameLifetime) close();
+  }, [sameLifetime, close]);
+  useLayoutEffect(() => {
+    if (!store || !open || !sameLifetime || invalid) return;
+    const revalidate = () => {
+      if (!accepted.current && !invalidated.current &&
+          store.connectionLifetime === lifetime && !proposalIsEligible()) {
+        invalidate();
+      }
+    };
+    // Latch the first invalidation, even when React batches several publications.
+    const unsubscribe = store.subscribe(revalidate);
+    revalidate();
+    return unsubscribe;
+  }, [store, open, sameLifetime, invalid, lifetime, proposalIsEligible, invalidate]);
+  if (!sameLifetime) return null;
+  const entryNoun = ids.length === 1 ? "entry" : "entries";
   return (
     <Dialog.Root open={open} onOpenChange={setOpen}>
       <Dialog.Portal>
@@ -728,32 +754,40 @@ function DeleteEntries({
           <div className="bulk-confirm-handle" aria-hidden="true"><span /></div>
           <div className="bulk-confirm-header">
             <Dialog.Title aria-label="Delete entries">
-              {`Delete ${entryCountLabel(entries.length)}?`}
+              {`Delete ${entryCountLabel(ids.length)}?`}
             </Dialog.Title>
           </div>
           <div className="bulk-confirm-body">
             <Dialog.Description>
               {`This action cannot be undone. The selected ${entryNoun} will be permanently removed.`}
             </Dialog.Description>
-            {error && <p role="alert">{error}</p>}
+            {invalid ? (
+              <p role="alert">The selected entries changed. Review your selection and confirm again.</p>
+            ) : error && <p role="alert">{error}</p>}
           </div>
           <div className="bulk-confirm-actions">
             <button
               type="button"
               aria-label="Delete"
+              disabled={invalid}
               onClick={() => {
-                if (!open) return;
-                const result = store?.submitDeleteEntries(
-                  entries.map((entry) => entry.id),
-                );
-                if (result?.accepted) {
-                  accepted.current = true;
+                if (!open || accepted.current || store?.connectionLifetime !== lifetime) return;
+                if (invalidated.current || !proposalIsEligible()) {
+                  invalidate();
+                  return;
+                }
+                // Admission can synchronously publish its own removal of these rows.
+                accepted.current = true;
+                const result = store.submitDeleteEntries(ids);
+                if (result.accepted) {
                   setOpen(false);
-                } else
-                  setError(result?.error ?? "Could not delete these entries.");
+                } else {
+                  accepted.current = false;
+                  setError(result.error ?? "Could not delete these entries.");
+                }
               }}
             >
-              {`Delete ${entries.length === 1 ? entryNoun : entryCountLabel(entries.length)}`}
+              {`Delete ${ids.length === 1 ? entryNoun : entryCountLabel(ids.length)}`}
             </button>
             <Dialog.Close asChild><button type="button">Cancel</button></Dialog.Close>
           </div>
