@@ -61,6 +61,82 @@ test("character shortcuts navigate and opt out from Help across reloads", async 
   ).not.toBeChecked();
 });
 
+test("moving focus between G and E cancels Entries navigation", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2026-12-09T12:00:00+08:00"));
+  await page.goto("/");
+  const launcher = page.getByRole("button", { name: "Command menu" });
+  await expect(launcher).toBeVisible();
+
+  await page.keyboard.press("g");
+  await launcher.focus();
+  await expect(launcher).toBeFocused();
+  // Observe whether the window shortcut consumed the key before looking at the URL.
+  await page.evaluate(() => {
+    window.addEventListener("keydown", (event) => {
+      document.documentElement.dataset.shortcutHandled = String(event.defaultPrevented);
+    }, { once: true });
+  });
+  await page.keyboard.press("e");
+  await expect(page.locator("html")).toHaveAttribute("data-shortcut-handled", "false");
+  await expect(page).toHaveURL("/");
+
+  await page.keyboard.press("g");
+  await page.keyboard.press("e");
+  await expect(page).toHaveURL(/\/entries\//);
+});
+
+test("returning to a previous query context requires a fresh G", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2026-12-09T12:00:00+08:00"));
+  await page.goto("/?view=original");
+  await expect(page.getByRole("button", { name: "Command menu" })).toBeVisible();
+
+  await page.keyboard.press("g");
+  for (const view of ["alternate", "original"]) {
+    await page.evaluate(async (view) => {
+      window.history.replaceState(null, "", `/?view=${view}`);
+      // Let the App Router commit each URL change before changing context again.
+      await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+    }, view);
+  }
+  const handled = await page.evaluate(() => !document.body.dispatchEvent(
+    new KeyboardEvent("keydown", { key: "e", bubbles: true, cancelable: true }),
+  ));
+  expect(handled).toBe(false);
+  await expect(page).toHaveURL("/?view=original");
+
+  await page.keyboard.press("g");
+  await page.keyboard.press("e");
+  await expect(page).toHaveURL(/\/entries\//);
+});
+
+test("G sequences expire after a timeout or another key", async ({ page }) => {
+  const today = new Date("2026-12-09T12:00:00+08:00");
+  await page.clock.setFixedTime(today);
+  await page.goto("/entries/");
+  await expect(page.getByRole("button", { name: "Command menu" })).toBeVisible();
+  const homeKeyWasHandled = () => page.evaluate(() => !document.body.dispatchEvent(
+    new KeyboardEvent("keydown", { key: "h", bubbles: true, cancelable: true }),
+  ));
+
+  await page.keyboard.press("g");
+  await page.keyboard.press("s");
+  await expect(page).toHaveURL("/summary/");
+
+  await page.keyboard.press("g");
+  await page.clock.setFixedTime(new Date(today.getTime() + 1001));
+  expect(await homeKeyWasHandled()).toBe(false);
+  await expect(page).toHaveURL("/summary/");
+
+  await page.keyboard.press("g");
+  await page.keyboard.press("x");
+  expect(await homeKeyWasHandled()).toBe(false);
+  await expect(page).toHaveURL("/summary/");
+
+  await page.keyboard.press("g");
+  await page.keyboard.press("h");
+  await expect(page).toHaveURL("/");
+});
+
 test("Settings Help returns focus to its launcher", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Settings" }).click();
@@ -138,12 +214,14 @@ test("Command Menu opens on Deeper Statistics with character shortcuts disabled"
   await page.goto("/summary/statistics/");
   const launcher = page.getByRole("button", { name: "Command menu" });
   const menu = page.getByRole("dialog", { name: "Command menu" });
-  await page.keyboard.press("Control+k");
-  await expect(menu.getByRole("combobox", { name: "Search commands" })).toBeFocused();
-  await expect(menu.getByRole("group", { name: "Actions" })).toBeVisible();
-  await expect(menu.getByRole("group", { name: "Navigation" })).toBeVisible();
-  await page.keyboard.press("Escape");
-  await expect(launcher).toBeFocused();
+  for (const binding of ["Control+k", "Meta+k"]) {
+    await page.keyboard.press(binding);
+    await expect(menu.getByRole("combobox", { name: "Search commands" })).toBeFocused();
+    await expect(menu.getByRole("group", { name: "Actions" })).toBeVisible();
+    await expect(menu.getByRole("group", { name: "Navigation" })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(launcher).toBeFocused();
+  }
   await launcher.click();
   await expect(menu.getByRole("combobox", { name: "Search commands" })).toBeFocused();
 });

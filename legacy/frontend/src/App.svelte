@@ -261,10 +261,21 @@
     if (commandOpen && commandSession && (commandSession.connection !== connection.current || commandSession.mock !== mockMode.current || commandSession.route !== router.key)) commandOpen = false;
   });
 
+  const shortcutContext = () => `${router.key}:${entriesSelectMode}`;
+  const shortcutsAvailable = () => !!(mockMode.current || connection.current) && !sheetOpen && !settingsOpen;
+  let pageShortcuts: ReturnType<typeof installPageShortcuts> | undefined;
+  $effect(() => {
+    shortcutContext();
+    shortcutsAvailable();
+    commandOpen;
+    keyboardPreferences.enabled;
+    pageShortcuts?.cancelNavigation();
+  });
+
   onMount(() => {
-    const removeShortcuts = installPageShortcuts({
-      context: () => `${router.key}:${entriesSelectMode}:${sheetOpen}:${settingsOpen}`,
-      available: () => !!(mockMode.current || connection.current) && !sheetOpen && !settingsOpen,
+    pageShortcuts = installPageShortcuts({
+      context: shortcutContext,
+      available: shortcutsAvailable,
       canAdd: () => !store.loading && !store.error && !entriesSelectMode,
       charactersEnabled: () => keyboardPreferences.enabled,
       add: openAdd,
@@ -276,7 +287,7 @@
     document.addEventListener('visibilitychange', syncToastVisibility);
     if (mockMode.current || connection.current) store.init();
     return () => {
-      removeShortcuts();
+      pageShortcuts?.dispose();
       document.removeEventListener('visibilitychange', syncToastVisibility);
       toast.resume('hidden');
       store.dispose();

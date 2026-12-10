@@ -8,7 +8,7 @@ A personal finance tracker with a static Next.js frontend and a Google Apps Scri
 money-sheet-monorepo/
 ├── clasp/          # GAS TypeScript source — independent package
 ├── frontend/ # Production Next.js App Router frontend
-├── legacy/frontend/       # Legacy Svelte app and shared TypeScript workflows
+├── legacy/frontend/       # Retired Svelte archive
 ├── CONTEXT.md      # Domain glossary — read this first
 └── docs/adr/       # Architecture decision records
 ```
@@ -80,32 +80,9 @@ A per-subcategory-level `getStats`/STATS breakdown, with a
 
 The production frontend on `main` uses Next.js App Router and static export. Read the [contributor guide](frontend/README.md), [DESIGN.md](DESIGN.md), and the [Next.js skill](.agents/skills/money-sheet-nextjs/SKILL.md) before changing it. Use Node 24. `npm run dev` serves at `/` on port 3111. `npm run build` writes `out/`, and `npm run test:e2e` serves that export on port 3112 by default.
 
-Use native Next navigation. The routing boundary translates supported Svelte hash links, and the Entries page owns the selected Sunday week through its URL. The root layout mounts one financial provider across routes. It composes the shared framework-independent TypeScript workflows in `legacy/frontend/src/lib/`.
+Use native Next navigation. The routing boundary translates supported Svelte hash links, and the Entries page owns the selected Sunday week through its URL. The root layout mounts one financial provider across routes. It composes the framework-independent TypeScript workflows in `frontend/lib/`.
 
-## legacy/frontend/ (legacy Svelte)
-
-Svelte 5 + Vite + Tailwind v4. No SvelteKit. Single-page app; view switching via component switcher if multi-view is needed.
-
-Read [DESIGN.md](DESIGN.md) before building or changing frontend UI. It covers design tokens, shared components, and Tailwind conventions.
-
-**Commands** (run from `legacy/frontend/`):
-```bash
-npm install
-npm run dev -- --port 1111   # local dev server — port 1111 is dedicated to this project
-npm run build                # outputs to dist/
-```
-
-**Dev server port**: always use `--port 1111`. If port 1111 is already listening, it is this project's server — do not launch another. Never start a server on a different port.
-
-**Routing**: Views use canonical hash routes (`#/home`, `#/entries/YYYY-MM-DD`,
-`#/summary`, and `#/summary/statistics`) through the frontend route boundary.
-Keep the route model authoritative for view state and the Entries Sunday week
-selection; do not introduce SvelteKit or browser-path routing.
-
-**Key behaviors:**
-- I/O selection determines Tag picker domain: Incoming → Categories only; Outgoing → Subcategories only (grouped by Category)
-- All data fetching is client-side via `fetch()` to the GAS web app URL
-- GAS URL and API secret stored as Vite env vars (`VITE_GAS_URL`, `VITE_API_SECRET`)
+The retired Svelte frontend is archived in `legacy/frontend/`. Use `frontend/` for development and verification. See [ADR-0022](docs/adr/0022-retire-svelte-frontend.md).
 
 ## Deployment
 
@@ -120,6 +97,7 @@ selection; do not introduce SvelteKit or browser-path routing.
 - `docs/adr/0006` — Tailwind CSS usage rules (utilities, `@apply`, `group-*`, inline `style=`)
 - `docs/adr/0020` — Next.js architecture, static export, and storage isolation during staging
 - `docs/adr/0021` — Next.js production delivery and browser storage continuity
+- `docs/adr/0022` ? Svelte retirement and Next.js workflow ownership
 
 ## Agent skills
 

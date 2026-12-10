@@ -4,7 +4,7 @@ import { Icon } from "../components/ui/icon";
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { Command, useCommandState } from "cmdk";
-import { guardEscape, isMac } from "../../legacy/frontend/src/lib/keyboard";
+import { guardEscape, isMac } from "../lib/keyboard";
 import { useShell, type ShellCommand } from "../lib/shell-contract";
 import "./command-menu.css";
 

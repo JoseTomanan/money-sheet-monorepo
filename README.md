@@ -122,14 +122,14 @@ action explicitly to retry queued work or refresh through the existing sync owne
 money-sheet-monorepo/
 ├── clasp/      # GAS TypeScript source
 ├── frontend/ # Production frontend
-├── legacy/frontend/       # Legacy Svelte app and shared TypeScript workflows
+├── legacy/frontend/       # Retired Svelte archive
 ├── docs/adr/   # Architecture decision records
 └── CONTEXT.md  # Domain glossary
 ```
 
-The production frontend is `frontend/` on `main`. The legacy Svelte app in `legacy/frontend/` runs independently for maintenance and parity checks. Each package has its own `package.json`. See the [Next.js contributor guide](frontend/README.md) for setup, static export, synthetic fixtures, and comparison. General agent instructions live in [CLAUDE.md](CLAUDE.md).
+The production frontend is `frontend/` on `main`. The retired Svelte app is archived in `legacy/frontend/`. Each package has its own `package.json`. See the [Next.js contributor guide](frontend/README.md) for setup, static export, and synthetic fixtures. General agent instructions live in [CLAUDE.md](CLAUDE.md).
 
-From `frontend/`, run `npm run typecheck`, `npm test`, and `npm run build`. Install Chromium with `npx playwright install chromium`, then run `npm run test:e2e` against the static export. Browser checks use Mock Mode, synthetic fixtures, or intercepted GAS requests. For changes to shared workflows, also run the relevant checks in `legacy/frontend/`.
+From `frontend/`, run `npm run typecheck`, `npm test`, and `npm run build`. Install Chromium with `npx playwright install chromium`, then run `npm run test:e2e` against the static export. Browser checks use Mock Mode, synthetic fixtures, or intercepted GAS requests. The frontend unit suite includes financial workflow and GAS parity checks.
 
 The behavior baseline for the redesign includes admission/refusal and deferred
 delivery, atomic Redistribution, picker reset, semantic focus, keyboard row

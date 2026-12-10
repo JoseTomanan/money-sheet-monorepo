@@ -11,8 +11,8 @@ import {
 } from "../components/ui/sheet";
 import { useShell } from "../lib/shell-contract";
 import { useFinancial } from "../lib/financial";
-import { createRedistributionWorkflow } from "../../legacy/frontend/src/lib/redistributionWorkflow";
-import { redistributionAmount } from "../../legacy/frontend/src/lib/amountField";
+import { createRedistributionWorkflow } from "../lib/redistributionWorkflow";
+import { redistributionAmount } from "../lib/amountField";
 import { TagPicker, type TagPickerHandle } from "./tag-picker";
 
 function RedistributionSheet({

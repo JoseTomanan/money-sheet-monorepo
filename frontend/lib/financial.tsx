@@ -6,14 +6,14 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import { createFinancialWorkflow } from "../../legacy/frontend/src/lib/financialWorkflow";
-import type { FinancialEnvironment } from "../../legacy/frontend/src/lib/financialWorkflow";
-import { createConnectionWorkflow } from "../../legacy/frontend/src/lib/connectionWorkflow";
-import { MockAdapter } from "../../legacy/frontend/src/lib/adapter-mock";
-import { RealAdapter, userMessage } from "../../legacy/frontend/src/lib/adapter-real";
-import { createQueueStorage } from "../../legacy/frontend/src/lib/queue";
-import { createCacheStorage } from "../../legacy/frontend/src/lib/cache";
-import { createSnapshotStore } from "../../legacy/frontend/src/lib/cacheSync";
+import { createFinancialWorkflow } from "./financialWorkflow";
+import type { FinancialEnvironment } from "./financialWorkflow";
+import { createConnectionWorkflow } from "./connectionWorkflow";
+import { MockAdapter } from "./adapter-mock";
+import { RealAdapter, userMessage } from "./adapter-real";
+import { createQueueStorage } from "./queue";
+import { createCacheStorage } from "./cache";
+import { createSnapshotStore } from "./cacheSync";
 import { storageKey } from "./storage-key";
 
 type Workflow = ReturnType<typeof createFinancialWorkflow>;

@@ -6,7 +6,7 @@ import splitStyles from "./split-entry.module.css";
 import "./forms.css";
 import "./bulk-selection.css";
 import { CommandMenu } from "./command-menu";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { characterShortcutsEnabled, HelpButton, ShortcutHelp, useCharacterShortcuts } from "./shortcuts";
 import * as Dialog from "@radix-ui/react-dialog";
 import {
@@ -21,23 +21,23 @@ import {
 import { useShell } from "../lib/shell-contract";
 import { useFinancial } from "../lib/financial";
 import { eligibleBulkEntryIds, type BulkDeleteProposal } from "../lib/bulk-selection";
-import { entryAmount } from "../../legacy/frontend/src/lib/amountField";
-import { entryCountLabel } from "../../legacy/frontend/src/lib/entrySelection";
-import { guardEscape, isEditable } from "../../legacy/frontend/src/lib/keyboard";
+import { entryAmount } from "../lib/amountField";
+import { entryCountLabel } from "../lib/entrySelection";
+import { guardEscape, installNavigationSequence, isEditable } from "../lib/keyboard";
 import { TagPicker } from "./tag-picker";
-import { createEntryWorkflow } from "../../legacy/frontend/src/lib/entryWorkflow";
+import { createEntryWorkflow } from "../lib/entryWorkflow";
 import type {
   Entry,
   CategoryMap,
-} from "../../legacy/frontend/src/lib/types";
-import { createAddEntrySwipe } from "../../legacy/frontend/src/components/entry/addEntrySwipe";
+} from "../lib/types";
+import { createAddEntrySwipe } from "../lib/addEntrySwipe";
 import {
   startDrag,
   moveDrag,
   endDrag,
   type DragState,
   type Snap,
-} from "../../legacy/frontend/src/lib/dragGesture";
+} from "../lib/dragGesture";
 import type { TagPickerHandle } from "./tag-picker";
 
 function EntryForm({
@@ -1103,6 +1103,8 @@ export function AddEntryButton() {
   );
 }
 
+const shortcutOverlays = '[role="dialog"], [role="alertdialog"], [role="listbox"]';
+
 export function TransactionsFeature() {
   const {
     registerOverlay,
@@ -1113,13 +1115,21 @@ export function TransactionsFeature() {
   } = useShell() as ReturnType<typeof useShell> & { selectionMode?: boolean };
   const router = useRouter();
   const pathname = usePathname();
+  const search = useSearchParams().toString();
   const [characterShortcuts] = useCharacterShortcuts();
-  const sequence = useRef(0);
-  const sequenceContext = useRef("");
   const store = useFinancial();
+  const navigationSequence = useRef<ReturnType<typeof installNavigationSequence> | null>(null);
   useEffect(() => {
-    sequence.current = 0;
-  }, [pathname, activeOverlay, selectionMode]);
+    const sequence = installNavigationSequence(shortcutOverlays);
+    navigationSequence.current = sequence;
+    return () => {
+      sequence.dispose();
+      navigationSequence.current = null;
+    };
+  }, []);
+  useLayoutEffect(() => {
+    navigationSequence.current?.reset();
+  }, [pathname, search, activeOverlay, selectionMode, characterShortcuts]);
   useEffect(
     () => registerOverlay("shortcut-help", ShortcutHelp),
     [registerOverlay],
@@ -1178,21 +1188,26 @@ export function TransactionsFeature() {
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
       const context = window.location.pathname + window.location.search;
-      if (context !== sequenceContext.current) {
-        sequence.current = 0;
-        sequenceContext.current = context;
-      }
-      if (
-        activeOverlay ||
-        event.defaultPrevented ||
-        document.querySelector('[role="dialog"], [role="alertdialog"], [role="listbox"]') ||
-        event.isComposing ||
-        event.keyCode === 229 ||
-        isEditable(event.target)
-      ) {
-        sequence.current = 0;
+      const available =
+        !activeOverlay &&
+        !event.defaultPrevented &&
+        !document.querySelector(shortcutOverlays) &&
+        !event.isComposing &&
+        event.keyCode !== 229 &&
+        !isEditable(event.target);
+      const characters =
+        available &&
+        characterShortcutsEnabled(characterShortcuts) &&
+        !event.repeat &&
+        !event.ctrlKey &&
+        !event.metaKey &&
+        !event.altKey;
+      const destination = navigationSequence.current?.keydown(event, characters, context);
+      if (destination) {
+        router.push({ home: "/", entries: "/entries/", summary: "/summary/" }[destination]);
         return;
       }
+      if (!available) return;
       if (
         (event.ctrlKey !== event.metaKey) &&
         !event.repeat &&
@@ -1208,19 +1223,9 @@ export function TransactionsFeature() {
         openOverlay("command-menu", undefined, opener);
         return;
       }
-      if (
-        !characterShortcutsEnabled(characterShortcuts) ||
-        event.repeat ||
-        event.ctrlKey ||
-        event.metaKey ||
-        event.altKey
-      ) {
-        sequence.current = 0;
-        return;
-      }
+      if (!characters) return;
       if (event.key === "?") {
         event.preventDefault();
-        sequence.current = 0;
         openOverlay("shortcut-help");
         return;
       }
@@ -1233,7 +1238,6 @@ export function TransactionsFeature() {
         !selectionMode
       ) {
         event.preventDefault();
-        sequence.current = 0;
         const focused = document.activeElement;
         const launcher = document.querySelector<HTMLElement>(".add-launcher");
         openOverlay(
@@ -1242,26 +1246,7 @@ export function TransactionsFeature() {
           focused instanceof HTMLElement && focused !== document.body ? focused : launcher,
           launcher,
         );
-        return;
       }
-      if (event.shiftKey) {
-        sequence.current = 0;
-        return;
-      }
-      const key = event.key.toLowerCase();
-      if (
-        sequence.current &&
-        Date.now() - sequence.current <= 1000 &&
-        ["h", "e", "s"].includes(key)
-      ) {
-        sequence.current = 0;
-        event.preventDefault();
-        router.push(
-          key === "h" ? "/" : key === "e" ? "/entries/" : "/summary/",
-        );
-        return;
-      }
-      sequence.current = key === "g" ? Date.now() : 0;
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);

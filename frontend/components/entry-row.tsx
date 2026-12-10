@@ -1,8 +1,8 @@
 "use client";
-import type { Entry } from "../../legacy/frontend/src/lib/types";
-import type { SplitPosition } from "../../legacy/frontend/src/lib/groupEntries";
-import { resolveCategoryStyle } from "../../legacy/frontend/src/lib/theme";
-import { fmtDateShort, peso } from "../../legacy/frontend/src/lib/format";
+import type { Entry } from "../lib/types";
+import type { SplitPosition } from "../lib/groupEntries";
+import { resolveCategoryStyle } from "../lib/theme";
+import { fmtDateShort, peso } from "../lib/format";
 
 /** Shared row content for Home and Entries. */
 export function EntryRow({

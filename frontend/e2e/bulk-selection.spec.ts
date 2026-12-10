@@ -1,5 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
-import type { Entry } from "../../legacy/frontend/src/lib/types";
+﻿import { expect, test, type Page } from "@playwright/test";
+import type { Entry } from "../lib/types";
 import { FIXTURE_GAS_URL, FIXTURE_SECRET, interceptGas, seedConnection } from "./gas-fixture";
 
 const secondUrl = "https://second-fixture.invalid/exec";

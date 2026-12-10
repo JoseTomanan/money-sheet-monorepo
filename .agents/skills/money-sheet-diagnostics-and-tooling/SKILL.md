@@ -1,6 +1,6 @@
 ---
 name: money-sheet-diagnostics-and-tooling
-description: Measure a money-sheet-monorepo behavior before changing it: GAS cold starts and request latency, DocumentLock contention, legacy/frontend/browser performance, or validation timing. Use when a performance claim needs numbers, when timing out or slow behavior is reported, or when designing instrumentation and a reproducible measurement loop.
+description: Measure a money-sheet-monorepo behavior before changing it: GAS cold starts and request latency, DocumentLock contention, Next.js browser performance, or validation timing. Use when a performance claim needs numbers, when timing out or slow behavior is reported, or when designing instrumentation and a reproducible measurement loop.
 ---
 
 # Diagnostics and tooling
@@ -57,6 +57,6 @@ The relevant code is `clasp/src/lib/locking.ts`, `clasp/src/2_entries.ts`, and `
 
 ## Provenance
 
-- Client timeout: `legacy/frontend/src/lib/adapter-real.ts` (`REQUEST_TIMEOUT_MS`).
+- Client timeout: `frontend/lib/adapter-real.ts` (`REQUEST_TIMEOUT_MS`).
 - Lock invariant: ADR-0009 and `clasp/src/lib/locking.ts`.
 - Redirecting API and live credentials boundary: `money-sheet-run-and-operate` and `money-sheet-build-and-env`.

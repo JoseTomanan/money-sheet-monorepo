@@ -1,5 +1,7 @@
 # ADR-0021: Next.js production cutover on GitHub Pages
 
+[ADR-0022](0022-retire-svelte-frontend.md) supersedes the decision to keep Svelte runnable and share its source. The Pages storage and URL compatibility decisions below still apply.
+
 ## Context
 
 Issue #219 promotes the verified Next.js port to production. The Svelte deployment's GitHub Pages origin already holds users' Connections, preferences, cached snapshots, and pending financial work. ADR-0020 kept the Next.js staging app's storage isolated while both implementations were in use.
