@@ -1,5 +1,8 @@
 import { test, expect } from "@playwright/test";
 
+const housingDarkMarker = "oklch(0.76 0.104275 255.16)";
+const housingDarkInk = "oklch(0.79 0.0977574 255.16)";
+
 test("Summary displays confirmed budgets and spending pace", async ({
   page,
 }) => {
@@ -110,15 +113,15 @@ test("category charts use the pinned dark palette", async ({ page }) => {
     .locator(".stats-category")
     .filter({ hasText: "Housing" })
     .locator(".summary-dot");
-  await expect(dot).toHaveCSS("background-color", "rgba(151, 181, 220, 0.65)");
+  await expect(dot).toHaveCSS("background-color", housingDarkMarker);
 });
 
 test("system dark colors apply to charts without a saved theme", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "dark" });
   await page.goto("/summary/statistics/");
   const housing = page.locator(".stats-category").filter({ hasText: "Housing" });
-  await expect(housing.locator(".summary-dot")).toHaveCSS("background-color", "rgba(151, 181, 220, 0.65)");
-  await expect(housing.locator(".stats-track > div")).toHaveCSS("background-color", "rgba(151, 181, 220, 0.9)");
+  await expect(housing.locator(".summary-dot")).toHaveCSS("background-color", housingDarkMarker);
+  await expect(housing.locator(".stats-track > div")).toHaveCSS("background-color", housingDarkInk);
 });
 
 test("export serves Next navigation segments from their requested URLs", async ({

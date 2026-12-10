@@ -5,11 +5,21 @@ const card = "rgb(28, 28, 28)";
 const elevated = "rgb(36, 36, 36)";
 const field = "rgb(48, 48, 48)";
 const selected = "rgb(60, 60, 60)";
+const approvedDarkBases = [
+  ["HOUSING", "151 181 220"],
+  ["FOOD", "155 195 164"],
+  ["TRANSIT", "221 160 152"],
+  ["HEALTH", "215 173 132"],
+  ["FINANCE", "201 184 94"],
+  ["LIFESTYLE", "184 185 194"],
+  ["MISC", "185 168 216"],
+] as const;
 
 for (const width of [390, 1280]) {
   for (const preference of ["dark", "system"] as const) {
     test(`Graphite colors with ${preference} preference at ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 });
+      await page.clock.setFixedTime(new Date("2026-12-03T12:00:00"));
       await page.emulateMedia({
         colorScheme: preference === "dark" ? "light" : "dark",
         reducedMotion: "reduce",
@@ -18,6 +28,39 @@ for (const width of [390, 1280]) {
         localStorage.setItem("theme-preference", value);
       }, preference);
       await page.goto("/");
+
+      const palette = await page.evaluate((bases) => {
+        const sample = document.createElement("span");
+        document.body.append(sample);
+        const color = (value: string) => {
+          sample.style.color = value;
+          return getComputedStyle(sample).color;
+        };
+        const result = Object.fromEntries(bases.map(([category, rgb]) => {
+          const inkChroma = category === "LIFESTYLE" ? "0" : "min(calc(c * 1.5), 0.17)";
+          const markerChroma = category === "LIFESTYLE" ? "0" : "min(calc(c * 1.6), 0.17)";
+          const ink = color(`oklch(from rgb(${rgb}) 0.79 ${inkChroma} h)`);
+          return [category, {
+            ink,
+            marker: color(`oklch(from rgb(${rgb}) 0.76 ${markerChroma} h)`),
+            soft: color(`oklch(from rgb(${rgb}) 0.79 ${inkChroma} h / 0.06)`),
+            incoming: color(`color-mix(in srgb, ${ink} 15%, transparent)`),
+          }];
+        }));
+        sample.remove();
+        return result;
+      }, approvedDarkBases);
+      for (const [category, { ink, marker }] of Object.entries(palette)) {
+        const label = category[0] + category.slice(1).toLowerCase();
+        const budget = page.locator(".category").filter({
+          has: page.getByText(label, { exact: true }),
+        });
+        await expect(budget.locator(".dot")).toHaveCSS("background-color", marker);
+        await expect(budget.locator(".category-amount")).toHaveCSS("color", ink);
+      }
+      const homeStripe = page.locator(".latest-card .entry").filter({ hasText: "bon app" }).locator(".entry-stripe");
+      await expect(homeStripe).toHaveCSS("background-color", palette.FOOD.marker);
+      await expect(homeStripe).toHaveCSS("opacity", "0.8");
 
       await expect(page.locator("body")).toHaveCSS("background-color", background);
       await expect(page.locator(".latest-card")).toHaveCSS("background-color", card);
@@ -60,6 +103,11 @@ for (const width of [390, 1280]) {
       await expect(add.getByRole("button", { name: "Incoming", exact: true })).toHaveCSS(
         "color", "rgba(125, 186, 143, 0.9)",
       );
+      for (const [category, { ink, soft }] of Object.entries(palette)) {
+        const tag = add.getByRole("button", { name: category, exact: true });
+        await expect(tag).toHaveCSS("color", ink);
+        await expect(tag).toHaveCSS("background-color", soft);
+      }
       await page.keyboard.press("Escape");
 
       await page.getByRole("button", { name: "Command menu" }).click();
@@ -72,16 +120,42 @@ for (const width of [390, 1280]) {
       await expect(page.locator('.entries-direction [aria-pressed="true"]')).toHaveCSS(
         "background-color", selected,
       );
+      const foodFilter = page.getByRole("group", { name: "Category", exact: true }).getByRole("button", { name: /^Food / });
+      await expect(foodFilter.locator(".entries-category-dot")).toHaveCSS("background-color", palette.FOOD.marker);
+      await foodFilter.click();
+      await expect(foodFilter).toHaveCSS("color", palette.FOOD.ink);
+      const entryStripe = page.locator("[data-entry-row]").filter({ hasText: "bon app" }).locator(".entry-stripe");
+      await expect(entryStripe).toHaveCSS("background-color", palette.FOOD.marker);
+      await expect(entryStripe).toHaveCSS("opacity", "0.8");
       await page.getByRole("button", { name: /Choose week/ }).click();
       const weeks = page.getByRole("dialog", { name: "Available weeks" });
       await expect(weeks).toHaveCSS("background-color", elevated);
       await expect(weeks.locator("[aria-current]")).toHaveCSS("background-color", selected);
       await page.keyboard.press("Escape");
+      await page.goto("/entries/?week=2026-11-22");
+      const housingBand = page.locator(".entry-description-band.incoming").filter({ hasText: "payment from mysterious benefactor" }).first();
+      await expect(housingBand).toHaveCSS("color", palette.HOUSING.ink);
+      await expect(housingBand).toHaveCSS("background-color", palette.HOUSING.incoming);
 
       await nav.getByRole("link", { name: "Summary" }).click();
       await expect(page.locator(".summary-card").first()).toHaveCSS("background-color", card);
+      await expect(page.locator(".summary-row").filter({ hasText: "Housing" }).locator(".summary-dot"))
+        .toHaveCSS("background-color", palette.HOUSING.marker);
       await page.getByRole("link", { name: "Deeper statistics" }).click();
       await expect(page.locator(".stats-categories")).toHaveCSS("background-color", card);
+      const housingStats = page.locator(".stats-category").filter({ hasText: "Housing" });
+      await expect(housingStats.locator(".summary-dot")).toHaveCSS("background-color", palette.HOUSING.marker);
+      await expect(housingStats.locator(".stats-track")).toHaveCSS("background-color", palette.HOUSING.soft);
+      await expect(housingStats.locator(".stats-track > div")).toHaveCSS("background-color", palette.HOUSING.ink);
     });
   }
 }
+
+test("explicit Light keeps light Category colors with a dark system preference", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.addInitScript(() => localStorage.setItem("theme-preference", "light"));
+  await page.goto("/");
+  const housing = page.locator(".category").filter({ hasText: "Housing" });
+  await expect(housing.locator(".dot")).toHaveCSS("background-color", "rgb(47, 120, 188)");
+  await expect(housing.locator(".category-amount")).toHaveCSS("color", "rgb(42, 88, 153)");
+});
