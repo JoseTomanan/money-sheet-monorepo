@@ -342,17 +342,17 @@ test.describe('touch and reduced motion', () => {
     await expect(dialog.getByRole('button', { name: 'Dining', exact: true })).toHaveAttribute('aria-pressed', 'true');
   });
 
-  test('dragging the Add sheet down dismisses it and restores launcher focus', async ({ page }) => {
+  test('dragging from the left edge of the Add sheet header dismisses it and restores launcher focus', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/');
     const launcher = page.getByRole('button', { name: 'Add entry', exact: true });
     await launcher.tap();
     const dialog = page.getByRole('dialog', { name: 'Add entry' });
-    const handle = dialog.getByLabel('Drag to dismiss');
-    const box = (await handle.boundingBox())!;
-    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    const box = (await dialog.locator('.form-sheet-header').boundingBox())!;
+    const x = box.x + 8, y = box.y + box.height / 2;
+    await page.mouse.move(x, y);
     await page.mouse.down();
-    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2 + 150, { steps: 5 });
+    await page.mouse.move(x, y + 150, { steps: 5 });
     await page.mouse.up();
     await expect(dialog).toBeHidden();
     await expect(launcher).toBeFocused();
@@ -364,10 +364,10 @@ test.describe('touch and reduced motion', () => {
     const row = page.locator('[data-entry-row]').filter({ hasText: 'bon app' });
     await row.tap();
     const dialog = page.getByRole('dialog', { name: 'Edit entry' });
-    const handle = dialog.getByLabel('Drag to resize or dismiss');
+    const header = dialog.locator('.form-sheet-header');
     const drag = async (dy: number) => {
-      const box = (await handle.boundingBox())!;
-      const x = box.x + box.width / 2, y = box.y + box.height / 2;
+      const box = (await header.boundingBox())!;
+      const x = box.x + box.width - 8, y = box.y + box.height / 2;
       await page.mouse.move(x, y); await page.mouse.down();
       await page.mouse.move(x, y + dy, { steps: 5 });
       await page.waitForTimeout(150);

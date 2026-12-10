@@ -47,17 +47,18 @@
   padding: 14px 0 10px;
 }
 
-.entry-form-sheet .entry-drag-handle {
+.entry-form-sheet .entry-drag-area {
+  flex: none;
   cursor: grab;
   touch-action: pan-x;
   user-select: none;
 }
 
-.entry-form-sheet.entry-edit .entry-drag-handle {
+.entry-form-sheet.entry-edit .entry-drag-area {
   touch-action: none;
 }
 
-.entry-form-sheet .entry-drag-handle:active {
+.entry-form-sheet .entry-drag-area:active {
   cursor: grabbing;
 }
 
