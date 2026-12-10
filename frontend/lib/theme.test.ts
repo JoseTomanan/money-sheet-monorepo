@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { CATEGORIES, CATEGORY_ORDER, CATEGORY_MAP } from './theme';
+import { CATEGORIES, CATEGORY_ORDER, CATEGORY_MAP, resolveCategoryStyle } from './theme';
 
 describe('CATEGORIES catalog', () => {
   it('every category has a non-empty subcategories array', () => {
@@ -23,6 +23,20 @@ describe('CATEGORIES catalog', () => {
     const catKeys = new Set(Object.keys(CATEGORIES));
     const orderKeys = new Set<string>(CATEGORY_ORDER);
     expect(orderKeys).toEqual(catKeys);
+  });
+
+  it('keeps unknown Categories on the muted palette', () => {
+    expect(resolveCategoryStyle('OTHER')).toEqual({
+      label: 'OTHER',
+      subcategories: [],
+      color: 'var(--muted-foreground)',
+      dot: 'var(--muted-foreground)',
+      soft: 'var(--muted)',
+      pastel: 'var(--muted)',
+      darkColor: 'var(--muted-foreground)',
+      darkDot: 'var(--muted-foreground)',
+      darkSoft: 'var(--muted)',
+    });
   });
 });
 
