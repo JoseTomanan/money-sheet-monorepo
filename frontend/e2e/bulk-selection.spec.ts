@@ -1,4 +1,4 @@
-﻿import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import type { Entry } from "../../legacy/frontend/src/lib/types";
 import { FIXTURE_GAS_URL, FIXTURE_SECRET, interceptGas, seedConnection } from "./gas-fixture";
 
@@ -67,7 +67,7 @@ test("bulk selection expires when Settings switches destinations with overlappin
   await expect(page.getByText("Second destination", { exact: true })).toBeVisible();
   await expect(selectMode(page)).toBeVisible();
   await page.keyboard.press("Delete");
-  await expect(page.getByRole("dialog", { name: "Delete entries" })).toHaveCount(0);
+  await expect(page.getByRole("alertdialog", { name: "Delete entries" })).toHaveCount(0);
   expect(deletes()).toHaveLength(0);
   await selectMode(page).click();
   const newEntry = page.getByRole("checkbox", { name: /Second destination/ });
@@ -85,7 +85,7 @@ test("bulk selection expires when Settings switches destinations with overlappin
   await newEntry.click();
   await deleteAction(page).click();
   await page
-    .getByRole("dialog", { name: "Delete entries" })
+    .getByRole("alertdialog", { name: "Delete entries" })
     .getByRole("button", { name: "Delete", exact: true })
     .click();
   await expect.poll(deletes).toHaveLength(1);
@@ -112,7 +112,7 @@ for (const transition of ["different URL", "changed secret", "Mock Mode"] as con
     await selectedRow.click();
     await deleteAction(page).click();
 
-    const dialog = page.getByRole("dialog", { name: "Delete entries" });
+    const dialog = page.getByRole("alertdialog", { name: "Delete entries" });
     const confirm = dialog.getByRole("button", { name: "Delete", exact: true });
     const staleButton = await confirm.elementHandle();
     if (!fromMock) {
@@ -170,7 +170,7 @@ test("bulk confirmation requires a fresh proposal after a selected Entry disappe
   await page.getByRole("button", { name: "Refresh data" }).click();
   await page.getByRole("button", { name: "Close sync status" }).click();
   await deleteAction(page).click();
-  const dialog = page.getByRole("dialog", { name: "Delete entries" });
+  const dialog = page.getByRole("alertdialog", { name: "Delete entries" });
   await expect(dialog).toContainText("Delete 2 entries?");
   entries.shift();
   releaseRefresh();
@@ -333,7 +333,7 @@ test("a replaying Entry loses its checked state and local or deleting Entries st
     await expect(page.getByText("2 selected", { exact: true })).toBeVisible();
 
     await deleteAction(page).click();
-    const dialog = page.getByRole("dialog", { name: "Delete entries" });
+    const dialog = page.getByRole("alertdialog", { name: "Delete entries" });
     await expect(dialog).toContainText("Delete 2 entries?");
     await page.evaluate(() => window.dispatchEvent(new Event("online")));
     await expect.poll(() => requests.filter(({ action }) => action === "updateEntry")).toHaveLength(1);
@@ -346,7 +346,7 @@ test("a replaying Entry loses its checked state and local or deleting Entries st
     await page.keyboard.press("ControlOrMeta+a");
     await expect(page.getByRole("checkbox", { checked: true })).toHaveCount(1);
     await deleteAction(page).click();
-    await expect(page.getByRole("dialog", { name: "Delete entries" })).toContainText("Delete 1 entry?");
+    await expect(page.getByRole("alertdialog", { name: "Delete entries" })).toContainText("Delete 1 entry?");
   } finally {
     releaseEdit();
   }
@@ -382,7 +382,7 @@ test("bulk Delete retries a refused admission and closes after one durable write
     await selectMode(page).click();
     await page.getByRole("button", { name: "Select all" }).click();
     await deleteAction(page).click();
-    const dialog = page.getByRole("dialog", { name: "Delete entries" });
+    const dialog = page.getByRole("alertdialog", { name: "Delete entries" });
     await expect(dialog).toContainText("Delete 2 entries?");
     await page.evaluate((key) => {
       const writes: unknown[] = [];
@@ -432,5 +432,5 @@ test("bulk Delete retries a refused admission and closes after one durable write
   await expect
     .poll(() => page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? "[]"), queueKey))
     .toEqual([]);
-  await expect(page.getByRole("dialog", { name: "Delete entries" })).toHaveCount(0);
+  await expect(page.getByRole("alertdialog", { name: "Delete entries" })).toHaveCount(0);
 });

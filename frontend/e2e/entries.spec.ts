@@ -397,6 +397,7 @@ for (const width of [390, 1280]) {
     page,
   }) => {
     await page.setViewportSize({ width, height: 500 });
+    await page.emulateMedia({ colorScheme: width === 390 ? "dark" : "light" });
     await interceptGas(page, async ({ action, route }) => {
       if (action !== "getEntries") return;
       await route.fulfill({
@@ -438,13 +439,20 @@ for (const width of [390, 1280]) {
       await expect(direction).toBeInViewport();
       await expect(cancel).not.toBeInViewport();
     }
-    await expect(
-      page.getByRole("button", { name: "Delete", exact: true }),
-    ).toBeInViewport();
+    const deleteAction = page.getByRole("button", { name: "Delete", exact: true });
+    await expect(deleteAction).toBeInViewport();
     if (width === 1280)
       expect(
         (await page.locator(".entries-filters").boundingBox())!.width,
       ).toBe(256);
+    await deleteAction.click();
+    const confirmation = page.getByRole("alertdialog", { name: "Delete entries" });
+    const cancelDelete = confirmation.getByRole("button", { name: "Cancel" });
+    await expect(cancelDelete).toBeFocused();
+    await expect(cancelDelete).toBeInViewport({ ratio: 1 });
+    await expect(confirmation.getByRole("button", { name: "Delete", exact: true })).toBeInViewport({ ratio: 1 });
+    await cancelDelete.click();
+    await expect(deleteAction).toBeFocused();
     await cancel.click();
     await expect(
       page.getByRole("button", { name: "Add entry", exact: true }),
@@ -490,7 +498,7 @@ test("confirmed bulk Delete sends only the selected eligible Entry", async ({
   await page.getByRole("button", { name: "Enter bulk-select mode" }).click();
   await page.locator('[data-entry-row="11"]').click();
   await page.getByRole("button", { name: "Delete", exact: true }).click();
-  const dialog = page.getByRole("dialog", { name: "Delete entries" });
+  const dialog = page.getByRole("alertdialog", { name: "Delete entries" });
   await expect(dialog).toContainText("Delete 1 entry?");
   await expect(dialog).toContainText("permanently removed");
   await expect
@@ -518,8 +526,25 @@ test("bulk confirmation cancellation retains the selection without a delete and 
   const deleteAction = page.getByRole("button", { name: "Delete", exact: true });
   await deleteAction.focus();
   await page.keyboard.press("Enter");
-  const dialog = page.getByRole("dialog", { name: "Delete entries" });
+  const dialog = page.getByRole("alertdialog", { name: "Delete entries" });
+  const cancel = dialog.getByRole("button", { name: "Cancel" });
+  const confirm = dialog.getByRole("button", { name: "Delete", exact: true });
+  await expect(dialog).toHaveAccessibleDescription(
+    "This action cannot be undone. The selected entry will be permanently removed.",
+  );
+  await expect(cancel).toBeFocused();
+  await page.keyboard.press("Shift+Tab");
+  await expect(confirm).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(cancel).toBeFocused();
+  await page.locator('[data-slot="alert-dialog-overlay"]').click({ position: { x: 8, y: 8 } });
   await expect(dialog).toBeVisible();
+  await cancel.click();
+  await expect(deleteAction).toBeFocused();
+  await expect(page.getByRole("checkbox", { checked: true })).toHaveCount(1);
+
+  await page.keyboard.press("Enter");
+  await expect(cancel).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(deleteAction).toBeFocused();
   await expect(page.getByRole("checkbox", { checked: true })).toHaveCount(1);

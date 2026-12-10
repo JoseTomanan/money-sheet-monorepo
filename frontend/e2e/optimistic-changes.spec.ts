@@ -56,7 +56,9 @@ for (const operation of ["Edit", "Delete"] as const) {
           await page.keyboard.press("Control+Enter");
         } else {
           await edit.getByRole("button", { name: "Delete entry" }).press("Enter");
-          await page.getByRole("dialog", { name: "Delete entry" }).getByRole("button", { name: "Delete", exact: true }).click();
+          const confirmation = page.getByRole("alertdialog", { name: "Delete entry" });
+          await confirmation.getByRole("button", { name: "Delete", exact: true }).click();
+          await expect(confirmation).toBeHidden();
         }
         await expect(page.getByRole("dialog")).toHaveCount(0);
         await expect.poll(() => attempts).toBe(1);
