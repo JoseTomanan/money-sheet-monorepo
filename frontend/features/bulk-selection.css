@@ -115,13 +115,13 @@
 }
 
 .entries-view .bulk-delete-action:disabled,
-.bulk-confirm-actions button:disabled {
+.delete-confirm-actions button:disabled {
   opacity: .4;
   cursor: not-allowed;
 }
 
 .entries-view :is(.bulk-desktop-cancel, .bulk-select-all, .bulk-delete-action, [role="checkbox"]):focus-visible,
-.bulk-confirm-actions button:focus-visible {
+.delete-confirm-actions button:focus-visible {
   outline: revert;
   outline-offset: revert;
 }
@@ -177,34 +177,34 @@
   background: var(--modal-divider, var(--border));
 }
 
-.bulk-confirm-header {
+.delete-confirm-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
   padding: 8px 20px 6px;
 }
 
-.bulk-confirm-header h2 {
+.delete-confirm-header h2 {
   margin: 0;
   color: var(--foreground);
   font: 600 16px/1.5 var(--font-display);
   letter-spacing: -.2px;
 }
 
-.bulk-confirm-body { padding: 4px 20px 8px; }
+.delete-confirm-body { padding: 4px 20px 8px; }
 
-.bulk-confirm-body p {
+.delete-confirm-body p {
   margin: 0;
   color: var(--muted-foreground);
   font: 14px/1.5 var(--font-sans);
 }
 
-.bulk-confirm-body [role="alert"] {
+.delete-confirm-body [role="alert"] {
   margin-top: 8px;
   color: var(--destructive);
 }
 
-.bulk-confirm-actions {
+.delete-confirm-actions {
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -212,7 +212,7 @@
   padding: 0 20px 24px;
 }
 
-.bulk-confirm-actions button {
+.delete-confirm-actions button {
   width: 100%;
   padding: 12px 0;
   border: 1px solid var(--modal-divider, var(--border));
@@ -223,7 +223,7 @@
   cursor: pointer;
 }
 
-.bulk-confirm-actions button:first-child {
+.delete-confirm-actions [data-slot="alert-dialog-action"] {
   border: 0;
   background: var(--destructive-fill);
   color: white;

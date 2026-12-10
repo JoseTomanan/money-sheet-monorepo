@@ -457,7 +457,11 @@
   .redistribution-category > .form-picker-label { padding-top: 0; }
 }
 
-/* The single-entry confirmation keeps its existing sheet layout. */
+.entry-form-sheet[data-confirming-delete],
+.overlay--sheet[data-confirming-delete] {
+  visibility: hidden;
+}
+
 .settings.entry-delete-confirmation {
   top: auto;
   bottom: 0;
@@ -465,11 +469,11 @@
   right: 0;
   width: min(100%, 480px);
   margin-inline: auto;
-  padding: 0;
+  padding: 8px 0 0;
   transform: none;
   display: flex;
   flex-direction: column;
-  overflow: hidden;
+  overflow-y: auto;
   background: var(--modal-surface, var(--sheet-surface));
 }
 

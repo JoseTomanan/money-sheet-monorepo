@@ -142,7 +142,7 @@ entriesTest('confirms and deletes an existing entry', async ({ page }) => {
   const row = page.locator('[data-entry-row]').filter({ hasText: 'bon app' });
   await row.click();
   await page.getByRole('dialog', { name: 'Edit entry' }).getByRole('button', { name: 'Delete entry' }).press('Enter');
-  const confirmation = page.getByRole('dialog', { name: 'Delete entry' });
+  const confirmation = page.getByRole('alertdialog', { name: 'Delete entry' });
   await expect(confirmation).toBeVisible();
   await confirmation.getByRole('button', { name: 'Delete', exact: true }).click();
   await expect(confirmation).toBeHidden();
@@ -154,7 +154,7 @@ entriesTest('bulk deletes selected entries after confirmation', async ({ page })
   await page.getByRole('button', { name: 'Enter bulk-select mode' }).click();
   await page.getByRole('button', { name: 'Select all' }).click();
   await page.getByRole('button', { name: 'Delete', exact: true }).click();
-  const confirmation = page.getByRole('dialog', { name: 'Delete entries' });
+  const confirmation = page.getByRole('alertdialog', { name: 'Delete entries' });
   await expect(confirmation).toBeVisible();
   await confirmation.getByRole('button', { name: 'Delete', exact: true }).click();
   await expect(confirmation).toBeHidden();
@@ -196,7 +196,7 @@ entriesTest('Ctrl+Enter cannot save the edit behind a delete confirmation', asyn
   await edit.getByLabel('Description').fill('Unsaved edit');
   await edit.getByRole('button', { name: 'Delete entry' }).press('Enter');
   await page.keyboard.press('Control+Enter');
-  await expect(page.getByRole('dialog', { name: 'Delete entry' })).toBeVisible();
+  await expect(page.getByRole('alertdialog', { name: 'Delete entry' })).toBeVisible();
   await expect(page.getByText('Unsaved edit')).toHaveCount(0);
 });
 
@@ -208,7 +208,7 @@ entriesTest('bulk confirmation retains selections across direction filters', asy
   await page.getByRole('button', { name: 'Incoming', exact: true }).click();
   await expect(row).toHaveCount(0);
   await page.getByRole('button', { name: 'Delete', exact: true }).click();
-  const confirmation = page.getByRole('dialog', { name: 'Delete entries' });
+  const confirmation = page.getByRole('alertdialog', { name: 'Delete entries' });
   await expect(confirmation).toContainText('Delete 1 entry?');
   await confirmation.getByRole('button', { name: 'Delete', exact: true }).click();
   await page.getByRole('button', { name: 'All', exact: true }).click();
@@ -478,7 +478,7 @@ test('cancelling single-entry deletion returns focus to Edit', async ({ page }) 
   await page.locator('[data-entry-row]').filter({ hasText: 'bon app' }).click();
   const edit = page.getByRole('dialog', { name: 'Edit entry' });
   await edit.getByRole('button', { name: 'Delete entry' }).press('Enter');
-  await page.getByRole('dialog', { name: 'Delete entry' }).getByRole('button', { name: 'Cancel' }).click();
+  await page.getByRole('alertdialog', { name: 'Delete entry' }).getByRole('button', { name: 'Cancel' }).click();
   await expect(edit.getByRole('button', { name: 'Delete entry' })).toBeFocused();
   await expect(page.locator('[data-entry-row]').filter({ hasText: 'bon app' })).toHaveCount(1);
 });

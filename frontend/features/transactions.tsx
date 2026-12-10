@@ -9,6 +9,15 @@ import { CommandMenu } from "./command-menu";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { characterShortcutsEnabled, HelpButton, ShortcutHelp, useCharacterShortcuts } from "./shortcuts";
 import * as Dialog from "@radix-ui/react-dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "../components/ui/alert-dialog";
 import { useShell } from "../lib/shell-contract";
 import { useFinancial } from "../lib/financial";
 import { eligibleBulkEntryIds, type BulkDeleteProposal } from "../lib/bulk-selection";
@@ -58,7 +67,6 @@ function EntryForm({
       : undefined;
   const keyboard = !!addOrigin?.keyboard;
   const dateInput = useRef<HTMLInputElement>(null);
-  const deleteButton = useRef<HTMLButtonElement>(null);
   const sheet = useRef<HTMLDivElement>(null);
   const backdrop = useRef<HTMLDivElement>(null);
   const swipe = useRef<ReturnType<typeof createAddEntrySwipe> | null>(null);
@@ -297,6 +305,7 @@ function EntryForm({
     : `entry-amount-error-${legKeys[inlineProblemIndex]}`;
   const [error, setError] = useState("");
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
   const saveAccepted = useRef(false);
   function save() {
     if (!store || saveAccepted.current) return;
@@ -609,24 +618,21 @@ function EntryForm({
         </div>
         {entry && (
           <div className="form-delete-wrap">
-            <button
-              ref={deleteButton}
-              className="form-delete"
-              type="button"
-              onFocus={(event) => {
-                setSnap("expanded");
-                const target = event.currentTarget;
-                requestAnimationFrame(() =>
-                  target.scrollIntoView({ block: "nearest" }),
-                );
-              }}
-              onClick={() => {
-                setError("");
-                setConfirmDelete(true);
-              }}
-            >
-              Delete entry
-            </button>
+            <AlertDialogTrigger asChild>
+              <button
+                className="form-delete"
+                type="button"
+                onFocus={(event) => {
+                  setSnap("expanded");
+                  const target = event.currentTarget;
+                  requestAnimationFrame(() =>
+                    target.scrollIntoView({ block: "nearest" }),
+                  );
+                }}
+              >
+                Delete entry
+              </button>
+            </AlertDialogTrigger>
           </div>
         )}
       </div>
@@ -634,17 +640,18 @@ function EntryForm({
   );
   if (preview) return fields;
 
-  return (
+  const formDialog = (
     <Dialog.Root
       open
       onOpenChange={(open) => {
-        if (!open) requestClose();
+        if (!open && !confirmDelete) requestClose();
       }}
     >
       <Dialog.Portal>
         <Dialog.Overlay
           ref={backdrop}
-          className={confirmDelete ? "overlay" : "overlay overlay--sheet"}
+          className="overlay overlay--sheet"
+          data-confirming-delete={confirmDelete || undefined}
           data-edit-entry-motion={editMotion ? "" : undefined}
         />
         <Dialog.Content
@@ -653,8 +660,17 @@ function EntryForm({
           data-edit-entry-motion={editMotion ? "" : undefined}
           onPointerDownCapture={() => { interaction.current = 'pointer'; }}
           onKeyDownCapture={() => { interaction.current = 'keyboard'; if (closing.current !== null) { clearTimeout(closing.current); closing.current = null; close(); } }}
-          className={confirmDelete ? `settings entry-sheet entry-delete-confirmation entry-edit ${snap}` : `sheet-surface entry-sheet entry-form-sheet ${entry ? `entry-edit ${snap}` : ""}`}
+          className={`sheet-surface entry-sheet entry-form-sheet ${entry ? `entry-edit ${snap}` : ""}`}
+          data-confirming-delete={confirmDelete || undefined}
           onCloseAutoFocus={(event) => event.preventDefault()}
+          onEscapeKeyDown={(event) => {
+            guardEscape(event);
+            // Focus can reach the confirmation before Radix activates its Escape listener.
+            if (confirmDelete && !event.defaultPrevented) {
+              event.preventDefault();
+              setConfirmDelete(false);
+            }
+          }}
           onOpenAutoFocus={(event) => { startOpeningMotion(); if (addOrigin?.touch || addOrigin?.source === "pull") { event.preventDefault(); sheet.current?.focus(); } }}
           onKeyDown={(event) => {
             if (
@@ -669,30 +685,55 @@ function EntryForm({
             }
           }}
         >
-          {confirmDelete && entry ? (
-            <>
-              <Dialog.Title>Delete entry</Dialog.Title>
-              <Dialog.Description>Delete this entry?</Dialog.Description>
-              {error && <p role="alert">{error}</p>}
-              <button type="button" onClick={() => { setConfirmDelete(false); requestAnimationFrame(() => deleteButton.current?.focus()); }}>
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  const result = store?.submitDeleteEntry(entry.id);
-                  if (result?.accepted) close();
-                  else
-                    setError(result?.error ?? "Could not delete this entry.");
-                }}
-              >
-                Delete
-              </button>
-            </>
-          ) : fields}
+          {fields}
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>
+  );
+  if (!entry) return formDialog;
+
+  return (
+    <AlertDialog
+      open={confirmDelete}
+      onOpenChange={(open) => {
+        if (open) setDeleteError("");
+        setConfirmDelete(open);
+      }}
+    >
+      {formDialog}
+      <AlertDialogContent
+        className={`settings overlay-content--nested entry-sheet entry-delete-confirmation ${snap}`}
+        overlayClassName="overlay--nested"
+        onEscapeKeyDown={guardEscape}
+        onKeyDown={(event) => {
+          if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
+            event.preventDefault();
+          }
+        }}
+      >
+        <div className="delete-confirm-header">
+          <AlertDialogTitle>Delete entry</AlertDialogTitle>
+        </div>
+        <div className="delete-confirm-body">
+          <AlertDialogDescription>Delete this entry?</AlertDialogDescription>
+          {deleteError && <p role="alert">{deleteError}</p>}
+        </div>
+        <div className="delete-confirm-actions">
+          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogAction
+            onClick={(event) => {
+              // Dismiss only after the workflow accepts local admission.
+              event.preventDefault();
+              const result = store?.submitDeleteEntry(entry.id);
+              if (result?.accepted) close();
+              else setDeleteError(result?.error ?? "Could not delete this entry.");
+            }}
+          >
+            Delete
+          </AlertDialogAction>
+        </div>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }
 
@@ -738,62 +779,60 @@ function DeleteEntries({
   if (!sameLifetime) return null;
   const entryNoun = ids.length === 1 ? "entry" : "entries";
   return (
-    <Dialog.Root open={open} onOpenChange={setOpen}>
-      <Dialog.Portal>
-        <Dialog.Overlay className="overlay overlay--sheet bulk-confirm-overlay" />
-        <Dialog.Content
-          className="sheet-surface bulk-confirm"
-          onEscapeKeyDown={guardEscape}
-          onCloseAutoFocus={(event) => {
-            event.preventDefault();
-            if (open) return;
-            close();
-            if (accepted.current) onAccepted();
-          }}
-        >
-          <div className="bulk-confirm-handle" aria-hidden="true"><span /></div>
-          <div className="bulk-confirm-header">
-            <Dialog.Title aria-label="Delete entries">
-              {`Delete ${entryCountLabel(ids.length)}?`}
-            </Dialog.Title>
-          </div>
-          <div className="bulk-confirm-body">
-            <Dialog.Description>
-              {`This action cannot be undone. The selected ${entryNoun} will be permanently removed.`}
-            </Dialog.Description>
-            {invalid ? (
-              <p role="alert">The selected entries changed. Review your selection and confirm again.</p>
-            ) : error && <p role="alert">{error}</p>}
-          </div>
-          <div className="bulk-confirm-actions">
-            <button
-              type="button"
-              aria-label="Delete"
-              disabled={invalid}
-              onClick={() => {
-                if (!open || accepted.current || store?.connectionLifetime !== lifetime) return;
-                if (invalidated.current || !proposalIsEligible()) {
-                  invalidate();
-                  return;
-                }
-                // Admission can synchronously publish its own removal of these rows.
-                accepted.current = true;
-                const result = store.submitDeleteEntries(ids);
-                if (result.accepted) {
-                  setOpen(false);
-                } else {
-                  accepted.current = false;
-                  setError(result.error ?? "Could not delete these entries.");
-                }
-              }}
-            >
-              {`Delete ${ids.length === 1 ? entryNoun : entryCountLabel(ids.length)}`}
-            </button>
-            <Dialog.Close asChild><button type="button">Cancel</button></Dialog.Close>
-          </div>
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog.Root>
+    <AlertDialog open={open} onOpenChange={setOpen}>
+      <AlertDialogContent
+        className="sheet-surface bulk-confirm"
+        overlayClassName="overlay--sheet bulk-confirm-overlay"
+        onEscapeKeyDown={guardEscape}
+        onCloseAutoFocus={(event) => {
+          event.preventDefault();
+          if (open) return;
+          close();
+          if (accepted.current) onAccepted();
+        }}
+      >
+        <div className="bulk-confirm-handle" aria-hidden="true"><span /></div>
+        <div className="delete-confirm-header">
+          <AlertDialogTitle aria-label="Delete entries">
+            {`Delete ${entryCountLabel(ids.length)}?`}
+          </AlertDialogTitle>
+        </div>
+        <div className="delete-confirm-body">
+          <AlertDialogDescription>
+            {`This action cannot be undone. The selected ${entryNoun} will be permanently removed.`}
+          </AlertDialogDescription>
+          {invalid ? (
+            <p role="alert">The selected entries changed. Review your selection and confirm again.</p>
+          ) : error && <p role="alert">{error}</p>}
+        </div>
+        <div className="delete-confirm-actions">
+          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogAction
+            aria-label="Delete"
+            disabled={invalid}
+            onClick={(event) => {
+              event.preventDefault();
+              if (!open || accepted.current || store?.connectionLifetime !== lifetime) return;
+              if (invalidated.current || !proposalIsEligible()) {
+                invalidate();
+                return;
+              }
+              // Admission can synchronously publish its own removal of these rows.
+              accepted.current = true;
+              const result = store.submitDeleteEntries(ids);
+              if (result.accepted) {
+                setOpen(false);
+              } else {
+                accepted.current = false;
+                setError(result.error ?? "Could not delete these entries.");
+              }
+            }}
+          >
+            {`Delete ${ids.length === 1 ? entryNoun : entryCountLabel(ids.length)}`}
+          </AlertDialogAction>
+        </div>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }
 

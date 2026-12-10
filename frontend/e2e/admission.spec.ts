@@ -71,7 +71,7 @@ test("keyboard save retries the intact unblurred draft and refused bulk Delete k
   await page.keyboard.press("Control+a");
   await expect(page.getByText("2 selected", { exact: true })).toBeVisible();
   await page.keyboard.press("Delete");
-  const confirm = page.getByRole("dialog", { name: "Delete entries" });
+  const confirm = page.getByRole("alertdialog", { name: "Delete entries" });
   await refuseQueueWrites(page);
   await confirm.getByRole("button", { name: "Delete", exact: true }).click();
   await expect(confirm.getByRole("alert")).toContainText("Couldn't write pending saves on this device");
@@ -81,7 +81,9 @@ test("keyboard save retries the intact unblurred draft and refused bulk Delete k
   await expect(page.getByRole("checkbox", { checked: true })).toHaveCount(2);
 });
 
-test("single Delete cancels without a write, then removes only its Entry and restores focus", async ({ page }) => {
+test("single Delete preserves the draft on dismissal and can retry a refused admission", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ colorScheme: "dark" });
   let entries = [existing, sibling];
   const requests = await interceptGas(page, async ({ action, body, route }) => {
     if (action === "getEntries") {
@@ -94,24 +96,57 @@ test("single Delete cancels without a write, then removes only its Entry and res
     }
     return true;
   });
-  const deletes = () => requests.filter(({ action }) => action === "deleteEntry");
+  const writes = () => requests.filter(({ body }) => body);
   await page.goto(entriesUrl);
   const row = page.getByRole("button", { name: /Existing lunch/ });
   await row.press("Enter");
   const edit = page.getByRole("dialog", { name: "Edit entry" });
+  const description = edit.getByLabel("Description");
+  await description.fill("Unsaved edit");
   const deleteEntry = edit.getByRole("button", { name: "Delete entry" });
   await deleteEntry.press("Enter");
-  const confirm = page.getByRole("dialog", { name: "Delete entry" });
-  await confirm.getByRole("button", { name: "Cancel" }).click();
+  const confirm = page.getByRole("alertdialog", { name: "Delete entry" });
+  const cancel = confirm.getByRole("button", { name: "Cancel" });
+  const action = confirm.getByRole("button", { name: "Delete", exact: true });
+  await expect(confirm).toHaveAccessibleDescription("Delete this entry?");
+  await expect(cancel).toBeFocused();
+  await expect(cancel).toBeInViewport({ ratio: 1 });
+  await expect(action).toBeInViewport({ ratio: 1 });
+  await page.keyboard.press("Shift+Tab");
+  await expect(action).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(cancel).toBeFocused();
+  await page.locator('[data-slot="alert-dialog-overlay"]').click({ position: { x: 8, y: 8 } });
+  await page.keyboard.press("Control+Enter");
+  await expect(confirm).toBeVisible();
+  await expect(edit).toBeHidden();
+  await cancel.click();
   await expect(deleteEntry).toBeFocused();
-  expect(deletes()).toHaveLength(0);
+  await expect(description).toHaveValue("Unsaved edit");
+  expect(writes()).toHaveLength(0);
+
   await deleteEntry.press("Enter");
-  await confirm.getByRole("button", { name: "Delete", exact: true }).click();
+  await expect(cancel).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(deleteEntry).toBeFocused();
+  await expect(description).toHaveValue("Unsaved edit");
+  expect(writes()).toHaveLength(0);
+
+  await deleteEntry.press("Enter");
+  await refuseQueueWrites(page);
+  await action.click();
+  await expect(confirm.getByRole("alert")).toContainText("Couldn't write pending saves on this device");
+  await expect(page.locator(".entry-form-sheet").getByLabel("Description")).toHaveValue("Unsaved edit");
+  expect(writes()).toHaveLength(0);
+
+  await page.evaluate(() => Reflect.get(window, "restoreQueueWrites")());
+  await action.click();
   await expect(confirm).toBeHidden();
+  await expect(edit).toBeHidden();
   await expect(row).toHaveCount(0);
   const surviving = page.getByRole("button", { name: /Keep this lunch/ });
   await expect(surviving).toBeVisible();
   await expect(surviving.or(page.getByRole("button", { name: "Enter bulk-select mode" }))).toHaveCount(2);
   await expect(page.locator(":focus").and(surviving.or(page.getByRole("button", { name: "Enter bulk-select mode" })))).toHaveCount(1);
-  await expect.poll(() => deletes().map(({ body }) => body?.id)).toEqual([1]);
+  await expect.poll(() => writes().map(({ action, body }) => [action, body?.id])).toEqual([["deleteEntry", 1]]);
 });
