@@ -1,10 +1,10 @@
 # Next.js contributor guide
 
-`frontend/` is the production Next.js App Router frontend on `main`. `legacy/frontend/` contains the runnable legacy Svelte reference and the shared plain TypeScript workflows. Before changing the frontend, read [DESIGN.md](../DESIGN.md), [CONTEXT.md](../CONTEXT.md), and the [Next.js skill](../.agents/skills/money-sheet-nextjs/SKILL.md). [ADR-0020](../docs/adr/0020-nextjs-staging-frontend.md) records the architecture established during staging.
+`frontend/` is the production Next.js App Router frontend on `main`. The app and its plain TypeScript workflows live in this package. See [ADR-0022](../docs/adr/0022-retire-svelte-frontend.md) for the Svelte retirement. Before changing the frontend, read [DESIGN.md](../DESIGN.md), [CONTEXT.md](../CONTEXT.md), and the [Next.js skill](../.agents/skills/money-sheet-nextjs/SKILL.md). [ADR-0020](../docs/adr/0020-nextjs-staging-frontend.md) records the architecture established during staging.
 
 ## Install, run, and check
 
-Use Node 24 and check out the complete repository. Install dependencies inside each package. Start with the production frontend:
+Use Node 24. Keep the sibling `clasp/` source tree available for the canonical GAS contracts. Install the frontend dependencies in `frontend/`.
 
 ```sh
 cd frontend
@@ -34,7 +34,7 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-`npm run build` creates `out/` and runs `postbuild` to normalize exported route segments for client navigation on Windows. Use the npm build command so that this step runs. `npm run test:e2e` starts `node tests/static-server.mjs` against that export at `http://127.0.0.1:3112/` and stops it afterward. To inspect the export manually, build first, then run `node tests/static-server.mjs` and open that URL. Set `NEXT_TEST_PORT=3145` (PowerShell: `$env:NEXT_TEST_PORT = "3145"`) before both server and test invocation for another free port. Stop a manually started server before starting a Playwright run on that port. The default export is served at `/` and the test server sends `.txt` route parts as `text/x-component`. The GitHub Pages configuration below tests the project path and `text/plain` route parts. The Svelte base path is `/money-sheet-monorepo/`.
+`npm run build` creates `out/` and runs `postbuild` to normalize exported route segments for client navigation on Windows. Use the npm build command so that this step runs. `npm run test:e2e` starts `node tests/static-server.mjs` against that export at `http://127.0.0.1:3112/` and stops it afterward. To inspect the export manually, build first, then run `node tests/static-server.mjs` and open that URL. Set `NEXT_TEST_PORT=3145` (PowerShell: `$env:NEXT_TEST_PORT = "3145"`) before both server and test invocation for another free port. Stop a manually started server before starting a Playwright run on that port. The default export is served at `/` and the test server sends `.txt` route parts as `text/x-component`. The GitHub Pages configuration below tests the project path and `text/plain` route parts.
 
 ## GitHub Pages
 
@@ -51,7 +51,7 @@ In PowerShell, set `$env:NEXT_PUBLIC_PAGES_BASE_PATH = "/money-sheet-monorepo"` 
 
 ## Storage and synthetic fixtures
 
-Local default builds isolate Next browser storage using `next_ms_connection`, `next_ms_mock_dismissed`, and `next_ms_cache`/`next_ms_queue` with the destination suffix `:v2:<JSON URL>`. Legacy recovery uses `next_ms_queue_legacy_owner`. For example the synthetic queue key is `next_ms_queue:v2:"https://fixture.invalid/exec"`. Use synthetic data for side-by-side comparisons.
+Local default builds isolate Next browser storage using `next_ms_connection`, `next_ms_mock_dismissed`, and `next_ms_cache`/`next_ms_queue` with the destination suffix `:v2:<JSON URL>`. Legacy recovery uses `next_ms_queue_legacy_owner`. For example the synthetic queue key is `next_ms_queue:v2:"https://fixture.invalid/exec"`.
 
 For **synthetic fixtures only**, opt into Svelte-compatible `ms_*` keys at build time. From `frontend/`, with no manual static server running:
 
@@ -64,26 +64,9 @@ PowerShell: set `$env:NEXT_PUBLIC_STORAGE_MODE = "fixture-svelte"`, then run bot
 
 For connected scenarios without a spreadsheet, `e2e/gas-fixture.ts` exports `interceptGas(page, override?)` and `seedConnection(page, compatible?)`. Call both before navigation. The first intercepts the synthetic `https://fixture.invalid/exec` destination, and the optional override can fulfill selected actions. The second seeds the matching default or fixture-compatible key. See `e2e/connection.spec.ts`. No real GAS URL or secret is needed.
 
-## Comparing the same Mock data
-
-Mock entries are relative to the clock. Use fresh, separate browser contexts at the same timezone and fix the clock **before navigation** to each origin. For example, in a Playwright script with both servers running:
-
-```ts
-const svelte = await browser.newContext({ timezoneId: "Asia/Manila" });
-const next = await browser.newContext({ timezoneId: "Asia/Manila" });
-const sveltePage = await svelte.newPage();
-const nextPage = await next.newPage();
-for (const page of [sveltePage, nextPage])
-  await page.clock.setFixedTime(new Date("2026-12-03T12:00:00+08:00"));
-await sveltePage.goto("http://localhost:1111/money-sheet-monorepo/");
-await nextPage.goto("http://localhost:3111/"); // or static export on 3112
-```
-
-Inspect both at the same viewport and theme. This compares synthetic data.
-
 ## Where to work
 
-App Router pages live under `app/`, with shared layout and styles in `app/layout.tsx` and `app/globals.css`. `components/` holds React views and shell UI. `features/` registers feature behavior, and `lib/` holds routing and provider seams. Follow existing React components and Radix primitives. The root layout hosts one `FinancialProvider` in `lib/financial.tsx`, which composes the shared plain TypeScript workflows in `legacy/frontend/src/lib/` and owns the Connection lifetime. `lib/shell-contract.tsx` supplies command and overlay registration and focus restoration. Use native Next navigation. `lib/routing.mjs` handles supported legacy hash links. The main routes are `/`, `/entries/?week=YYYY-MM-DD`, `/summary/`, and `/summary/statistics/`.
+App Router pages live under `app/`, with shared layout and styles in `app/layout.tsx` and `app/globals.css`. `components/` holds React views and shell UI. `features/` registers feature behavior, and `lib/` holds routing and provider seams. Follow existing React components and Radix primitives. The root layout hosts one `FinancialProvider` in `lib/financial.tsx`, which composes the plain TypeScript workflows in `lib/` and owns the Connection lifetime. `lib/shell-contract.tsx` supplies command and overlay registration and focus restoration. Use native Next navigation. `lib/routing.mjs` handles supported legacy hash links. The main routes are `/`, `/entries/?week=YYYY-MM-DD`, `/summary/`, and `/summary/statistics/`.
 
 Browser-to-GAS transport and sheet-derived metrics remain shared architectural constraints: see [ADR-0002](../docs/adr/0002-gas-http-api-with-shared-secret.md), [ADR-0011](../docs/adr/0011-stats-sheet-derived-metrics.md), [ADR-0017](../docs/adr/0017-connection-financial-lifetimes.md), and [ADR-0018](../docs/adr/0018-durable-admission-background-sync.md). Local admission and later delivery are separate. Preserve destination-scoped queue and cache behavior.
 

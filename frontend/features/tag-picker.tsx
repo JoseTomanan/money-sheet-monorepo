@@ -3,9 +3,9 @@
 import { useEffect, useImperativeHandle, useRef, useState, type Ref } from "react";
 import { ChevronLeft } from "lucide-react";
 import { Icon } from "../components/ui/icon";
-import { getMainCategory } from "../../legacy/frontend/src/lib/domain";
-import { CATEGORY_ORDER, resolveCategoryStyle } from "../../legacy/frontend/src/lib/theme";
-import type { CategoryMap, Direction } from "../../legacy/frontend/src/lib/types";
+import { getMainCategory } from "../lib/domain";
+import { CATEGORY_ORDER, resolveCategoryStyle } from "../lib/theme";
+import type { CategoryMap, Direction } from "../lib/types";
 
 function moveChoiceFocus(event: React.KeyboardEvent<HTMLDivElement>) {
   const keys = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"];

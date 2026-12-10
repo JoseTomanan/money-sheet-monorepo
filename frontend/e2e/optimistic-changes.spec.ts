@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import type { Entry } from "../../legacy/frontend/src/lib/types";
+import type { Entry } from "../lib/types";
 import { interceptGas, seedConnection } from "./gas-fixture";
 
 test.use({ timezoneId: "Asia/Manila" });

@@ -109,6 +109,34 @@ test("returning to a previous query context requires a fresh G", async ({ page }
   await expect(page).toHaveURL(/\/entries\//);
 });
 
+test("G sequences expire after a timeout or another key", async ({ page }) => {
+  const today = new Date("2026-12-09T12:00:00+08:00");
+  await page.clock.setFixedTime(today);
+  await page.goto("/entries/");
+  await expect(page.getByRole("button", { name: "Command menu" })).toBeVisible();
+  const homeKeyWasHandled = () => page.evaluate(() => !document.body.dispatchEvent(
+    new KeyboardEvent("keydown", { key: "h", bubbles: true, cancelable: true }),
+  ));
+
+  await page.keyboard.press("g");
+  await page.keyboard.press("s");
+  await expect(page).toHaveURL("/summary/");
+
+  await page.keyboard.press("g");
+  await page.clock.setFixedTime(new Date(today.getTime() + 1001));
+  expect(await homeKeyWasHandled()).toBe(false);
+  await expect(page).toHaveURL("/summary/");
+
+  await page.keyboard.press("g");
+  await page.keyboard.press("x");
+  expect(await homeKeyWasHandled()).toBe(false);
+  await expect(page).toHaveURL("/summary/");
+
+  await page.keyboard.press("g");
+  await page.keyboard.press("h");
+  await expect(page).toHaveURL("/");
+});
+
 test("Settings Help returns focus to its launcher", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Settings" }).click();

@@ -47,7 +47,7 @@ scoped to this repo's usage. Facts verified against the repo as of 2026-07-10.
   stale code. Details: REFERENCE.md §1.
 - `/exec` responses **HTTP-redirect (302)** to `script.googleusercontent.com` —
   the frontend sets `redirect: "follow"` on every fetch
-  (`legacy/frontend/src/lib/adapter-real.ts`).
+  (`frontend/lib/adapter-real.ts`).
 - **CORS**: GAS web apps do not answer `OPTIONS` preflight requests, so the
   frontend POSTs with `Content-Type: text/plain` — a CORS "simple request" that
   skips preflight (platform behavior; code evidence `adapter-real.ts` `gasPost`).

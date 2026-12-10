@@ -11,11 +11,11 @@ import {
   useConnectionEnvironment,
   useFinancial,
 } from "../lib/financial";
-import { RealAdapter, userMessage } from "../../legacy/frontend/src/lib/adapter-real";
+import { RealAdapter, userMessage } from "../lib/adapter-real";
 import { ShellProvider, useShell } from "../lib/shell-contract";
 import { legacyRouteHref } from "../lib/routing.mjs";
 import { storageKey } from "../lib/storage-key";
-import { pressFeedback } from "../../legacy/frontend/src/lib/pressFeedback";
+import { pressFeedback } from "../lib/pressFeedback";
 import { FeatureWiring } from "./feature-wiring";
 import { AddEntryButton, CommandMenuButton } from "../features/transactions";
 import { SyncStatus } from "./sync-status";
