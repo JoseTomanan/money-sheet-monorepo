@@ -249,9 +249,23 @@ test("bulk selection supports keyboard select all and Escape", async ({
   await page.goto("/entries/?week=2026-11-29");
   await page.getByRole("button", { name: "Enter bulk-select mode" }).click();
   await page.keyboard.press("Control+a");
-  await expect(
-    page.getByRole("button", { name: "Delete", exact: true }),
-  ).toBeEnabled();
+  const deleteAction = page.getByRole("button", { name: "Delete", exact: true });
+  const confirmation = page.getByRole("alertdialog", { name: "Delete entries" });
+  await expect(deleteAction).toBeEnabled();
+  await page.keyboard.press("Delete");
+  await expect(confirmation.getByRole("button", { name: "Cancel" })).toBeFocused();
+  await expect(confirmation).toHaveCSS("animation-name", "none");
+  await page.keyboard.press("Escape");
+  await expect(deleteAction).toBeFocused();
+
+  await deleteAction.click();
+  await expect(confirmation).toHaveCSS("animation-name", "bulk-confirm-slide-in");
+  await page.keyboard.press("Escape");
+  expect(await confirmation.evaluateAll((dialogs) =>
+    dialogs.every((dialog) => getComputedStyle(dialog).animationName === "none"),
+  )).toBe(true);
+  await expect(deleteAction).toBeFocused();
+
   await page.keyboard.press("Escape");
   await expect(
     page.getByRole("button", { name: "Enter bulk-select mode" }),
@@ -322,10 +336,42 @@ test("keyboard opening focuses a week and Escape returns focus to the trigger", 
   await expect(trigger).toBeFocused();
 });
 
+test("Week Picker only fades the advanced controls on pointer expansion", async ({ page }) => {
+  await page.goto("/entries/?week=2026-11-29");
+  await page.evaluate(() => {
+    document.addEventListener("transitionrun", (event) => {
+      if (event.propertyName === "opacity" && event.target instanceof HTMLElement && event.target.id === "entries-other-weeks") {
+        event.target.dataset.fadeStarted = "true";
+      }
+    });
+  });
+  const trigger = page.getByRole("button", { name: /Choose week/ });
+  const picker = page.getByRole("dialog", { name: "Available weeks" });
+  const more = picker.getByRole("button", { name: "More week options" });
+  const advanced = picker.locator("#entries-other-weeks");
+
+  await trigger.click();
+  await expect(picker).toHaveCSS("transition-duration", "0s");
+  await more.click();
+  await expect(advanced).toHaveAttribute("data-fade-started", "true");
+  await expect(advanced).toHaveCSS("transition-property", "opacity");
+  await expect(advanced).toHaveCSS("transition-duration", "0.15s");
+  await more.click();
+  await expect(advanced).toHaveCount(0);
+
+  await more.press("Enter");
+  await expect(advanced).toHaveCSS("transition-duration", "0s");
+  await expect(more).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(picker).toHaveCount(0);
+  await expect(trigger).toBeFocused();
+});
+
 test.describe("touch Week Picker", () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
   test("dismisses outside and keeps advanced week navigation in browser history", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/entries/?week=2026-11-29");
     const trigger = page.getByRole("button", { name: /Choose week/ });
     const more = page.getByRole("button", { name: "More week options" });
@@ -336,6 +382,7 @@ test.describe("touch Week Picker", () => {
 
     await trigger.tap();
     await more.tap();
+    await expect(page.locator("#entries-other-weeks")).toHaveCSS("transition-duration", "0.08s");
     await page.getByLabel("Week", { exact: true }).fill("2026-11-18");
     await expect(page).toHaveURL(/week=2026-11-15$/);
     await page.getByRole("button", { name: "Next week" }).tap();

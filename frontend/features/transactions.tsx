@@ -70,7 +70,7 @@ function EntryForm({
   const sheet = useRef<HTMLDivElement>(null);
   const backdrop = useRef<HTMLDivElement>(null);
   const swipe = useRef<ReturnType<typeof createAddEntrySwipe> | null>(null);
-  const editDrag = useRef<{ id: number; state: DragState } | null>(null);
+  const editDrag = useRef<{ id: number; state: DragState; height: number } | null>(null);
   const [snap, setSnap] = useState<Snap>("default");
   const interaction = useRef<"pointer" | "keyboard">(
     addOrigin?.source ? "pointer" : "keyboard",
@@ -93,6 +93,7 @@ function EntryForm({
     }
     if (closing.current !== null) return;
     stopOpening();
+    swipe.current?.stop();
     sheet.current.style.pointerEvents = "none";
     const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const duration = reduced ? 80 : 250;
@@ -172,6 +173,7 @@ function EntryForm({
       !sheet.current
     )
       return;
+    const height = sheet.current.offsetHeight || 1;
     event.preventDefault();
     event.currentTarget.setPointerCapture(event.pointerId);
     setEditMotion(false);
@@ -179,6 +181,7 @@ function EntryForm({
     editDrag.current = {
       id: event.pointerId,
       state: startDrag(event.clientY, snap, event.timeStamp),
+      height,
     };
   }
   function editMove(event: React.PointerEvent<HTMLDivElement>) {
@@ -189,7 +192,7 @@ function EntryForm({
     sheet.current.style.transform = `translateY(${snap === "expanded" && offset < 0 ? offset * 0.2 : offset}px)`;
     if (backdrop.current)
       backdrop.current.style.opacity = String(
-        Math.max(0, 1 - Math.max(0, offset) / sheet.current.offsetHeight),
+        Math.max(0, 1 - Math.max(0, offset) / drag.height),
       );
   }
   function editEnd(
@@ -739,10 +742,12 @@ function DeleteEntries({
   payload: unknown;
 }) {
   const store = useFinancial();
+  const { ids, lifetime, onAccepted, pointer } = payload as BulkDeleteProposal;
   const [open, setOpen] = useState(true);
+  const [motion, setMotion] = useState(pointer);
+  const pointerDismissal = useRef(false);
   const [error, setError] = useState("");
   const accepted = useRef(false);
-  const { ids, lifetime, onAccepted } = payload as BulkDeleteProposal;
   const invalidated = useRef(false);
   const [invalid, setInvalid] = useState(false);
   const invalidate = useCallback(() => {
@@ -772,12 +777,21 @@ function DeleteEntries({
   }, [store, open, sameLifetime, invalid, lifetime, proposalIsEligible, invalidate]);
   if (!sameLifetime) return null;
   const entryNoun = ids.length === 1 ? "entry" : "entries";
+  const motionClass = motion ? " bulk-confirm-motion" : "";
+  function changeOpen(next: boolean) {
+    setMotion(pointerDismissal.current);
+    setOpen(next);
+  }
   return (
-    <AlertDialog open={open} onOpenChange={setOpen}>
+    <AlertDialog open={open} onOpenChange={changeOpen}>
       <AlertDialogContent
-        className="sheet-surface bulk-confirm"
-        overlayClassName="overlay--sheet bulk-confirm-overlay"
-        onEscapeKeyDown={guardEscape}
+        className={`sheet-surface bulk-confirm${motionClass}`}
+        overlayClassName={`overlay--sheet bulk-confirm-overlay${motionClass}`}
+        onClickCapture={(event) => { pointerDismissal.current = event.detail > 0; }}
+        onEscapeKeyDown={(event) => {
+          pointerDismissal.current = false;
+          guardEscape(event);
+        }}
         onCloseAutoFocus={(event) => {
           event.preventDefault();
           if (open) return;
@@ -815,7 +829,7 @@ function DeleteEntries({
               accepted.current = true;
               const result = store.submitDeleteEntries(ids);
               if (result.accepted) {
-                setOpen(false);
+                changeOpen(false);
               } else {
                 accepted.current = false;
                 setError(result.error ?? "Could not delete these entries.");
@@ -894,6 +908,7 @@ export function AddEntryButton() {
   const store = useFinancial();
   const preview = useRef<HTMLDivElement>(null),
     shade = useRef<HTMLDivElement>(null);
+  const previewSize = useRef<{ height: number; observer: ResizeObserver } | null>(null);
   const frame = useRef(0),
     distance = useRef(0),
     suppress = useRef(false);
@@ -914,14 +929,34 @@ export function AddEntryButton() {
   const [previewActive, setPreviewActive] = useState(false);
   function paint(value: number) {
     distance.current = value;
-    if (value === 0 && !drag.current) setPreviewActive(false);
-    if (!preview.current || !shade.current) return;
-    preview.current.style.display = value > 0 ? "flex" : "none";
-    shade.current.style.display = value > 0 ? "block" : "none";
-    preview.current.style.transform = `translateY(max(0px, calc(100% - ${value}px)))`;
-    shade.current.style.opacity = String(
-      Math.min(1, value / (preview.current.offsetHeight || 500)),
-    );
+    const surface = preview.current;
+    const backdrop = shade.current;
+    if (value === 0) {
+      if (!drag.current) setPreviewActive(false);
+      if (previewSize.current) {
+        previewSize.current.observer.disconnect();
+        previewSize.current = null;
+        if (surface) surface.style.display = "";
+        if (backdrop) backdrop.style.display = "";
+      }
+      return;
+    }
+    if (!surface || !backdrop) return;
+    if (!previewSize.current) {
+      surface.style.display = "flex";
+      backdrop.style.display = "block";
+      const height = surface.offsetHeight || 500;
+      const observer = new ResizeObserver(([size]) => {
+        if (previewSize.current?.observer !== observer) return;
+        const height = Math.round(size.borderBoxSize?.[0]?.blockSize ?? surface.offsetHeight) || 500;
+        previewSize.current.height = height;
+        backdrop.style.opacity = String(Math.min(1, distance.current / height));
+      });
+      previewSize.current = { height, observer };
+      observer.observe(surface, { box: "border-box" });
+    }
+    surface.style.transform = `translateY(max(0px, calc(100% - ${value}px)))`;
+    backdrop.style.opacity = String(Math.min(1, value / previewSize.current.height));
   }
   function settle() {
     cancelAnimationFrame(frame.current);
@@ -934,7 +969,6 @@ export function AddEntryButton() {
       const progress = Math.min(1, (now - start) / duration);
       paint(from * (1 - progress) ** 3);
       if (progress < 1) frame.current = requestAnimationFrame(step);
-      else paint(0);
     };
     frame.current = requestAnimationFrame(step);
   }
@@ -956,6 +990,8 @@ export function AddEntryButton() {
     return () => {
       media.removeEventListener("change", cancel);
       cancelAnimationFrame(frame.current);
+      previewSize.current?.observer.disconnect();
+      previewSize.current = null;
     };
   }, []);
   if (selectionMode) return null;

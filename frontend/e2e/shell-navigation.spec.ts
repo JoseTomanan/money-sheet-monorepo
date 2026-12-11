@@ -198,6 +198,34 @@ test("Scroll to top follows reduced motion and hides at the top", async ({
   await expect(button).toBeHidden();
 });
 
+test("Scroll to top requests an instant jump on Enter with ordinary motion", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 400 });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/summary/statistics/");
+  await expect(page.getByRole("heading", { name: "Where it went" })).toBeVisible();
+  await page.evaluate(() => window.scrollTo(0, 350));
+  const button = page.getByRole("button", { name: "Scroll to top" });
+  await expect(button).toBeVisible();
+  const behaviors = await page.evaluateHandle(() => {
+    const requested: (ScrollBehavior | undefined)[] = [];
+    const scrollTo = window.scrollTo.bind(window);
+    window.scrollTo = (options?: ScrollToOptions | number, top?: number) => {
+      if (typeof options === "number") {
+        scrollTo(options, top!);
+      } else {
+        if (options?.top === 0) requested.push(options.behavior);
+        scrollTo(options);
+      }
+    };
+    return requested;
+  });
+
+  await button.press("Enter");
+  expect(await behaviors.jsonValue()).toEqual(["instant"]);
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  await expect(button).toBeHidden();
+});
+
 test("Back and Forward restore the prior route scroll position", async ({
   page,
 }) => {

@@ -506,20 +506,20 @@ body:has(.settings-gate) .app {
   text-underline-offset: 2px;
 }
 
-.settings-sheet[data-state="open"] {
-  animation: settings-slide-in 280ms cubic-bezier(.2, .7, .2, 1) both;
+.settings-sheet[data-settings-motion][data-state="open"] {
+  animation: settings-slide-in 250ms var(--ease-out) both;
 }
 
-.settings-sheet[data-state="closed"] {
-  animation: settings-slide-out 280ms ease both;
+.settings-sheet[data-settings-motion][data-state="closed"] {
+  animation: settings-slide-out 250ms var(--ease-out) both;
 }
 
-.settings-sheet-overlay[data-state="open"] {
-  animation: settings-fade-in 280ms cubic-bezier(.2, .7, .2, 1) both;
+.settings-sheet-overlay[data-settings-motion][data-state="open"] {
+  animation: settings-fade-in 250ms var(--ease-out) both;
 }
 
-.settings-sheet-overlay[data-state="closed"] {
-  animation: settings-fade-out 220ms ease both;
+.settings-sheet-overlay[data-settings-motion][data-state="closed"] {
+  animation: settings-fade-out 250ms var(--ease-out) both;
 }
 
 @keyframes settings-slide-in {
@@ -539,13 +539,11 @@ body:has(.settings-gate) .app {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .settings-sheet[data-state="open"],
-  .settings-sheet-overlay[data-state="open"] {
+  :is(.settings-sheet, .settings-sheet-overlay)[data-settings-motion][data-state="open"] {
     animation: settings-fade-in 80ms var(--ease-out) both;
   }
 
-  .settings-sheet[data-state="closed"],
-  .settings-sheet-overlay[data-state="closed"] {
+  :is(.settings-sheet, .settings-sheet-overlay)[data-settings-motion][data-state="closed"] {
     animation: settings-fade-out 80ms var(--ease-out) both;
   }
 }

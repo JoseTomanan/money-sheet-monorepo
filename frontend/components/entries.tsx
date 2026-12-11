@@ -185,7 +185,7 @@ export function Entries() {
     );
   };
   const lifetime = store?.connectionLifetime;
-  const openBulkDelete = (returnFocus = bulkDeleteButton.current) => {
+  const openBulkDelete = (event?: MouseEvent<HTMLButtonElement>) => {
     if (!selectMode || !store || lifetime === undefined ||
         store.connectionLifetime !== lifetime || !selectedIds.length) return;
     shell.openOverlay(
@@ -193,11 +193,12 @@ export function Entries() {
       {
         ids: selectedIds,
         lifetime,
+        pointer: isPointerAction(event),
         onAccepted: () => {
           if (store.connectionLifetime === lifetime) cancel();
         },
       } satisfies BulkDeleteProposal,
-      returnFocus,
+      event?.currentTarget ?? bulkDeleteButton.current,
       bulkDeleteButton.current,
     );
   };
@@ -283,7 +284,7 @@ export function Entries() {
           ref={bulkDeleteButton}
           className="bulk-delete-action"
           disabled={!selectedIds.length}
-          onClick={(event) => openBulkDelete(event.currentTarget)}
+          onClick={openBulkDelete}
         >
           <Icon glyph={Trash2} size="inline" />
           Delete

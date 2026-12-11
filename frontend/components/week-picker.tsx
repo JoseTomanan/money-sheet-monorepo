@@ -23,10 +23,10 @@ export function WeekPicker({
   onSelect: (week: string) => void;
   onShift: (days: number) => void;
 }) {
-  const [advanced, setAdvanced] = useState(false);
+  const [advanced, setAdvanced] = useState<"pointer" | "instant" | null>(null);
 
   function changeOpen(nextOpen: boolean) {
-    setAdvanced(false);
+    setAdvanced(null);
     setOpen(nextOpen);
   }
 
@@ -76,14 +76,21 @@ export function WeekPicker({
             type="button"
             className="week-options-more"
             aria-label="More week options"
-            aria-expanded={advanced}
+            aria-expanded={advanced !== null}
             aria-controls={advanced ? "entries-other-weeks" : undefined}
-            onClick={() => setAdvanced(!advanced)}
+            onClick={(event) => {
+              const activation = event.detail > 0 ? "pointer" : "instant";
+              setAdvanced((current) => current ? null : activation);
+            }}
           >
             <Icon glyph={Ellipsis} />
           </button>
           {advanced && (
-            <div id="entries-other-weeks" className="week-options-advanced">
+            <div
+              id="entries-other-weeks"
+              className="week-options-advanced"
+              data-pointer-opened={advanced === "pointer" || undefined}
+            >
               <button type="button" aria-label="Previous week" onClick={() => onShift(-7)}>
                 <Icon glyph={ChevronLeft} />
               </button>

@@ -94,6 +94,9 @@ export function SyncStatus() {
           ref={content}
           className="sync-panel"
           data-sync-motion={motion ? "pointer" : undefined}
+          onEscapeKeyDown={() => {
+            interaction.current = "keyboard";
+          }}
           onPointerDownCapture={() => {
             interaction.current = "pointer";
           }}

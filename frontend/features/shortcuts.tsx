@@ -139,6 +139,7 @@ export function HelpButton({
   context?: "Entry" | "Settings";
 }) {
   const [open, setOpen] = useState(false);
+  const [pointerOpened, setPointerOpened] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   const [enabled] = useCharacterShortcuts();
   useLayoutEffect(() => {
@@ -179,6 +180,7 @@ export function HelpButton({
       )
         return;
       event.preventDefault();
+      setPointerOpened(false);
       setOpen(true);
     }
     window.addEventListener("keydown", onKey);
@@ -193,6 +195,9 @@ export function HelpButton({
           className={`keyboard-help-trigger ${className}`}
           aria-label="Keyboard shortcuts"
           title="Keyboard shortcuts"
+          onClick={(event) => {
+            setPointerOpened(Boolean(context && event.detail > 0));
+          }}
         >
           <Icon glyph={CircleQuestionMark} />
         </button>
@@ -201,6 +206,7 @@ export function HelpButton({
         <Dialog.Overlay className={context ? "overlay overlay--nested" : "overlay keyboard-help-overlay"} />
         <Dialog.Content
           className={context ? "keyboard-help keyboard-help--nested" : "keyboard-help"}
+          data-pointer-opened={pointerOpened || undefined}
           onKeyDownCapture={(event) => {
             if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
               event.preventDefault();

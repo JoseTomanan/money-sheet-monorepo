@@ -26,6 +26,32 @@ test("only the Sync dialog displays the confirmed update time and opening sends 
   await expect(page.getByText(/^Last updated/)).toHaveCount(0);
 });
 
+test("Escape skips the pointer exit after opening Sync with a click", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await seedConnection(page);
+  await interceptGas(page);
+  await page.goto("/");
+  const trigger = page.getByRole("button", { name: "Sync status: ready" });
+  await trigger.click();
+  const dialog = page.getByRole("dialog", { name: "Sync status" });
+  await expect(dialog).toHaveAttribute("data-sync-motion", "pointer");
+
+  const exitChanges = await dialog.evaluateHandle((panel) => {
+    const records: MutationRecord[] = [];
+    const observer = new MutationObserver((changes) => records.push(...changes));
+    observer.observe(panel, { attributeFilter: ["data-sync-closing"] });
+    return { observer, records };
+  });
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(trigger).toBeFocused();
+  expect(await exitChanges.evaluate(({ observer, records }) => {
+    const count = records.length + observer.takeRecords().length;
+    observer.disconnect();
+    return count;
+  })).toBe(0);
+});
+
 for (const width of [390, 1440]) {
   test(`Sync dialog controls stay in place when the first read finishes at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });
