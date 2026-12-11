@@ -41,7 +41,7 @@ export function Home() {
               <h2 aria-hidden="true"><span className="skeleton-label" /></h2>
               <span className="skeleton-label home-link-placeholder" />
             </div>
-            <div className="entries latest-card">
+            <div className="entries latest-card row-group">
               {[88, 64].map((width) => (
                 <div className="entry" key={width}>
                   <span className="entry-date"><span className="skeleton-label" /></span>
@@ -110,7 +110,7 @@ export function Home() {
             <Link href={entriesHref}>All entries <Icon glyph={ChevronRight} size="inline" /></Link>
           </div>
           <Link href={entriesHref} className="latest-link" aria-label="Go to entries">
-            <div className="entries latest-card">
+            <div className="entries latest-card row-group">
               {recent.length ? (
                 recent.map((entry, i) => (
                   <EntryRow

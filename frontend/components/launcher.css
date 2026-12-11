@@ -243,20 +243,10 @@
   color: inherit;
   text-decoration: none;
 }
-.latest-card {
-  background: var(--background);
-}
 .latest-card .entry {
   min-height: 0;
   font-size: 16px;
   line-height: 24px;
-}
-.latest-card .entry + .entry { margin-top: 2px; border-top: 0; }
-:root.theme-dark .latest-card { background: var(--card); }
-:root.theme-dark .latest-card .entry + .entry { margin-top: 0; border-top: 1px solid var(--border); }
-@media (prefers-color-scheme: dark) {
-  :root:not(.theme-light):not(.theme-dark) .latest-card { background: var(--card); }
-  :root:not(.theme-light):not(.theme-dark) .latest-card .entry + .entry { margin-top: 0; border-top: 1px solid var(--border); }
 }
 
 .home-category-rail { overflow-x: auto; padding-bottom: 10px; margin-bottom: -10px; }

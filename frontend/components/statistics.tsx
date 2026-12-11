@@ -149,41 +149,43 @@ export function Statistics() {
                 </>
               )}
             </div>
-            {cats.map(({ key, category, outgoing }) => (
-              <div className="stats-category" key={key} data-empty={outgoing <= 0 || undefined}>
-                <div className="stats-category-line">
-                  <span
-                    className="summary-dot"
+            <div className="row-group">
+              {cats.map(({ key, category, outgoing }) => (
+                <div className="stats-category" key={key} data-empty={outgoing <= 0 || undefined}>
+                  <div className="stats-category-line">
+                    <span
+                      className="summary-dot"
+                      style={{
+                        "--category-light": category.dot,
+                        "--category-dark": category.darkDot,
+                      } as React.CSSProperties}
+                    />
+                    <span className="stats-category-label">{category.label}</span>
+                    <span className="stats-category-percent">
+                      {total > 0 ? ((outgoing / total) * 100).toFixed(1) : "0.0"}%
+                    </span>
+                    <div className="stats-category-amount">
+                      <span className="summary-money">{money(outgoing)}</span>
+                    </div>
+                  </div>
+                  <div
+                    className="stats-track"
                     style={{
-                      "--category-light": category.dot,
-                      "--category-dark": category.darkDot,
+                      "--category-light": category.pastel,
+                      "--category-dark": category.darkSoft,
                     } as React.CSSProperties}
-                  />
-                  <span className="stats-category-label">{category.label}</span>
-                  <span className="stats-category-percent">
-                    {total > 0 ? ((outgoing / total) * 100).toFixed(1) : "0.0"}%
-                  </span>
-                  <div className="stats-category-amount">
-                    <span className="summary-money">{money(outgoing)}</span>
+                  >
+                    <div
+                      style={{
+                        width: `${(outgoing / max) * 100}%`,
+                        "--category-light": category.color,
+                        "--category-dark": category.darkColor,
+                      } as React.CSSProperties}
+                    />
                   </div>
                 </div>
-                <div
-                  className="stats-track"
-                  style={{
-                    "--category-light": category.pastel,
-                    "--category-dark": category.darkSoft,
-                  } as React.CSSProperties}
-                >
-                  <div
-                    style={{
-                      width: `${(outgoing / max) * 100}%`,
-                      "--category-light": category.color,
-                      "--category-dark": category.darkColor,
-                    } as React.CSSProperties}
-                  />
-                </div>
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
         </section>
       </div>

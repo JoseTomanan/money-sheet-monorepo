@@ -14,7 +14,6 @@
 .entries-direction .loading-filter-option:not(:first-child) .skeleton-label {
   background: color-mix(in srgb, var(--foreground) 14%, var(--segment-track, var(--muted)));
 }
-.loading-entries .entry + .entry { border: 0; margin-top: 2px; }
 .loading-entries .entry-date .skeleton-label { width: 34px; }
 .loading-entries .entry-stripe {
   --row-dot: var(--border);

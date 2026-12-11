@@ -446,6 +446,13 @@ input:focus-visible {
   font-weight: 600;
   color: var(--muted-foreground);
 }
+.row-group {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px;
+  overflow: hidden;
+  background: var(--app-bg);
+}
 .entries {
   margin: 0 16px;
   border-radius: 18px;
@@ -457,9 +464,6 @@ input:focus-visible {
   gap: 10px;
   background: var(--card);
   padding: 12px;
-}
-.entry + .entry {
-  border-top: 1px solid var(--border);
 }
 .entry-tag {
   font-weight: 600;
@@ -1041,7 +1045,6 @@ main { padding-bottom: calc(120px + env(safe-area-inset-bottom)); }
 }
 .entries-date-groups:has(.date-group) { margin-bottom: 16px; }
 .entries-view .date-group {
-  overflow: hidden;
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-card);
 }
@@ -1049,7 +1052,6 @@ main { padding-bottom: calc(120px + env(safe-area-inset-bottom)); }
   position: relative;
   cursor: pointer;
 }
-.entries-view [data-entry-row]:not(:last-child) { margin-bottom: 2px; }
 .entries-view [data-entry-row][aria-disabled="true"] {
   pointer-events: none;
   cursor: default;
