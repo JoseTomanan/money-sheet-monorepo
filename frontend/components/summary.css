@@ -59,13 +59,15 @@
 .summary-card {
   margin-inline: 16px;
   border-radius: var(--radius-lg);
-  background: var(--card);
   box-shadow: var(--shadow-card);
+}
+
+.summary-card:where(:not(.row-group)) {
+  background: var(--card);
 }
 
 .summary-list {
   margin-top: 14px;
-  overflow: hidden;
 }
 
 .summary-row {
@@ -75,12 +77,7 @@
   justify-content: space-between;
   gap: 12px;
   padding: 16px;
-  border-bottom: 1px solid var(--border);
-}
-
-.summary-row:last-child,
-.stats-category:last-child {
-  border-bottom: 0;
+  background: var(--card);
 }
 
 .summary-row[data-low]::before {
@@ -421,7 +418,7 @@
 
 .stats-category {
   padding: 14px 16px;
-  border-bottom: 1px solid var(--border);
+  background: var(--card);
 }
 
 .stats-category-line {

@@ -40,7 +40,7 @@ export function EntriesLoading() {
         <div className="entries-list">
           <div className="entries-date-groups">
             {[[96, 134], [124], [148, 86, 110]].map((widths) => (
-              <div className="date-group" key={widths[0]}>
+              <div className="date-group row-group" key={widths[0]}>
                 {widths.map((width) => (
                   <div className="entry" key={width}>
                     <span className="entry-date"><span className="skeleton-label" /></span>

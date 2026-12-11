@@ -421,7 +421,7 @@ export function Entries() {
               const positions = splitRunPositions(group);
               return (
                 <div
-                  className="date-group"
+                  className="date-group row-group"
                   data-date-group={group[0].date}
                   key={group[0].date}
                 >

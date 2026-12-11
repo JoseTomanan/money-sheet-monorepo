@@ -331,62 +331,56 @@ function EntryForm({
   }
   const fields = (
     <>
-      {!entry && (
-        <div
-          className="entry-drag-handle"
-          aria-label="Drag to dismiss"
-          onPointerDown={(event) => {
+      <div
+        className="entry-drag-area"
+        onPointerDown={(event) => {
+          if ((event.target as Element).closest("button")) return;
+          if (entry) {
+            editStart(event);
+          } else {
             stopOpening();
             swipe.current?.start(event as unknown as PointerEvent);
-          }}
-          onPointerMove={(event) =>
-            swipe.current?.move(event as unknown as PointerEvent)
           }
-          onPointerUp={(event) =>
-            swipe.current?.release(event as unknown as PointerEvent)
-          }
-          onPointerCancel={(event) =>
-            swipe.current?.cancel(event as unknown as PointerEvent)
-          }
-          onLostPointerCapture={(event) =>
-            swipe.current?.cancel(event as unknown as PointerEvent)
-          }
-        >
-          <span />
-        </div>
-      )}
-      {entry && (
+        }}
+        onPointerMove={entry ? editMove : (event) =>
+          swipe.current?.move(event as unknown as PointerEvent)
+        }
+        onPointerUp={entry ? (event) => editEnd(event) : (event) =>
+          swipe.current?.release(event as unknown as PointerEvent)
+        }
+        onPointerCancel={entry ? (event) => editEnd(event, true) : (event) =>
+          swipe.current?.cancel(event as unknown as PointerEvent)
+        }
+        onLostPointerCapture={entry ? (event) => editEnd(event, true) : (event) =>
+          swipe.current?.cancel(event as unknown as PointerEvent)
+        }
+      >
         <div
           className="entry-drag-handle"
-          aria-label="Drag to resize or dismiss"
-          onPointerDown={editStart}
-          onPointerMove={editMove}
-          onPointerUp={(event) => editEnd(event)}
-          onPointerCancel={(event) => editEnd(event, true)}
-          onLostPointerCapture={(event) => editEnd(event, true)}
+          aria-label={entry ? "Drag to resize or dismiss" : "Drag to dismiss"}
         >
           <span />
         </div>
-      )}
-      <div className="form-sheet-header">
-        <button type="button" onClick={requestClose}>
-          Cancel
-        </button>
-        {preview ? (
-          <h2>{form.title}</h2>
-        ) : (
-          <Dialog.Title aria-label={entry ? "Edit entry" : "Add entry"}>
-            {form.title}
-          </Dialog.Title>
-        )}
-        <button
-          type="button"
-          onClick={save}
-          disabled={!!problem}
-          aria-describedby={problem ? problemId : undefined}
-        >
-          Save
-        </button>
+        <div className="form-sheet-header">
+          <button type="button" onClick={requestClose}>
+            Cancel
+          </button>
+          {preview ? (
+            <h2>{form.title}</h2>
+          ) : (
+            <Dialog.Title aria-label={entry ? "Edit entry" : "Add entry"}>
+              {form.title}
+            </Dialog.Title>
+          )}
+          <button
+            type="button"
+            onClick={save}
+            disabled={!!problem}
+            aria-describedby={problem ? problemId : undefined}
+          >
+            Save
+          </button>
+        </div>
       </div>
       {!preview && (
         <Dialog.Description className="form-sheet-description">

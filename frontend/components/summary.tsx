@@ -137,7 +137,7 @@ function SummaryLoading() {
         </span>
       </div>
       <div className="summary-columns">
-        <div className="summary-card summary-list">
+        <div className="summary-card summary-list row-group">
           {CATEGORY_ORDER.map((key) => (
             <div className="summary-row" key={key}>
               <div className="summary-name">
@@ -193,7 +193,7 @@ export function Summary() {
         </Link>
       </div>
       <div className="summary-columns">
-        <div className="summary-card summary-list">
+        <div className="summary-card summary-list row-group">
           {CATEGORY_ORDER.map((key) => {
             const category = CATEGORIES[key];
             const balance = store.master.budgets[key] ?? 0;

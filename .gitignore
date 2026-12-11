@@ -23,3 +23,8 @@ test-results/
 
 # Ad-hoc verification screenshots
 *.png
+!/frontend/public/android-chrome-192x192.png
+!/frontend/public/android-chrome-512x512.png
+!/frontend/public/apple-touch-icon.png
+!/frontend/public/favicon-16x16.png
+!/frontend/public/favicon-32x32.png
