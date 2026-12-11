@@ -308,6 +308,7 @@
     border-width: var(--mobile-dock-border-width, 1px);
     background: color-mix(in oklab, var(--dock-surface) var(--mobile-dock-opacity, 95%), transparent);
     box-shadow: var(--mobile-dock-shadow, var(--shadow-dock, var(--shadow-tabbar)));
+    backdrop-filter: blur(var(--mobile-dock-blur, 20px));
   }
   .dock a { background-color: var(--dock-tab-fill); }
 }
