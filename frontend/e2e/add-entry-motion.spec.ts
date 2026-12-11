@@ -62,6 +62,40 @@ test("pointer opening starts from the bottom while keyboard opens immediately", 
   await expect(dialog).not.toHaveAttribute("data-entry-motion", "pointer");
 });
 
+test("pointer Cancel takes over when a short Add Entry pull is settling", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/");
+  const add = page.getByRole("button", { name: "Add entry", exact: true });
+  await add.press("Enter");
+  const dialog = page.getByRole("dialog", { name: "Add entry" });
+  const handle = dialog.locator(".entry-drag-handle");
+  await expect(handle).toBeVisible();
+  const recovery = await dialog.evaluateHandle((sheet) => ({
+    exitTransform: new Promise<string>((resolve) => {
+      document.addEventListener("pointerup", () => {
+        // Cancel right after release, before Playwright waits for the moving sheet to settle.
+        const cancel = sheet.querySelector<HTMLButtonElement>(".form-sheet-header button")!;
+        cancel.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+        cancel.click();
+        requestAnimationFrame(() => resolve((sheet as HTMLElement).style.transform));
+      }, { once: true });
+    }),
+  }));
+
+  const box = (await handle.boundingBox())!;
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x, y + 24);
+  expect(await dialog.evaluate((sheet) => (sheet as HTMLElement).style.transform)).toBe("translateY(24px)");
+  await page.mouse.up();
+
+  expect(await recovery.evaluate(({ exitTransform }) => exitTransform)).toBe("translateY(100%)");
+  await expect(dialog).toBeHidden();
+  await expect(add).toBeFocused();
+});
+
 test("Sync pointer activation uses a scale and fade, keyboard activation remains immediate", async ({
   page,
 }) => {

@@ -24,6 +24,29 @@
   z-index: 203;
 }
 
+.keyboard-help--nested[data-pointer-opened] {
+  transition: opacity 200ms var(--ease-out);
+}
+
+@starting-style {
+  .keyboard-help--nested[data-pointer-opened] { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .keyboard-help--nested[data-pointer-opened] {
+    transform-origin: center;
+    transition: opacity 200ms var(--ease-out), transform 200ms var(--ease-out);
+  }
+
+  @starting-style {
+    .keyboard-help--nested[data-pointer-opened] { transform: translate(-50%, -50%) scale(0.97); }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .keyboard-help--nested[data-pointer-opened] { transition-duration: 80ms; }
+}
+
 .keyboard-help-trigger {
   display: flex;
   min-width: 44px;

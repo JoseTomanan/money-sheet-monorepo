@@ -150,9 +150,6 @@
   height: 18px;
   border: 2px solid var(--border);
   border-radius: 5px;
-  transition:
-    background-color 150ms cubic-bezier(.4, 0, .2, 1),
-    border-color 150ms cubic-bezier(.4, 0, .2, 1);
 }
 
 [aria-checked="true"] > .bulk-checkbox {
@@ -230,21 +227,23 @@
   font-weight: 600;
 }
 
-.bulk-confirm-overlay[data-state="open"] {
-  animation: bulk-confirm-fade-in 280ms cubic-bezier(.2, .7, .2, 1) both;
+.bulk-confirm-overlay.bulk-confirm-motion[data-state="open"] {
+  animation: bulk-confirm-fade-in 250ms var(--ease-out) both;
 }
 
-.bulk-confirm-overlay[data-state="closed"] {
-  animation: bulk-confirm-fade-out 220ms ease both;
-  pointer-events: none;
+.bulk-confirm-overlay.bulk-confirm-motion[data-state="closed"] {
+  animation: bulk-confirm-fade-out 250ms var(--ease-out) both;
 }
 
-.bulk-confirm[data-state="open"] {
-  animation: bulk-confirm-slide-in 280ms cubic-bezier(.2, .7, .2, 1) both;
+.bulk-confirm.bulk-confirm-motion[data-state="open"] {
+  animation: bulk-confirm-slide-in 250ms var(--ease-out) both;
 }
 
-.bulk-confirm[data-state="closed"] {
-  animation: bulk-confirm-slide-out 280ms ease both;
+.bulk-confirm.bulk-confirm-motion[data-state="closed"] {
+  animation: bulk-confirm-slide-out 250ms var(--ease-out) both;
+}
+
+:is(.bulk-confirm, .bulk-confirm-overlay)[data-state="closed"] {
   pointer-events: none;
 }
 
@@ -254,11 +253,11 @@
 @keyframes bulk-confirm-slide-out { to { transform: translateY(100%); } }
 
 @media (prefers-reduced-motion: reduce) {
-  :is(.bulk-confirm, .bulk-confirm-overlay)[data-state="open"] {
+  :is(.bulk-confirm, .bulk-confirm-overlay).bulk-confirm-motion[data-state="open"] {
     animation: bulk-confirm-fade-in 80ms var(--ease-out) both;
   }
 
-  :is(.bulk-confirm, .bulk-confirm-overlay)[data-state="closed"] {
+  :is(.bulk-confirm, .bulk-confirm-overlay).bulk-confirm-motion[data-state="closed"] {
     animation: bulk-confirm-fade-out 80ms var(--ease-out) both;
   }
 }

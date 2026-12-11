@@ -46,6 +46,7 @@ test("character shortcuts navigate and opt out from Help across reloads", async 
   await page.keyboard.press("?");
   const help = page.getByRole("dialog", { name: "Keyboard shortcuts" });
   await expect(help).toBeVisible();
+  await expect(help).toHaveCSS("transition-duration", "0s");
   await help.getByRole("switch", { name: "Enable character shortcuts" }).press("Space");
   await page.keyboard.press("Escape");
   await page.reload();
@@ -137,15 +138,54 @@ test("G sequences expire after a timeout or another key", async ({ page }) => {
   await expect(page).toHaveURL("/");
 });
 
+test("Settings follows keyboard activation and dismissal immediately", async ({ page }) => {
+  await page.goto("/");
+  const launcher = page.getByRole("button", { name: "Settings" });
+  const settings = page.getByRole("dialog", { name: "Settings" });
+
+  await launcher.press("Enter");
+  await expect(settings).toHaveCSS("animation-name", "none");
+  await page.keyboard.press("Escape");
+  await expect(launcher).toBeFocused();
+
+  await launcher.click();
+  await expect(settings).toHaveCSS("animation-name", "settings-slide-in");
+  await page.keyboard.press("Escape");
+  expect(await settings.evaluateAll((dialogs) =>
+    dialogs.every((dialog) => getComputedStyle(dialog).animationName === "none"),
+  )).toBe(true);
+  await expect(launcher).toBeFocused();
+});
+
 test("Settings Help returns focus to its launcher", async ({ page }) => {
   await page.goto("/");
+  await page.evaluate(() => {
+    document.addEventListener("transitionrun", (event) => {
+      if (event.propertyName !== "transform" || !(event.target instanceof HTMLElement) || !event.target.classList.contains("keyboard-help--nested")) return;
+      const { x, y, width, height } = event.target.getBoundingClientRect();
+      const centered = Math.abs(x + width / 2 - innerWidth / 2) < 1 && Math.abs(y + height / 2 - innerHeight / 2) < 1;
+      event.target.dataset.centeredDuringEntrance = String(centered);
+    });
+  });
   await page.getByRole("button", { name: "Settings" }).click();
   const settings = page.getByRole("dialog", { name: "Settings" });
   const launcher = settings.getByRole("button", { name: "Keyboard shortcuts" });
   await launcher.click();
-  await expect(
-    page.getByRole("dialog", { name: "Keyboard shortcuts" }),
-  ).toBeVisible();
+  const help = page.getByRole("dialog", { name: "Keyboard shortcuts" });
+  await expect(help).toHaveAttribute("data-centered-during-entrance", "true");
+  await expect(help).toHaveCSS("transition-property", "opacity, transform");
+  await expect(help).toHaveCSS("transition-duration", "0.2s, 0.2s");
+  await page.keyboard.press("Escape");
+  await expect(help).toHaveCount(0);
+  await expect(launcher).toBeFocused();
+
+  await launcher.press("Enter");
+  await expect(help).toHaveCSS("transition-duration", "0s");
+  await page.keyboard.press("Escape");
+  await expect(launcher).toBeFocused();
+
+  await page.keyboard.press("?");
+  await expect(help).toHaveCSS("transition-duration", "0s");
   await page.keyboard.press("Escape");
   await expect(launcher).toBeFocused();
 });
@@ -240,6 +280,21 @@ test("mobile Settings provides Help and preference", async ({ page }) => {
   ).not.toBeChecked();
 });
 
+test.describe("touch Help motion", () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+  test("Settings Help fades without scale after a tap with reduced motion", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/");
+    await page.getByRole("button", { name: "Settings" }).tap();
+    const settings = page.getByRole("dialog", { name: "Settings" });
+    await settings.getByRole("button", { name: "Keyboard shortcuts" }).tap();
+    const help = page.getByRole("dialog", { name: "Keyboard shortcuts" });
+    await expect(help).toHaveCSS("transition-property", "opacity");
+    await expect(help).toHaveCSS("transition-duration", "0.08s");
+  });
+});
+
 test("Entry Help owns Ctrl+Enter and preserves the draft", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Add entry", exact: true }).click();
@@ -248,6 +303,7 @@ test("Entry Help owns Ctrl+Enter and preserves the draft", async ({ page }) => {
   const launcher = entry.getByRole("button", { name: "Keyboard shortcuts" });
   await launcher.click();
   const help = page.getByRole("dialog", { name: "Keyboard shortcuts" });
+  await expect(help).toHaveCSS("transition-property", "opacity, transform");
   await page.keyboard.press("Control+Enter");
   await expect(help).toBeVisible();
   await page.keyboard.press("Escape");

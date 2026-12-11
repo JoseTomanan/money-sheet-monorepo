@@ -358,9 +358,8 @@
 }
 
 @media (min-width: 1024px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  .add-launcher { transition: transform 150ms; }
-  .add-launcher:hover:enabled { transform: translateY(-1px); }
-  .add-launcher:is([data-pressed], :active:focus-visible):enabled { transform: scale(.94); opacity: 1; }
+  .add-launcher { transition: transform 150ms var(--ease-out); }
+  .add-launcher[data-pressed]:enabled { transform: scale(.97); opacity: 1; }
 }
 
 @media (min-width: 1024px) and (prefers-reduced-motion: reduce) {

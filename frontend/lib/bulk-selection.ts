@@ -3,6 +3,7 @@
 export type BulkDeleteProposal = {
   ids: number[];
   lifetime: number;
+  pointer: boolean;
   onAccepted: () => void;
 };
 

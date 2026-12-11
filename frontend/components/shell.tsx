@@ -1,7 +1,7 @@
 "use client";
 import { AlignLeft, ChartNoAxesColumn, ChevronLeft, ChevronUp, Eye, EyeOff, House, Settings as SettingsIcon } from "lucide-react";
 import { Icon } from "./ui/icon";
-import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from "react";
+import { useEffect, useRef, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import "./launcher.css";
 import Link from "next/link";
@@ -33,6 +33,8 @@ function SettingsPanel() {
   const env = useConnectionEnvironment();
   const financial = useFinancial();
   const [open, setOpen] = useState(false);
+  const [motion, setMotion] = useState(false);
+  const pointer = useRef(false);
   const gate =
     !!env &&
     !env.connections.connection.current &&
@@ -56,12 +58,14 @@ function SettingsPanel() {
           group: "Actions",
           label: "Settings",
           keywords: ["connection", "theme", "keyboard"],
-          run: () => {
+          run: (activation) => {
             returnFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
             setGasUrl(env?.connections.connection.current?.gasUrl ?? "");
             setSecret(env?.connections.connection.current?.apiSecret ?? "");
             setError("");
             setShowSecret(false);
+            pointer.current = activation === "pointer";
+            setMotion(pointer.current);
             setOpen(true);
             setExternalOverlay("settings");
           },
@@ -95,6 +99,7 @@ function SettingsPanel() {
         key = secret.trim();
       await new RealAdapter(() => null).validateConnection(url, key);
       env?.connections.setConnection({ gasUrl: url, apiSecret: key });
+      setMotion(pointer.current);
       setOpen(false);
       setExternalOverlay(null);
     } catch (cause) {
@@ -119,6 +124,7 @@ function SettingsPanel() {
       open={gate || open}
       onOpenChange={(open) => {
         if (gate && !open) return;
+        setMotion(pointer.current);
         setOpen(open);
         setExternalOverlay(open ? "settings" : null);
         if (open) {
@@ -130,15 +136,26 @@ function SettingsPanel() {
       }}
     >
       <Dialog.Trigger asChild>
-        <button className="icon-button header-settings" aria-label="Settings">
+        <button
+          className="icon-button header-settings"
+          aria-label="Settings"
+          onClick={(event) => { pointer.current = event.detail > 0; }}
+        >
           <Icon glyph={SettingsIcon} />
           <span>Settings</span>
         </button>
       </Dialog.Trigger>
       <Dialog.Portal>
-        <Dialog.Overlay className={`overlay ${gate ? "settings-gate-overlay" : "overlay--sheet settings-sheet-overlay"}`} />
+        <Dialog.Overlay
+          className={`overlay ${gate ? "settings-gate-overlay" : "overlay--sheet settings-sheet-overlay"}`}
+          data-settings-motion={motion && !gate ? "" : undefined}
+        />
         <Dialog.Content
           className={`settings-panel ${gate ? "settings-gate" : "sheet-surface settings-sheet"}`}
+          data-settings-motion={motion && !gate ? "" : undefined}
+          onClickCapture={(event) => { pointer.current = event.detail > 0; }}
+          onPointerDownOutside={() => { pointer.current = true; }}
+          onEscapeKeyDown={() => { pointer.current = false; }}
           onOpenAutoFocus={(event) => {
             if (gate) {
               event.preventDefault();
@@ -447,15 +464,13 @@ function ScrollToTop({ pathname }: { pathname: string }) {
       className="scroll-top"
       type="button"
       aria-label="Scroll to top"
-      onClick={() => {
+      onClick={(event) => {
         const scrollOwner =
           document.querySelector<HTMLElement>(".app:has(.entries-view)") ?? window;
+        const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
         scrollOwner.scrollTo({
           top: 0,
-          behavior: window.matchMedia("(prefers-reduced-motion: reduce)")
-            .matches
-            ? "instant"
-            : "smooth",
+          behavior: event.detail > 0 && !reducedMotion ? "smooth" : "instant",
         });
       }}
     >
@@ -467,31 +482,6 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const [month, setMonth] = useState("");
   const pathname = usePathname();
   const router = useRouter();
-  const main = useRef<HTMLElement>(null);
-  const dockDestination = useRef<string | null>(null);
-
-  function trackDockNavigation(event: MouseEvent<HTMLAnchorElement>) {
-    const { detail, button, altKey, ctrlKey, metaKey, shiftKey, currentTarget } = event;
-    dockDestination.current =
-      detail > 0 && button === 0 && !altKey && !ctrlKey && !metaKey && !shiftKey
-        && currentTarget.pathname !== pathname
-        ? currentTarget.pathname
-        : null;
-  }
-
-  useLayoutEffect(() => {
-    const destination = dockDestination.current;
-    dockDestination.current = null;
-    const content = main.current;
-    if (pathname !== destination || !content?.animate) return;
-
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const animation = content.animate(
-      [{ opacity: reduced ? 0.9 : 0.65 }, { opacity: 1 }],
-      { duration: 160, easing: getComputedStyle(content).getPropertyValue("--ease-out").trim() },
-    );
-    return () => animation.cancel();
-  }, [pathname]);
 
   useEffect(() => pressFeedback(document.documentElement, pressControls).destroy, []);
   useEffect(() => {
@@ -525,14 +515,13 @@ export function Shell({ children }: { children: React.ReactNode }) {
               <SettingsPanel />
             </div>
           </header>
-          <main ref={main}>{children}</main>
+          <main>{children}</main>
           <ScrollToTop pathname={pathname} />
           <AddEntryButton />
           <div className="dock-position">
             <nav className="dock" aria-label="Main navigation">
               <Link
                 href="/"
-                onClick={trackDockNavigation}
                 aria-current={pathname === "/" ? "page" : undefined}
               >
                 <span className="dock-icon" aria-hidden="true">
@@ -542,7 +531,6 @@ export function Shell({ children }: { children: React.ReactNode }) {
               </Link>
               <Link
                 href="/entries/"
-                onClick={trackDockNavigation}
                 aria-current={
                   pathname.startsWith("/entries") ? "page" : undefined
                 }
@@ -554,7 +542,6 @@ export function Shell({ children }: { children: React.ReactNode }) {
               </Link>
               <Link
                 href="/summary/"
-                onClick={trackDockNavigation}
                 aria-current={
                   pathname.startsWith("/summary") ? "page" : undefined
                 }

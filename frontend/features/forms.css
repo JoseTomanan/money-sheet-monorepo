@@ -302,14 +302,10 @@
   max-height: 0;
   overflow: hidden;
   pointer-events: none;
-  transition: max-height 300ms cubic-bezier(.2, .7, .2, 1);
 }
 .entry-edit.expanded .form-delete-wrap {
   max-height: 80px;
   pointer-events: auto;
-}
-@media (prefers-reduced-motion: reduce) {
-  .form-delete-wrap { transition: none; }
 }
 .form-delete {
   display: block;
