@@ -25,3 +25,31 @@ test("only the Sync dialog displays the confirmed update time and opening sends 
   await expect(trigger).toBeFocused();
   await expect(page.getByText(/^Last updated/)).toHaveCount(0);
 });
+
+for (const width of [390, 1440]) {
+  test(`Sync dialog controls stay in place when the first read finishes at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await seedConnection(page);
+    const firstRead = Promise.withResolvers<void>();
+    await interceptGas(page, async () => { await firstRead.promise; });
+
+    try {
+      await page.goto("/");
+      await page.getByRole("button", { name: "Sync status: busy" }).press("Enter");
+      const dialog = page.getByRole("dialog", { name: "Sync status" });
+      await expect(dialog.getByRole("heading", { name: "Syncing" })).toBeVisible();
+      const close = dialog.getByRole("button", { name: "Close sync status" });
+      const refresh = dialog.getByRole("button", { name: "Refresh data" });
+      const busyBounds = await Promise.all([dialog.boundingBox(), close.boundingBox(), refresh.boundingBox()]);
+      expect(busyBounds).not.toContain(null);
+
+      firstRead.resolve();
+      await expect(dialog.getByText(/^Last updated/)).toBeVisible();
+      await expect(dialog.getByRole("heading", { name: "Up to date" })).toBeVisible();
+      expect(await Promise.all([dialog.boundingBox(), close.boundingBox(), refresh.boundingBox()])).toEqual(busyBounds);
+      await expect(close).toBeFocused();
+    } finally {
+      firstRead.resolve();
+    }
+  });
+}
