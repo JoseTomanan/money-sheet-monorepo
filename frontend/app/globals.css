@@ -181,8 +181,7 @@
     --dock-surface: var(--dark-card);
     --dock-edge: var(--dark-border);
     --dock-selected: var(--dark-selected);
-    --mobile-dock-opacity: 54%;
-    --mobile-dock-blur: 28px;
+    --mobile-dock-opacity: 72%;
     --mobile-dock-border-width: 0;
     --mobile-dock-shadow: var(--dark-tabbar-drop-shadow);
     --segment-selected: var(--dark-selected);
@@ -243,8 +242,7 @@
   --dock-surface: var(--dark-card);
   --dock-edge: var(--dark-border);
   --dock-selected: var(--dark-selected);
-  --mobile-dock-opacity: 54%;
-  --mobile-dock-blur: 28px;
+  --mobile-dock-opacity: 72%;
   --mobile-dock-border-width: 0;
   --mobile-dock-shadow: var(--dark-tabbar-drop-shadow);
   --segment-selected: var(--dark-selected);
