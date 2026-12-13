@@ -118,6 +118,11 @@ function SettingsPanel() {
     localStorage.setItem("theme-preference", value);
     document.documentElement.classList.toggle("theme-dark", value === "dark");
     document.documentElement.classList.toggle("theme-light", value === "light");
+    const chrome = document.querySelector<HTMLMetaElement>("#app-theme-color");
+    if (chrome) {
+      chrome.content = getComputedStyle(document.documentElement).getPropertyValue("--app-bg").trim();
+      chrome.media = value === "system" ? "not all" : "all";
+    }
   }
   return (
     <Dialog.Root

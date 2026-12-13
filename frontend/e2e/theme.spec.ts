@@ -169,3 +169,31 @@ test("explicit Light keeps light Category colors with a dark system preference",
   await expect(housing.locator(".dot")).toHaveCSS("background-color", "rgb(47, 120, 188)");
   await expect(housing.locator(".category-amount")).toHaveCSS("color", "rgb(42, 88, 153)");
 });
+
+test("browser chrome keeps the Settings theme through route navigation and reload", async ({ page }) => {
+  const themeColor = () => page.locator("head").evaluate((head) =>
+    Array.from(head.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]'))
+      .find((meta) => meta.content && (!meta.media || matchMedia(meta.media).matches))?.content,
+  );
+
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.goto("/");
+  await expect.poll(themeColor).toBe("#000000");
+
+  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  const settings = page.getByRole("dialog", { name: "Settings" });
+  await settings.getByRole("radio", { name: "Light", exact: true }).click();
+  await expect.poll(themeColor).toBe("#f4f5f6");
+  await settings.getByRole("button", { name: "Close settings" }).click();
+
+  await page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Entries" }).click();
+  await expect(page.getByRole("button", { name: /Choose week/ })).toBeVisible();
+  await expect.poll(themeColor).toBe("#f4f5f6");
+  await page.reload();
+  await expect.poll(themeColor).toBe("#f4f5f6");
+
+  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  await expect(page.locator("#app-theme-color")).toHaveCount(1);
+  await settings.getByRole("radio", { name: "System", exact: true }).click();
+  await expect.poll(themeColor).toBe("#000000");
+});

@@ -5,6 +5,7 @@ import { Shell } from "../components/shell";
 import { storageKey } from "../lib/storage-key";
 
 const basePath = process.env.NEXT_PUBLIC_PAGES_BASE_PATH ?? "";
+const chromeColors = { light: "#f4f5f6", dark: "#000000" };
 const robotoMono = localFont({
   src: "./RobotoMono-VariableFont_wght.woff2",
   weight: "100 700",
@@ -17,7 +18,14 @@ const robotoMono = localFont({
 const shellPreferences = `
 try {
   var theme = localStorage.getItem('theme-preference');
-  if (theme === 'light' || theme === 'dark') document.documentElement.classList.add('theme-' + theme);
+  var explicitTheme = theme === 'light' || theme === 'dark';
+  if (explicitTheme) document.documentElement.classList.add('theme-' + theme);
+  var chrome = document.createElement('meta');
+  chrome.id = 'app-theme-color';
+  chrome.name = 'theme-color';
+  chrome.content = explicitTheme ? ${JSON.stringify(chromeColors)}[theme] : '';
+  chrome.media = explicitTheme ? 'all' : 'not all';
+  document.head.prepend(chrome);
   var connection = null;
   try { connection = JSON.parse(localStorage.getItem(${JSON.stringify(storageKey("ms_connection"))}) || 'null'); } catch {}
   var setup = new URLSearchParams(location.search);
@@ -52,6 +60,9 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={robotoMono.variable} suppressHydrationWarning>
       <head>
+        {/* Keep the system fallbacks in the root so route metadata cannot precede the override. */}
+        <meta name="theme-color" media="(prefers-color-scheme: light)" content={chromeColors.light} />
+        <meta name="theme-color" media="(prefers-color-scheme: dark)" content={chromeColors.dark} />
         <script
           dangerouslySetInnerHTML={{
             __html: shellPreferences,
