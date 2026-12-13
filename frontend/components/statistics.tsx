@@ -17,6 +17,56 @@ const WINDOWS: readonly [StatsWindow, string][] = [
   ["12mo", "12 months"],
 ];
 
+function StatisticsLoading() {
+  return (
+    <div role="status" aria-label="Loading statistics">
+      <div className="stats-windows stats-windows-loading" aria-hidden="true">
+        {WINDOWS.map(([key]) => <span className="summary-skeleton" key={key} />)}
+      </div>
+      <div className="stats-columns" aria-hidden="true">
+        <section>
+          <div className="summary-section-heading"><h2>Flow</h2></div>
+          <div className="summary-card stats-flow stats-flow-loading">
+            {["Incoming", "Outgoing"].map((label) => (
+              <div className="flow-readout" key={label}>
+                <div className="flow-area summary-skeleton" />
+                <div>
+                  <div className="stats-secondary-label">{label}</div>
+                  <div className="summary-skeleton" />
+                </div>
+              </div>
+            ))}
+          </div>
+          <div className="summary-card stats-net stats-net-loading">
+            <div>
+              <div className="stats-secondary-label">Net over the window</div>
+              <div className="stats-verdict summary-skeleton" />
+            </div>
+            <div className="summary-skeleton" />
+          </div>
+        </section>
+        <section>
+          <div className="summary-section-heading"><h2>Where it went</h2></div>
+          <div className="summary-card stats-categories stats-categories-loading">
+            <div className="stats-distribution-container">
+              <div className="stats-empty-bar summary-skeleton" />
+            </div>
+            {CATEGORY_ORDER.map((key) => (
+              <div className="stats-category" key={key}>
+                <div className="stats-category-line">
+                  <div className="summary-skeleton summary-name-skeleton" />
+                  <div className="summary-skeleton summary-value-skeleton" />
+                </div>
+                <div className="stats-track summary-skeleton" />
+              </div>
+            ))}
+          </div>
+        </section>
+      </div>
+    </div>
+  );
+}
+
 export function Statistics() {
   const store = useFinancial();
   const [selected, setSelected] = useState<StatsWindow>("30d");
@@ -38,10 +88,7 @@ export function Statistics() {
         {header}
         <StatisticsStatus />
         {!store || store.statsPending ? (
-          <div className="stats-skeletons" role="status" aria-label="Loading statistics">
-            <div className="summary-skeleton" />
-            <div className="summary-skeleton" />
-          </div>
+          <StatisticsLoading />
         ) : (
           <StatisticsUnavailable retry={() => void store.retrySync()} />
         )}
