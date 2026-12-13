@@ -123,6 +123,10 @@
   outline: none;
 }
 
+@media (any-pointer: coarse) {
+  .settings-fields input { font-size: 16px; }
+}
+
 .settings-fields input:focus-visible {
   outline: none;
 }

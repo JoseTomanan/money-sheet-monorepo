@@ -230,6 +230,8 @@ function SettingsPanel() {
                   <input
                     id="settings-gas-url"
                     placeholder="https://script.google.com/macros/s/…/exec"
+                    inputMode="url"
+                    autoCapitalize="none"
                     autoComplete="off"
                     autoCorrect="off"
                     spellCheck={false}
@@ -244,8 +246,11 @@ function SettingsPanel() {
                     <input
                       id="settings-secret"
                       type={showSecret ? "text" : "password"}
+                      autoCapitalize="none"
                       autoComplete="current-password"
+                      autoCorrect="off"
                       placeholder="your-api-secret"
+                      spellCheck={false}
                       value={secret}
                       onChange={(event) => setSecret(event.target.value)}
                     />
