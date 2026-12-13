@@ -92,7 +92,7 @@
 
   --font-sans:    system-ui, -apple-system, sans-serif;
   --font-display: var(--font-sans);
-  --font-mono:    ui-monospace, 'Roboto Mono', monospace;
+  --font-mono:    ui-monospace, var(--font-roboto-mono), monospace;
 
   --radius-sm:   8px;
   --radius-md:   14px;
@@ -323,6 +323,16 @@ html, body {
   min-height: 100dvh;
 }
 
+html {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+}
+
+@media (any-pointer: coarse) {
+  html, body { overscroll-behavior-y: none; }
+  :is(.app:has(.entries-view), .sheet-surface, .settings-gate) { overscroll-behavior-y: contain; }
+}
+
 /* Grain adds depth to light surfaces. Dark surfaces use their fill to show elevation. */
 body::before {
   content: '';
@@ -349,14 +359,14 @@ textarea {
 /* App controls draw their own pointer feedback. Keep text fields and content selectable. */
 :where(button, a[href^="/"], [data-entry-row], [role="option"],
        label:has(> input:is([type="checkbox"], [type="radio"]))) {
-  -webkit-tap-highlight-color: transparent;
   -webkit-touch-callout: none;
   -webkit-user-select: none;
   user-select: none;
   touch-action: manipulation;
 }
 
-:where([data-pressed]:not(:disabled, [aria-disabled="true"])) {
+:where([data-pressed], :is(button, a[href], [data-entry-row], [role="option"],
+       label:has(> input:is([type="checkbox"], [type="radio"]):enabled)):active):where(:not(:disabled, [aria-disabled="true"])) {
   opacity: .8;
 }
 
@@ -423,13 +433,15 @@ input:focus-visible {
   font-size: 30px;
   letter-spacing: -0.04em;
   margin: 3px 0 0;
+  overflow-wrap: anywhere;
 }
 .hero {
+  container-type: inline-size;
   margin: 14px 16px 0;
   padding: 20px 22px;
 }
 .hero-amount {
-  text-align: right;
+  text-align: end;
   font-size: 32px;
   font-weight: 600;
   letter-spacing: -0.04em;
@@ -605,7 +617,7 @@ input:focus-visible {
 @media (min-width: 1024px) {
   .columns {
     display: grid;
-    grid-template-columns: 3fr 2fr;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
     gap: 16px;
     padding: 0 24px;
   }
@@ -621,6 +633,10 @@ input:focus-visible {
   }
   .category {
     min-width: 0;
+  }
+  .category-amount {
+    overflow-wrap: anywhere;
+    white-space: normal;
   }
   .categories .section-heading {
     padding-left: 0;
@@ -650,13 +666,6 @@ input:focus-visible {
   width: 4.5px;
   flex: none;
   opacity: .8;
-}
-@font-face {
-  font-family: "Roboto Mono";
-  src: url("./RobotoMono-VariableFont_wght.woff2") format("woff2");
-  font-weight: 100 700;
-  font-style: normal;
-  font-display: swap;
 }
 .hero-amount,
 .category-amount {
@@ -709,7 +718,7 @@ input:focus-visible {
 }
 .entry-amount-wrap {
   flex-shrink: 0;
-  margin-left: auto;
+  margin-inline-start: auto;
   line-height: 24px;
 }
 .entry-amount {
@@ -778,12 +787,20 @@ input:focus-visible {
 .tag-picker { border: 0; padding: 0; margin: 0; min-width: 0; }
 .entry-sheet { left: 0; right: 0; margin-inline: auto; transform: none; }
 .tag-choices { display: flex; gap: 8px; overflow-x: auto; padding: 4px 0; }
-.tag-choices button { min-height: 44px; border-radius: 999px; border: 1px solid var(--accent); padding: 0 14px; white-space: nowrap; }
+.tag-choices button {
+  flex: none;
+  max-width: 100%;
+  min-height: 44px;
+  border-radius: 999px;
+  border: 1px solid var(--accent);
+  padding: 4px 14px;
+  overflow-wrap: anywhere;
+}
 .tag-choices button[aria-pressed="true"] { background: var(--accent); color: white; }
 .financial-error {
   position: fixed;
   z-index: 20;
-  bottom: max(70px, env(safe-area-inset-bottom));
+  bottom: calc(70px + env(safe-area-inset-bottom, 0px));
   left: 50%;
   transform: translateX(-50%);
   width: min(90%, 440px);
@@ -852,12 +869,11 @@ main { padding-bottom: calc(120px + env(safe-area-inset-bottom)); }
 /* Entries filters and list */
 /* Entries uses the whole route as its scroll area. */
 .app:has(.entries-view) {
-  height: calc(100dvh - var(--entries-shell-top, 0px));
+  height: calc(100dvh - var(--shell-top));
   overflow: auto;
   overflow-x: clip;
   scrollbar-width: none;
 }
-.banner + .app:has(.entries-view) { --entries-shell-top: 44px; }
 .app:has(.entries-view) main {
   padding-bottom: calc(132px + max(16px, env(safe-area-inset-bottom)));
 }
@@ -997,6 +1013,9 @@ main { padding-bottom: calc(120px + env(safe-area-inset-bottom)); }
 @media (hover: hover) and (pointer: fine) {
   .entries-categories button:hover { background: var(--muted); }
 }
+.entries-categories button:focus-visible {
+  outline-offset: -2px;
+}
 .entries-categories button[aria-pressed="true"] {
   color: var(--accent);
 }
@@ -1058,6 +1077,14 @@ main { padding-bottom: calc(120px + env(safe-area-inset-bottom)); }
   outline: 2px solid var(--accent);
   outline-offset: -2px;
 }
+.entries-empty {
+  margin: 0;
+  padding: 16px;
+  color: var(--muted-foreground);
+  font-size: 14px;
+  text-align: center;
+}
+.entries-view .entries-more,
 .entries-view .entries-add {
   display: flex;
   align-items: center;
@@ -1075,6 +1102,8 @@ main { padding-bottom: calc(120px + env(safe-area-inset-bottom)); }
   line-height: 1.5;
   letter-spacing: .5px;
 }
+
+.entries-view .entries-more { min-height: 44px; }
 
 #entries-week-slot [data-week-trigger] {
   display: flex;
@@ -1108,10 +1137,14 @@ main { padding-bottom: calc(120px + env(safe-area-inset-bottom)); }
   min-height: 44px;
 }
 .week-options {
+  --week-option-height: 32px;
+  display: flex;
+  flex-direction: column;
   z-index: 50;
   width: min(220px, var(--radix-popover-content-available-width));
   max-height: var(--radix-popover-content-available-height);
   overflow-y: auto;
+  overscroll-behavior-y: contain;
   padding: 4px;
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
@@ -1119,6 +1152,15 @@ main { padding-bottom: calc(120px + env(safe-area-inset-bottom)); }
   box-shadow: var(--shadow-card);
   color: var(--popover-foreground);
   scrollbar-width: none;
+}
+.week-options > :not(.week-options-history) {
+  flex-shrink: 0;
+}
+@media (any-pointer: coarse) {
+  .week-options {
+    --week-option-height: 44px;
+    width: min(244px, var(--radix-popover-content-available-width));
+  }
 }
 .week-options-heading {
   padding: 4px 8px 2px;
@@ -1139,6 +1181,7 @@ main { padding-bottom: calc(120px + env(safe-area-inset-bottom)); }
 .week-options button[data-week-key] {
   display: block;
   width: 100%;
+  min-height: var(--week-option-height);
   padding: 6px 8px;
   color: var(--foreground);
   font-size: 12px;
@@ -1159,24 +1202,24 @@ main { padding-bottom: calc(120px + env(safe-area-inset-bottom)); }
     background: var(--muted);
   }
 }
-.week-options button:focus-visible { outline-offset: -2px; }
+.week-options :is(button, input):focus-visible { outline-offset: -2px; }
 .week-options-divider {
   margin-block: 4px;
   border-top: 1px solid var(--border);
 }
 .week-options-history {
+  min-height: var(--week-option-height);
   max-height: 240px;
   overflow-y: auto;
   scrollbar-width: none;
 }
 .week-options-more {
-  position: absolute;
-  top: 4px;
-  right: 4px;
+  align-self: flex-end;
   display: grid;
   place-items: center;
+  margin-top: 4px;
   width: 44px;
-  height: 20px;
+  height: var(--week-option-height);
   padding: 0;
   color: var(--muted-foreground);
 }
@@ -1188,19 +1231,10 @@ main { padding-bottom: calc(120px + env(safe-area-inset-bottom)); }
   padding: 4px 0 0;
   border-top: 1px solid var(--border);
 }
-.week-options-advanced[data-pointer-opened] {
-  transition: opacity 150ms var(--ease-out);
-}
-@starting-style {
-  .week-options-advanced[data-pointer-opened] { opacity: 0; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .week-options-advanced[data-pointer-opened] { transition-duration: 80ms; }
-}
 .week-options-advanced button {
   display: grid;
   place-items: center;
-  min-width: 32px;
+  min-width: var(--week-option-height);
   min-height: 44px;
   padding: 0;
 }
@@ -1218,7 +1252,6 @@ main { padding-bottom: calc(120px + env(safe-area-inset-bottom)); }
   .entries-view .entries-add-populated { display: none; }
 }
 @media (min-width: 1024px) {
-  .banner + .app:has(.entries-view) { --entries-shell-top: 32px; }
   .app:has(.entries-view) main { padding-bottom: 60px; }
   .app:has(.entries-view .selection-bar) main { padding-bottom: 150px; }
   .app:has(.entries-view) .topbar { padding: 24px 24px 0; }

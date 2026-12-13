@@ -50,12 +50,13 @@
 .entry-form-sheet .entry-drag-area {
   flex: none;
   cursor: grab;
-  touch-action: pan-x;
+  touch-action: pan-x pinch-zoom;
+  -webkit-user-select: none;
   user-select: none;
 }
 
 .entry-form-sheet.entry-edit .entry-drag-area {
-  touch-action: none;
+  touch-action: pinch-zoom;
 }
 
 .entry-form-sheet .entry-drag-area:active {
@@ -466,7 +467,7 @@
   right: 0;
   width: min(100%, 480px);
   margin-inline: auto;
-  padding: 8px 0 0;
+  padding: 8px env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
   transform: none;
   display: flex;
   flex-direction: column;

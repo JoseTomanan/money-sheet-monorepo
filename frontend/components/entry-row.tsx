@@ -36,7 +36,9 @@ export function EntryRow({
           "entry-description-band" + (entry.direction === "I" ? " incoming" : "")
         }
       >
-        <span className="entry-description">{entry.description || "—"}</span>
+        <span className="entry-description" dir="auto" title={entry.description || undefined}>
+          {entry.description || "—"}
+        </span>
       </div>
       <span className="entry-amount-wrap">
         <span

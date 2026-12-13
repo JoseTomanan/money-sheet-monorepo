@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronDown, ChevronUp } from "lucide-react";
+import { ChevronDown, ChevronUp, Minus } from "lucide-react";
 import { Icon } from "./ui/icon";
 import { useFinancial } from "../lib/financial";
 import { CATEGORIES, CATEGORY_ORDER } from "../lib/theme";
@@ -16,6 +16,56 @@ const WINDOWS: readonly [StatsWindow, string][] = [
   ["3mo", "3 months"],
   ["12mo", "12 months"],
 ];
+
+function StatisticsLoading() {
+  return (
+    <div role="status" aria-label="Loading statistics">
+      <div className="stats-windows stats-windows-loading" aria-hidden="true">
+        {WINDOWS.map(([key]) => <span className="summary-skeleton" key={key} />)}
+      </div>
+      <div className="stats-columns" aria-hidden="true">
+        <section>
+          <div className="summary-section-heading"><h2>Flow</h2></div>
+          <div className="summary-card stats-flow stats-flow-loading">
+            {["Incoming", "Outgoing"].map((label) => (
+              <div className="flow-readout" key={label}>
+                <div className="flow-area summary-skeleton" />
+                <div>
+                  <div className="stats-secondary-label">{label}</div>
+                  <div className="summary-skeleton" />
+                </div>
+              </div>
+            ))}
+          </div>
+          <div className="summary-card stats-net stats-net-loading">
+            <div>
+              <div className="stats-secondary-label">Net over the window</div>
+              <div className="stats-verdict summary-skeleton" />
+            </div>
+            <div className="summary-skeleton" />
+          </div>
+        </section>
+        <section>
+          <div className="summary-section-heading"><h2>Where it went</h2></div>
+          <div className="summary-card stats-categories stats-categories-loading">
+            <div className="stats-distribution-container">
+              <div className="stats-empty-bar summary-skeleton" />
+            </div>
+            {CATEGORY_ORDER.map((key) => (
+              <div className="stats-category" key={key}>
+                <div className="stats-category-line">
+                  <div className="summary-skeleton summary-name-skeleton" />
+                  <div className="summary-skeleton summary-value-skeleton" />
+                </div>
+                <div className="stats-track summary-skeleton" />
+              </div>
+            ))}
+          </div>
+        </section>
+      </div>
+    </div>
+  );
+}
 
 export function Statistics() {
   const store = useFinancial();
@@ -38,10 +88,7 @@ export function Statistics() {
         {header}
         <StatisticsStatus />
         {!store || store.statsPending ? (
-          <div className="stats-skeletons" role="status" aria-label="Loading statistics">
-            <div className="summary-skeleton" />
-            <div className="summary-skeleton" />
-          </div>
+          <StatisticsLoading />
         ) : (
           <StatisticsUnavailable retry={() => void store.retrySync()} />
         )}
@@ -59,11 +106,13 @@ export function Statistics() {
         (row) => row.window === selected && row.category === key,
       )?.outgoing ?? 0,
   })).sort((a, b) => b.outgoing - a.outgoing);
-  const total = cats.reduce((sum, cat) => sum + cat.outgoing, 0);
-  const max = Math.max(...cats.map((cat) => cat.outgoing), 1);
-  const flowMax = Math.max(totals.incoming, totals.outgoing, 1);
-  const grew = totals.net >= 0;
-  const verdict = grew ? "summary-increase" : "summary-decrease";
+  const spend = cats.filter(({ outgoing }) => outgoing > 0);
+  const spendTotal = spend.reduce((sum, cat) => sum + cat.outgoing, 0);
+  const maxSpend = Math.max(spend[0]?.outgoing ?? 0, 1);
+  const flowMax = Math.max(Math.abs(totals.incoming), Math.abs(totals.outgoing), 1);
+  const signedFlow = totals.incoming < 0 || totals.outgoing < 0;
+  const net = totals.net;
+  const verdict = net > 0 ? "summary-increase" : net < 0 ? "summary-decrease" : undefined;
   const money = (value: number) => peso(value, store.config.currency);
   return (
     <div className="summary-page">
@@ -88,7 +137,7 @@ export function Statistics() {
           <div className="summary-section-heading">
             <h2>Flow</h2>
           </div>
-          <div className="summary-card stats-flow">
+          <div className="summary-card stats-flow" data-signed={signedFlow || undefined}>
             {(
               [
                 ["Incoming", totals.incoming],
@@ -99,7 +148,8 @@ export function Statistics() {
                 <div className="flow-area">
                   <div
                     className={label === "Incoming" ? "flow-bar incoming" : "flow-bar"}
-                    style={{ height: `${value <= 0 ? 0 : Math.max((value / flowMax) * 100, 2)}%` }}
+                    data-negative={value < 0 || undefined}
+                    style={{ height: `${value === 0 ? 0 : Math.max((Math.abs(value) / flowMax) * (signedFlow ? 50 : 100), 2)}%` }}
                   />
                 </div>
                 <div>
@@ -109,14 +159,16 @@ export function Statistics() {
               </div>
             ))}
           </div>
-          <div className="summary-card stats-net" data-negative={!grew || undefined}>
+          <div className="summary-card stats-net" data-negative={net < 0 || undefined}>
             <div>
               <div className="stats-secondary-label">Net over the window</div>
-              <div className={`stats-verdict ${verdict}`}>{grew ? "Grew" : "Shrank"}</div>
+              <div className={verdict ? `stats-verdict ${verdict}` : "stats-verdict"}>
+                {net > 0 ? "Grew" : net < 0 ? "Shrank" : "No change"}
+              </div>
             </div>
             <div className="stats-net-amount">
-              <span className={verdict}><Icon glyph={grew ? ChevronUp : ChevronDown} size="inline" /></span>
-              <span className="summary-money summary-total" data-negative={!grew || undefined}>
+              <span className={verdict}><Icon glyph={net > 0 ? ChevronUp : net < 0 ? ChevronDown : Minus} size="inline" /></span>
+              <span className="summary-money summary-total" data-negative={net < 0 || undefined}>
                 {money(totals.net)}
               </span>
             </div>
@@ -128,9 +180,9 @@ export function Statistics() {
           </div>
           <div className="summary-card stats-categories">
             <div className="stats-distribution-container">
-              {total > 0 ? (
+              {spendTotal > 0 ? (
                 <div className="stats-distribution">
-                  {cats.filter((cat) => cat.outgoing > 0).map(({ key, category, outgoing }) => (
+                  {spend.map(({ key, category, outgoing }) => (
                     <div
                       key={key}
                       title={`${category.label}: ${money(outgoing)}`}
@@ -145,13 +197,15 @@ export function Statistics() {
               ) : (
                 <>
                   <div className="stats-empty-bar" />
-                  <div className="stats-no-spend">No spending in this window.</div>
+                  <div className="stats-no-spend">
+                    {totals.outgoing < 0 ? "Net refunds in this window." : "No spending in this window."}
+                  </div>
                 </>
               )}
             </div>
             <div className="row-group">
               {cats.map(({ key, category, outgoing }) => (
-                <div className="stats-category" key={key} data-empty={outgoing <= 0 || undefined}>
+                <div className="stats-category" key={key} data-empty={outgoing === 0 || undefined}>
                   <div className="stats-category-line">
                     <span
                       className="summary-dot"
@@ -162,7 +216,7 @@ export function Statistics() {
                     />
                     <span className="stats-category-label">{category.label}</span>
                     <span className="stats-category-percent">
-                      {total > 0 ? ((outgoing / total) * 100).toFixed(1) : "0.0"}%
+                      {outgoing < 0 ? "Refund" : `${spendTotal > 0 ? ((outgoing / spendTotal) * 100).toFixed(1) : "0.0"}%`}
                     </span>
                     <div className="stats-category-amount">
                       <span className="summary-money">{money(outgoing)}</span>
@@ -177,7 +231,7 @@ export function Statistics() {
                   >
                     <div
                       style={{
-                        width: `${(outgoing / max) * 100}%`,
+                        width: `${(Math.max(outgoing, 0) / maxSpend) * 100}%`,
                         "--category-light": category.color,
                         "--category-dark": category.darkColor,
                       } as React.CSSProperties}

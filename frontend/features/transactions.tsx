@@ -88,6 +88,10 @@ function EntryForm({
       !sheet.current ||
       !backdrop.current
     ) {
+      if (closing.current !== null) {
+        clearTimeout(closing.current);
+        closing.current = null;
+      }
       close();
       return;
     }
@@ -126,7 +130,7 @@ function EntryForm({
     const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
     node.style.transition = "none";
     overlay.style.transition = "none";
-    if (reduced && addOrigin.source === "pointer") node.style.opacity = "0";
+    if (reduced) node.style.opacity = "0";
     else {
       const restingTop = node.getBoundingClientRect().top;
       node.style.transform = `translateY(${window.innerHeight - pull - restingTop}px)`;
@@ -135,23 +139,14 @@ function EntryForm({
     let second = 0;
     const first = requestAnimationFrame(() => {
       second = requestAnimationFrame(() => {
-        const duration =
-          addOrigin.source === "pull"
-            ? reduced
-              ? 65
-              : Math.max(
-                  120,
-                  Math.min(
-                    250,
-                    (height - pull) / Math.max(0.4, addOrigin.velocity ?? 0),
-                  ),
-                )
-            : reduced
-              ? 80
-              : 250;
-        node.style.transition = `${reduced && addOrigin.source === "pointer" ? "opacity" : "transform"} ${duration}ms cubic-bezier(.23,1,.32,1)`;
-        overlay.style.transition = `opacity ${duration}ms cubic-bezier(.23,1,.32,1)`;
-        node.style.transform = "translateY(0px)";
+        const duration = reduced
+          ? 80
+          : addOrigin.source === "pull"
+            ? Math.max(120, Math.min(250, (height - pull) / Math.max(0.4, addOrigin.velocity ?? 0)))
+            : 250;
+        node.style.transition = `${reduced ? "opacity" : "transform"} ${duration}ms var(--ease-out)`;
+        overlay.style.transition = `opacity ${duration}ms var(--ease-out)`;
+        if (!reduced) node.style.transform = "translateY(0px)";
         node.style.opacity = "1";
         overlay.style.opacity = "1";
       });
@@ -162,7 +157,10 @@ function EntryForm({
   if (!swipe.current)
     swipe.current = createAddEntrySwipe(
       () => ({ sheet: sheet.current, backdrop: backdrop.current }),
-      close,
+      (reduced) => {
+        if (reduced) requestClose();
+        else close();
+      },
     );
   useEffect(() => () => swipe.current?.stop(), []);
   function editStart(event: React.PointerEvent<HTMLDivElement>) {
@@ -365,7 +363,10 @@ function EntryForm({
           <span />
         </div>
         <div className="form-sheet-header">
-          <button type="button" onClick={requestClose}>
+          <button type="button" onClick={(event) => {
+            interaction.current = event.detail > 0 ? "pointer" : "keyboard";
+            requestClose();
+          }}>
             Cancel
           </button>
           {preview ? (
@@ -377,7 +378,10 @@ function EntryForm({
           )}
           <button
             type="button"
-            onClick={save}
+            onClick={(event) => {
+              interaction.current = event.detail > 0 ? "pointer" : "keyboard";
+              save();
+            }}
             disabled={!!problem}
             aria-describedby={problem ? problemId : undefined}
           >
@@ -660,8 +664,10 @@ function EntryForm({
           className={`sheet-surface entry-sheet entry-form-sheet ${entry ? `entry-edit ${snap}` : ""}`}
           data-confirming-delete={confirmDelete || undefined}
           onCloseAutoFocus={(event) => event.preventDefault()}
+          onPointerDownOutside={() => { interaction.current = "pointer"; }}
           onEscapeKeyDown={(event) => {
             guardEscape(event);
+            interaction.current = "keyboard";
             // Focus can reach the confirmation before Radix activates its Escape listener.
             if (confirmDelete && !event.defaultPrevented) {
               event.preventDefault();
@@ -960,13 +966,14 @@ export function AddEntryButton() {
   }
   function settle() {
     cancelAnimationFrame(frame.current);
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      paint(0);
+      return;
+    }
     const from = distance.current,
       start = performance.now();
-    const duration = matchMedia("(prefers-reduced-motion: reduce)").matches
-      ? 65
-      : 190;
     const step = (now: number) => {
-      const progress = Math.min(1, (now - start) / duration);
+      const progress = Math.min(1, (now - start) / 190);
       paint(from * (1 - progress) ** 3);
       if (progress < 1) frame.current = requestAnimationFrame(step);
     };

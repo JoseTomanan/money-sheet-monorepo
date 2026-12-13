@@ -336,15 +336,20 @@ test("keyboard opening focuses a week and Escape returns focus to the trigger", 
   await expect(trigger).toBeFocused();
 });
 
-test("Week Picker only fades the advanced controls on pointer expansion", async ({ page }) => {
+test("opening Week Picker scrolls the selected historical week into view", async ({ page }) => {
+  await page.goto("/entries/?week=2026-01-04");
+  const trigger = page.getByRole("button", { name: /Choose week/ });
+  const selectedWeek = page.locator('[data-week-key="2026-01-04"]');
+
+  await trigger.press("Enter");
+  await expect(selectedWeek).toBeFocused();
+  await expect(selectedWeek).toBeInViewport({ ratio: 1 });
+  await page.keyboard.press("Escape");
+  await expect(trigger).toBeFocused();
+});
+
+test("Week Picker reveals advanced controls immediately with pointer and keyboard", async ({ page }) => {
   await page.goto("/entries/?week=2026-11-29");
-  await page.evaluate(() => {
-    document.addEventListener("transitionrun", (event) => {
-      if (event.propertyName === "opacity" && event.target instanceof HTMLElement && event.target.id === "entries-other-weeks") {
-        event.target.dataset.fadeStarted = "true";
-      }
-    });
-  });
   const trigger = page.getByRole("button", { name: /Choose week/ });
   const picker = page.getByRole("dialog", { name: "Available weeks" });
   const more = picker.getByRole("button", { name: "More week options" });
@@ -353,9 +358,8 @@ test("Week Picker only fades the advanced controls on pointer expansion", async 
   await trigger.click();
   await expect(picker).toHaveCSS("transition-duration", "0s");
   await more.click();
-  await expect(advanced).toHaveAttribute("data-fade-started", "true");
-  await expect(advanced).toHaveCSS("transition-property", "opacity");
-  await expect(advanced).toHaveCSS("transition-duration", "0.15s");
+  await expect(advanced).toHaveCSS("opacity", "1");
+  await expect(advanced).toHaveCSS("transition-duration", "0s");
   await more.click();
   await expect(advanced).toHaveCount(0);
 
@@ -370,6 +374,29 @@ test("Week Picker only fades the advanced controls on pointer expansion", async 
 test.describe("touch Week Picker", () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
+  test("keeps touch controls usable in a short landscape viewport", async ({ page }) => {
+    await page.setViewportSize({ width: 568, height: 320 });
+    await page.goto("/entries/?week=2026-01-04");
+    const trigger = page.getByRole("button", { name: /Choose week/ });
+    const picker = page.getByRole("dialog", { name: "Available weeks" });
+    const more = picker.getByRole("button", { name: "More week options" });
+    const selectedWeek = picker.locator('[data-week-key="2026-01-04"]');
+
+    await trigger.tap();
+    await expect(picker).toBeInViewport({ ratio: 1 });
+    await expect(selectedWeek).toBeInViewport({ ratio: 1 });
+    await expect(selectedWeek).toHaveCSS("min-height", "44px");
+    await page.keyboard.press("Tab");
+    await expect(more).toBeFocused();
+    await expect(more).toBeInViewport({ ratio: 1 });
+    await expect(more).toHaveCSS("height", "44px");
+    await more.tap();
+    const previous = picker.getByRole("button", { name: "Previous week" });
+    await expect(previous).toHaveCSS("min-width", "44px");
+    await previous.tap();
+    await expect(page).toHaveURL(/week=2025-12-28$/);
+  });
+
   test("dismisses outside and keeps advanced week navigation in browser history", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/entries/?week=2026-11-29");
@@ -382,7 +409,7 @@ test.describe("touch Week Picker", () => {
 
     await trigger.tap();
     await more.tap();
-    await expect(page.locator("#entries-other-weeks")).toHaveCSS("transition-duration", "0.08s");
+    await expect(page.locator("#entries-other-weeks")).toHaveCSS("transition-duration", "0s");
     await page.getByLabel("Week", { exact: true }).fill("2026-11-18");
     await expect(page).toHaveURL(/week=2026-11-15$/);
     await page.getByRole("button", { name: "Next week" }).tap();

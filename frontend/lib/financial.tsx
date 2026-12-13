@@ -15,9 +15,13 @@ import { createQueueStorage } from "./queue";
 import { createCacheStorage } from "./cache";
 import { createSnapshotStore } from "./cacheSync";
 import { storageKey } from "./storage-key";
+import { MockDataSwitch } from "../components/mock-data-switch";
+import { readMockFixture, type MockFixture } from "./mock-stress-data";
+import { selectMockFixture } from "./mock";
 
 type Workflow = ReturnType<typeof createFinancialWorkflow>;
 type Environment = {
+  fixture: MockFixture;
   workflow: Workflow;
   connections: ReturnType<typeof createConnectionWorkflow>;
 };
@@ -29,7 +33,7 @@ type Notice = {
   heading?: string;
 };
 
-function createWorkflow(toast: Toast) {
+function createWorkflow(toast: Toast, fixture: MockFixture | null) {
   const storage = {
     getItem: (key: string) => localStorage.getItem(storageKey(key)),
     setItem: (key: string, value: string) =>
@@ -63,6 +67,12 @@ function createWorkflow(toast: Toast) {
         window.location.hash,
     );
   }
+  const selectedFixture = process.env.NODE_ENV === "development"
+    ? fixture ?? readMockFixture(params.get("data"))
+    : "demo";
+  if (process.env.NODE_ENV === "development" && connections.mockMode.current) {
+    selectMockFixture(selectedFixture);
+  }
   const queues = createQueueStorage(storage);
   const mock = new MockAdapter();
   const workflow = createFinancialWorkflow({
@@ -81,11 +91,12 @@ function createWorkflow(toast: Toast) {
     ...queues,
     ...createSnapshotStore(createCacheStorage(storage)),
   });
-  return { workflow, connections };
+  return { workflow, connections, fixture: selectedFixture };
 }
 export function FinancialProvider({ children }: { children: React.ReactNode }) {
   const [workflow, setWorkflow] = useState<Environment | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
+  const [fixture, setFixture] = useState<MockFixture | null>(null);
   useEffect(() => {
     const instance = createWorkflow({
       show: (message, action, _variant, presentation) => {
@@ -101,14 +112,20 @@ export function FinancialProvider({ children }: { children: React.ReactNode }) {
         });
       },
       dismiss: () => setNotice(null),
-    });
+    }, fixture);
     setWorkflow(instance);
     void instance.workflow.init();
     return () => instance.workflow.dispose();
-  }, []);
+  }, [fixture]);
   return (
     <Context.Provider value={workflow}>
       {children}
+      {process.env.NODE_ENV === "development" && workflow && (
+        <MockDataSwitch
+          fixture={workflow.fixture}
+          onChange={setFixture}
+        />
+      )}
       {notice && (
         <div className="financial-error" role="alert">
           <div>

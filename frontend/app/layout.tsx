@@ -1,8 +1,46 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
+import localFont from "next/font/local";
 import "./globals.css";
 import { Shell } from "../components/shell";
+import { storageKey } from "../lib/storage-key";
 
 const basePath = process.env.NEXT_PUBLIC_PAGES_BASE_PATH ?? "";
+const chromeColors = { light: "#f4f5f6", dark: "#000000" };
+const robotoMono = localFont({
+  src: "./RobotoMono-VariableFont_wght.woff2",
+  weight: "100 700",
+  display: "optional",
+  adjustFontFallback: false,
+  variable: "--font-roboto-mono",
+});
+
+// Apply saved browser preferences before hydration and the first paint.
+const shellPreferences = `
+try {
+  var theme = localStorage.getItem('theme-preference');
+  var explicitTheme = theme === 'light' || theme === 'dark';
+  if (explicitTheme) document.documentElement.classList.add('theme-' + theme);
+  var chrome = document.createElement('meta');
+  chrome.id = 'app-theme-color';
+  chrome.name = 'theme-color';
+  chrome.content = explicitTheme ? ${JSON.stringify(chromeColors)}[theme] : '';
+  chrome.media = explicitTheme ? 'all' : 'not all';
+  document.head.prepend(chrome);
+  var connection = null;
+  try { connection = JSON.parse(localStorage.getItem(${JSON.stringify(storageKey("ms_connection"))}) || 'null'); } catch {}
+  var setup = new URLSearchParams(location.search);
+  if (connection === null && !localStorage.getItem(${JSON.stringify(storageKey("ms_mock_dismissed"))}) &&
+    !(setup.get('gasUrl') && setup.get('apiSecret'))) {
+    document.documentElement.setAttribute('data-initial-mock', '');
+  }
+} catch {}
+`;
+
+export const viewport: Viewport = {
+  viewportFit: "cover",
+  interactiveWidget: "resizes-content",
+  colorScheme: "light dark",
+};
 
 export const metadata: Metadata = {
   title: "I/O MONEY",
@@ -20,11 +58,14 @@ export const metadata: Metadata = {
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" className={robotoMono.variable} suppressHydrationWarning>
       <head>
+        {/* Keep the system fallbacks in the root so route metadata cannot precede the override. */}
+        <meta name="theme-color" media="(prefers-color-scheme: light)" content={chromeColors.light} />
+        <meta name="theme-color" media="(prefers-color-scheme: dark)" content={chromeColors.dark} />
         <script
           dangerouslySetInnerHTML={{
-            __html: `try{var t=localStorage.getItem('theme-preference');if(t==='light'||t==='dark')document.documentElement.classList.add('theme-'+t)}catch(e){}`,
+            __html: shellPreferences,
           }}
         />
       </head>
