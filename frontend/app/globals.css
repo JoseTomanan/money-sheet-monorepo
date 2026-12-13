@@ -1013,6 +1013,9 @@ main { padding-bottom: calc(120px + env(safe-area-inset-bottom)); }
 @media (hover: hover) and (pointer: fine) {
   .entries-categories button:hover { background: var(--muted); }
 }
+.entries-categories button:focus-visible {
+  outline-offset: -2px;
+}
 .entries-categories button[aria-pressed="true"] {
   color: var(--accent);
 }
