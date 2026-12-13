@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
 import { Shell } from "../components/shell";
@@ -27,6 +27,12 @@ try {
   }
 } catch {}
 `;
+
+export const viewport: Viewport = {
+  viewportFit: "cover",
+  interactiveWidget: "resizes-content",
+  colorScheme: "light dark",
+};
 
 export const metadata: Metadata = {
   title: "I/O MONEY",

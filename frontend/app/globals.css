@@ -790,7 +790,7 @@ input:focus-visible {
 .financial-error {
   position: fixed;
   z-index: 20;
-  bottom: max(70px, env(safe-area-inset-bottom));
+  bottom: calc(70px + env(safe-area-inset-bottom, 0px));
   left: 50%;
   transform: translateX(-50%);
   width: min(90%, 440px);

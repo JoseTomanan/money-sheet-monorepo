@@ -3,12 +3,13 @@
 }
 
 .command-menu {
+  --command-menu-top: max(env(safe-area-inset-top, 0px), min(12dvh, 5rem));
   position: fixed;
   z-index: 611;
-  top: min(12dvh, 5rem);
+  top: var(--command-menu-top);
   left: 50%;
   width: min(calc(100% - 2rem), 512px);
-  max-height: calc(100dvh - 2rem);
+  max-height: calc(100dvh - var(--command-menu-top) - max(1rem, env(safe-area-inset-bottom, 0px)));
   overflow-y: auto;
   transform: translateX(-50%);
   border: 1px solid var(--dock-edge, var(--border));
