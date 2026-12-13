@@ -184,6 +184,24 @@ test("reduced motion uses opacity for button-driven Add and Sync", async ({
   await expect(sync).toHaveCSS("transition-duration", "0.08s");
 });
 
+test("reduced motion keeps Add Entry stationary after releasing an upward pull", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const add = page.getByRole("button", { name: "Add entry", exact: true });
+  const { x, y, width, height } = (await add.boundingBox())!;
+  await page.mouse.move(x + width / 2, y + height / 2);
+  await page.mouse.down();
+  await page.mouse.move(x + width / 2, y + height / 2 - 100);
+  const preview = page.locator("[data-entry-preview]");
+  await expect(preview).toBeVisible();
+  await page.mouse.up();
+  const dialog = page.getByRole("dialog", { name: "Add entry" });
+  await expect(preview).toBeHidden();
+  await expect(dialog).toHaveCSS("transition-property", "opacity");
+  await expect(dialog).toHaveCSS("transition-duration", "0.08s");
+  await expect(dialog).toHaveCSS("transform", "none");
+});
+
 test("lost pointer capture cancels the preview and does not open", async ({
   page,
 }) => {

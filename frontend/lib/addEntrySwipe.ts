@@ -10,7 +10,7 @@ type Drag = {
 
 export function createAddEntrySwipe(
   nodes: () => { sheet: HTMLDivElement | null; backdrop: HTMLDivElement | null },
-  close: () => void,
+  close: (reducedMotion: boolean) => void,
 ) {
   let drag: Drag | undefined;
   let position = 0;
@@ -41,25 +41,28 @@ export function createAddEntrySwipe(
   }
 
   function settle(dismiss = false, velocity = 0) {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      if (dismiss) close(true);
+      else paint(0);
+      return;
+    }
     const from = position;
     const to = dismiss ? height : 0;
     if (from === to) {
-      if (dismiss) close();
+      if (dismiss) close(false);
       return;
     }
     const start = performance.now();
-    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const duration = reduced ? 65 : dismiss ? 300 : 190;
+    const duration = dismiss ? 300 : 190;
     // Ease the release from the finger's speed, limiting the slope to avoid overshoot.
     const slope = Math.min(3, Math.max(0, velocity * duration / (to - from)));
     function step(now: number) {
       const progress = Math.min(1, Math.max(0, (now - start) / duration));
-      const eased = reduced ? progress
-        : dismiss ? progress ** 2 * (3 - 2 * progress) + slope * progress * (1 - progress) ** 2
+      const eased = dismiss ? progress ** 2 * (3 - 2 * progress) + slope * progress * (1 - progress) ** 2
         : 1 - (1 - progress) ** 3;
       paint(from + (to - from) * eased);
       if (progress < 1) frame = requestAnimationFrame(step);
-      else if (dismiss) close();
+      else if (dismiss) close(false);
     }
     frame = requestAnimationFrame(step);
   }
