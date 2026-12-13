@@ -318,15 +318,18 @@
 
 .stats-flow {
   display: flex;
-  align-items: end;
+  align-items: start;
   justify-content: center;
-  gap: 32px;
+  gap: clamp(12px, 4vw, 32px);
   padding: 16px;
   text-align: center;
 }
 
 .flow-readout {
+  container-type: inline-size;
   display: flex;
+  min-width: 0;
+  flex: 1 1 0;
   flex-direction: column;
   align-items: center;
   gap: 8px;
@@ -372,12 +375,14 @@
 }
 
 .stats-flow .summary-money {
-  font-size: 15px;
+  font-size: clamp(.75rem, 11cqi, .9375rem);
   font-weight: 600;
 }
 
 .stats-net {
   display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
   justify-content: space-between;
   align-items: center;
   margin-top: 14px;
@@ -395,6 +400,8 @@
 
 .stats-net-amount {
   display: flex;
+  min-width: 0;
+  margin-inline-start: auto;
   align-items: center;
   gap: 4px;
 }
@@ -453,6 +460,8 @@
 
 .stats-category-label {
   flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .stats-category[data-empty] .stats-category-label {
@@ -473,8 +482,9 @@
 
 .stats-category-amount {
   flex: none;
-  min-width: 84px;
-  text-align: right;
+  min-width: min(84px, 55%);
+  max-width: 55%;
+  text-align: end;
 }
 
 .stats-category-amount .summary-money {
