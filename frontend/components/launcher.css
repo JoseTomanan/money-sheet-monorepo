@@ -252,6 +252,16 @@
   color: inherit;
   text-decoration: none;
 }
+.latest-card {
+  /* Keep the category rail in place when a short history replaces the loading rows. */
+  min-height: 98px;
+  align-content: start;
+}
+.latest-card .empty {
+  display: grid;
+  min-height: inherit;
+  place-content: center;
+}
 .latest-card .entry {
   min-height: 0;
   font-size: 16px;
@@ -309,6 +319,12 @@
     box-shadow: var(--mobile-dock-shadow, var(--shadow-dock, var(--shadow-tabbar)));
   }
   .dock a { background-color: var(--dock-tab-fill); }
+}
+
+.header-context {
+  display: grid;
+  align-items: center;
+  min-height: 1lh;
 }
 
 @media (min-width: 1024px) {

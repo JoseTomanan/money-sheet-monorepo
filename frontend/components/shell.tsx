@@ -426,15 +426,15 @@ function HeaderContext({
     );
   }
   if (coldError) return null;
-  if (pathname === "/") {
-    return loading
-      ? <span className="home-context-placeholder" aria-hidden="true" />
-      : <span>{month}</span>;
+  if (pathname === "/" || pathname === "/summary/" || pathname === "/summary") {
+    return (
+      <span className="header-context">
+        {loading
+          ? <span className="home-context-placeholder" aria-hidden="true" />
+          : pathname === "/" ? month : "Funds health"}
+      </span>
+    );
   }
-  if (pathname === "/summary/" || pathname === "/summary")
-    return loading
-      ? <span className="home-context-placeholder" aria-hidden="true" />
-      : <span>Funds health</span>;
   return (
     <Link className="summary-route-link" href="/summary/" aria-label="Back to Summary">
       <Icon glyph={ChevronLeft} size="inline" />
