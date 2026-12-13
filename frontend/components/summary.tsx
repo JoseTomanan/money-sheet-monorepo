@@ -21,18 +21,18 @@ function PaceChart({
 }) {
   const days = Math.max(current.length, previous.length, 2);
   const last = Math.min(Math.max(upToDay, 1), current.length || 1);
-  const max = Math.max(
-    current[last - 1] ?? 0,
-    previous[previous.length - 1] ?? 0,
-    1,
-  );
+  const currentDays = current.slice(0, last);
+  const values = [...currentDays, ...previous];
+  const min = Math.min(0, ...values);
+  const max = Math.max(min === 0 ? 1 : 0, ...values);
   const x = (i: number) => 6 + (i / (days - 1)) * 308;
-  const y = (v: number) => 8 + (1 - v / max) * 86;
+  const y = (v: number) => 8 + ((max - v) / (max - min)) * 86;
+  const baseline = y(0);
   const path = (values: number[]) =>
     values
       .map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`)
       .join(" ");
-  const cur = path(current.slice(0, last));
+  const cur = path(currentDays);
   const prev = path(previous);
   return (
     <div className="pace-chart">
@@ -42,7 +42,7 @@ function PaceChart({
         role="img"
         aria-label="Cumulative spending, This month versus Usual"
       >
-        <line x1="6" y1="94" x2="314" y2="94" stroke="var(--border)" strokeWidth="1" />
+        <line x1="6" y1={baseline} x2="314" y2={baseline} stroke="var(--border)" strokeWidth="1" />
         {prev && (
           <path
             d={prev}
@@ -57,7 +57,7 @@ function PaceChart({
         {cur && (
           <>
             <path
-              d={`${cur} L${x(last - 1).toFixed(1)},94.0 L6.0,94.0 Z`}
+              d={`${cur} L${x(last - 1).toFixed(1)},${baseline} L6.0,${baseline} Z`}
               fill="var(--accent)"
               opacity=".08"
             />
@@ -75,7 +75,7 @@ function PaceChart({
                   x1={x(last - 1)}
                   y1={y(current[last - 1] ?? 0)}
                   x2={x(last - 1)}
-                  y2="94"
+                  y2={baseline}
                   stroke="var(--accent)"
                   strokeWidth="1"
                   strokeDasharray="1 3"
@@ -179,7 +179,7 @@ export function Summary() {
   const upToDay = Math.min(new Date().getDate(), pace.length || 1);
   const latest = pace[upToDay - 1] ?? pace[pace.length - 1];
   const delta =
-    latest && latest.cumulativeUsual > 0
+    latest && latest.cumulativeThisMonth >= 0 && latest.cumulativeUsual > 0
       ? ((latest.cumulativeThisMonth - latest.cumulativeUsual) /
           latest.cumulativeUsual) * 100
       : null;
@@ -246,6 +246,9 @@ export function Summary() {
           <div className="summary-section-heading">
             <h2>Spending pace</h2>
             <span className="pace-headline">
+              {store.hasStats && latest && latest.cumulativeThisMonth < 0 && (
+                <span className="summary-increase">Net refunds this month</span>
+              )}
               {store.hasStats && delta !== null && (
                 <span className={delta > 0 ? "summary-decrease" : "summary-increase"}>
                   {delta >= 0 ? `+${delta.toFixed(0)}% faster than usual` : `${Math.abs(delta).toFixed(0)}% slower than usual`}
