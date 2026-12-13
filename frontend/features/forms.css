@@ -50,12 +50,13 @@
 .entry-form-sheet .entry-drag-area {
   flex: none;
   cursor: grab;
-  touch-action: pan-x;
+  touch-action: pan-x pinch-zoom;
+  -webkit-user-select: none;
   user-select: none;
 }
 
 .entry-form-sheet.entry-edit .entry-drag-area {
-  touch-action: none;
+  touch-action: pinch-zoom;
 }
 
 .entry-form-sheet .entry-drag-area:active {

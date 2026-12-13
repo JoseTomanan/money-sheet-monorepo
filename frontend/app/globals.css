@@ -323,6 +323,16 @@ html, body {
   min-height: 100dvh;
 }
 
+html {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+}
+
+@media (any-pointer: coarse) {
+  html, body { overscroll-behavior-y: none; }
+  :is(.app:has(.entries-view), .sheet-surface, .settings-gate) { overscroll-behavior-y: contain; }
+}
+
 /* Grain adds depth to light surfaces. Dark surfaces use their fill to show elevation. */
 body::before {
   content: '';
@@ -349,14 +359,14 @@ textarea {
 /* App controls draw their own pointer feedback. Keep text fields and content selectable. */
 :where(button, a[href^="/"], [data-entry-row], [role="option"],
        label:has(> input:is([type="checkbox"], [type="radio"]))) {
-  -webkit-tap-highlight-color: transparent;
   -webkit-touch-callout: none;
   -webkit-user-select: none;
   user-select: none;
   touch-action: manipulation;
 }
 
-:where([data-pressed]:not(:disabled, [aria-disabled="true"])) {
+:where([data-pressed], :is(button, a[href], [data-entry-row], [role="option"],
+       label:has(> input:is([type="checkbox"], [type="radio"]):enabled)):active):where(:not(:disabled, [aria-disabled="true"])) {
   opacity: .8;
 }
 
