@@ -121,14 +121,17 @@
 }
 
 .summary-value {
-  flex: none;
-  text-align: right;
+  flex: 1 1 min(96px, 100%);
+  min-width: 0;
+  margin-inline-start: auto;
+  text-align: end;
 }
 
 .summary-money {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
   letter-spacing: -.2px;
+  overflow-wrap: anywhere;
 }
 
 .summary-total {
@@ -187,8 +190,11 @@
 }
 
 .pace-headline {
+  flex: 1;
+  min-width: 0;
   color: var(--accent);
   font: 500 13px/1.5 var(--font-sans);
+  text-align: end;
 }
 
 .pace-headline > span {

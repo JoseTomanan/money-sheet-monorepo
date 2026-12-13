@@ -156,7 +156,9 @@ function SummaryLoading() {
         <section>
           <div className="summary-section-heading">
             <h2 aria-hidden="true"><span className="summary-skeleton summary-section-skeleton" /></h2>
-            <span className="summary-skeleton summary-pace-headline-skeleton" />
+            <span className="pace-headline">
+              <span className="summary-skeleton summary-pace-headline-skeleton" />
+            </span>
           </div>
           <div className="summary-card pace-card">
             <PaceLoading />
