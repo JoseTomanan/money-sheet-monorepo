@@ -192,6 +192,7 @@
 }
 
 .settings-error {
+  min-block-size: 2lh;
   margin: 12px 0 0;
   color: var(--destructive);
   font-size: 13px;
@@ -199,6 +200,8 @@
 }
 
 .settings-copy {
+  display: inline-grid;
+  place-items: center;
   min-height: 44px;
   margin-top: 8px;
   padding: 0 12px;
@@ -211,6 +214,9 @@
   font-weight: 500;
   cursor: pointer;
 }
+
+.settings-copy > span { grid-area: 1 / 1; }
+.settings-copy-size { visibility: hidden; }
 
 .settings-keyboard {
   margin-bottom: 24px;

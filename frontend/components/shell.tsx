@@ -267,7 +267,7 @@ function SettingsPanel() {
               >
                 <span aria-live="polite">{saving ? "Checking…" : "Save"}</span>
               </button>
-              {error && <p className="settings-error" role="alert">{error}</p>}
+              <p className="settings-error" role={error ? "alert" : undefined}>{error}</p>
               {env?.connections.connection.current && (
                 <button
                   type="button"
@@ -292,7 +292,8 @@ function SettingsPanel() {
                       .catch(() => setError("Could not copy setup link."));
                   }}
                 >
-                  {copied ? "Copied!" : "Copy setup link"}
+                  <span className="settings-copy-size" aria-hidden="true">Copy setup link</span>
+                  <span aria-live="polite">{copied ? "Copied!" : "Copy setup link"}</span>
                 </button>
               )}
               {financial?.legacyWork && env?.connections.connection.current && (
