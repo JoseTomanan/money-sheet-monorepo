@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
 import { Shell } from "../components/shell";
+import { storageKey } from "../lib/storage-key";
 
 const basePath = process.env.NEXT_PUBLIC_PAGES_BASE_PATH ?? "";
-
 const robotoMono = localFont({
   src: "./RobotoMono-VariableFont_wght.woff2",
   weight: "100 700",
@@ -12,6 +12,21 @@ const robotoMono = localFont({
   adjustFontFallback: false,
   variable: "--font-roboto-mono",
 });
+
+// Apply saved browser preferences before hydration and the first paint.
+const shellPreferences = `
+try {
+  var theme = localStorage.getItem('theme-preference');
+  if (theme === 'light' || theme === 'dark') document.documentElement.classList.add('theme-' + theme);
+  var connection = null;
+  try { connection = JSON.parse(localStorage.getItem(${JSON.stringify(storageKey("ms_connection"))}) || 'null'); } catch {}
+  var setup = new URLSearchParams(location.search);
+  if (connection === null && !localStorage.getItem(${JSON.stringify(storageKey("ms_mock_dismissed"))}) &&
+    !(setup.get('gasUrl') && setup.get('apiSecret'))) {
+    document.documentElement.setAttribute('data-initial-mock', '');
+  }
+} catch {}
+`;
 
 export const metadata: Metadata = {
   title: "I/O MONEY",
@@ -33,7 +48,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
       <head>
         <script
           dangerouslySetInnerHTML={{
-            __html: `try{var t=localStorage.getItem('theme-preference');if(t==='light'||t==='dark')document.documentElement.classList.add('theme-'+t)}catch(e){}`,
+            __html: shellPreferences,
           }}
         />
       </head>

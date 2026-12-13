@@ -385,6 +385,9 @@ function SettingsPanel() {
 function MockBanner() {
   const env = useConnectionEnvironment();
   useFinancial();
+  useEffect(() => {
+    if (env) document.documentElement.removeAttribute("data-initial-mock");
+  }, [env]);
   return env?.connections.mockMode.current ? (
     <div className="banner">
       <span>Mock mode</span>

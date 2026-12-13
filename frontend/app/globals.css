@@ -859,12 +859,11 @@ main { padding-bottom: calc(120px + env(safe-area-inset-bottom)); }
 /* Entries filters and list */
 /* Entries uses the whole route as its scroll area. */
 .app:has(.entries-view) {
-  height: calc(100dvh - var(--entries-shell-top, 0px));
+  height: calc(100dvh - var(--shell-top));
   overflow: auto;
   overflow-x: clip;
   scrollbar-width: none;
 }
-.banner + .app:has(.entries-view) { --entries-shell-top: 44px; }
 .app:has(.entries-view) main {
   padding-bottom: calc(132px + max(16px, env(safe-area-inset-bottom)));
 }
@@ -1235,7 +1234,6 @@ main { padding-bottom: calc(120px + env(safe-area-inset-bottom)); }
   .entries-view .entries-add-populated { display: none; }
 }
 @media (min-width: 1024px) {
-  .banner + .app:has(.entries-view) { --entries-shell-top: 32px; }
   .app:has(.entries-view) main { padding-bottom: 60px; }
   .app:has(.entries-view .selection-bar) main { padding-bottom: 150px; }
   .app:has(.entries-view) .topbar { padding: 24px 24px 0; }
