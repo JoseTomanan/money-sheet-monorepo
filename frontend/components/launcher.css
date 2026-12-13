@@ -229,6 +229,9 @@
   line-height: 1.5;
 }
 .home-screen .hero-amount > span { font-size: 32px; font-weight: 600; }
+.home-screen .hero-amount[data-long] > span {
+  font-size: clamp(1.125rem, 7.5cqi, 2rem);
+}
 .home-money-negative { color: var(--destructive); }
 .home-screen .category-amount > span { font-size: 13px; font-weight: 500; }
 

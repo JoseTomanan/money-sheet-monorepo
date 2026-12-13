@@ -423,13 +423,15 @@ input:focus-visible {
   font-size: 30px;
   letter-spacing: -0.04em;
   margin: 3px 0 0;
+  overflow-wrap: anywhere;
 }
 .hero {
+  container-type: inline-size;
   margin: 14px 16px 0;
   padding: 20px 22px;
 }
 .hero-amount {
-  text-align: right;
+  text-align: end;
   font-size: 32px;
   font-weight: 600;
   letter-spacing: -0.04em;
@@ -605,7 +607,7 @@ input:focus-visible {
 @media (min-width: 1024px) {
   .columns {
     display: grid;
-    grid-template-columns: 3fr 2fr;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
     gap: 16px;
     padding: 0 24px;
   }
@@ -621,6 +623,10 @@ input:focus-visible {
   }
   .category {
     min-width: 0;
+  }
+  .category-amount {
+    overflow-wrap: anywhere;
+    white-space: normal;
   }
   .categories .section-heading {
     padding-left: 0;
@@ -709,7 +715,7 @@ input:focus-visible {
 }
 .entry-amount-wrap {
   flex-shrink: 0;
-  margin-left: auto;
+  margin-inline-start: auto;
   line-height: 24px;
 }
 .entry-amount {
