@@ -1058,6 +1058,14 @@ main { padding-bottom: calc(120px + env(safe-area-inset-bottom)); }
   outline: 2px solid var(--accent);
   outline-offset: -2px;
 }
+.entries-empty {
+  margin: 0;
+  padding: 16px;
+  color: var(--muted-foreground);
+  font-size: 14px;
+  text-align: center;
+}
+.entries-view .entries-more,
 .entries-view .entries-add {
   display: flex;
   align-items: center;
@@ -1075,6 +1083,8 @@ main { padding-bottom: calc(120px + env(safe-area-inset-bottom)); }
   line-height: 1.5;
   letter-spacing: .5px;
 }
+
+.entries-view .entries-more { min-height: 44px; }
 
 #entries-week-slot [data-week-trigger] {
   display: flex;
