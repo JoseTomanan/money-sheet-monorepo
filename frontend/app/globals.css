@@ -1134,10 +1134,14 @@ main { padding-bottom: calc(120px + env(safe-area-inset-bottom)); }
   min-height: 44px;
 }
 .week-options {
+  --week-option-height: 32px;
+  display: flex;
+  flex-direction: column;
   z-index: 50;
   width: min(220px, var(--radix-popover-content-available-width));
   max-height: var(--radix-popover-content-available-height);
   overflow-y: auto;
+  overscroll-behavior-y: contain;
   padding: 4px;
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
@@ -1145,6 +1149,15 @@ main { padding-bottom: calc(120px + env(safe-area-inset-bottom)); }
   box-shadow: var(--shadow-card);
   color: var(--popover-foreground);
   scrollbar-width: none;
+}
+.week-options > :not(.week-options-history) {
+  flex-shrink: 0;
+}
+@media (any-pointer: coarse) {
+  .week-options {
+    --week-option-height: 44px;
+    width: min(244px, var(--radix-popover-content-available-width));
+  }
 }
 .week-options-heading {
   padding: 4px 8px 2px;
@@ -1165,6 +1178,7 @@ main { padding-bottom: calc(120px + env(safe-area-inset-bottom)); }
 .week-options button[data-week-key] {
   display: block;
   width: 100%;
+  min-height: var(--week-option-height);
   padding: 6px 8px;
   color: var(--foreground);
   font-size: 12px;
@@ -1185,24 +1199,24 @@ main { padding-bottom: calc(120px + env(safe-area-inset-bottom)); }
     background: var(--muted);
   }
 }
-.week-options button:focus-visible { outline-offset: -2px; }
+.week-options :is(button, input):focus-visible { outline-offset: -2px; }
 .week-options-divider {
   margin-block: 4px;
   border-top: 1px solid var(--border);
 }
 .week-options-history {
+  min-height: var(--week-option-height);
   max-height: 240px;
   overflow-y: auto;
   scrollbar-width: none;
 }
 .week-options-more {
-  position: absolute;
-  top: 4px;
-  right: 4px;
+  align-self: flex-end;
   display: grid;
   place-items: center;
+  margin-top: 4px;
   width: 44px;
-  height: 20px;
+  height: var(--week-option-height);
   padding: 0;
   color: var(--muted-foreground);
 }
@@ -1214,19 +1228,10 @@ main { padding-bottom: calc(120px + env(safe-area-inset-bottom)); }
   padding: 4px 0 0;
   border-top: 1px solid var(--border);
 }
-.week-options-advanced[data-pointer-opened] {
-  transition: opacity 150ms var(--ease-out);
-}
-@starting-style {
-  .week-options-advanced[data-pointer-opened] { opacity: 0; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .week-options-advanced[data-pointer-opened] { transition-duration: 80ms; }
-}
 .week-options-advanced button {
   display: grid;
   place-items: center;
-  min-width: 32px;
+  min-width: var(--week-option-height);
   min-height: 44px;
   padding: 0;
 }
