@@ -4,6 +4,26 @@ import { FIXTURE_GAS_URL, interceptGas, seedConnection } from "./gas-fixture";
 const basePath = process.env.NEXT_PUBLIC_PAGES_BASE_PATH;
 test.skip(!basePath, "GitHub Pages export only");
 
+test("serves decodable tab icons at the Pages path", async ({ page }) => {
+  await page.goto(`${basePath}/summary/statistics/`);
+
+  const faviconLinks = page.locator('head link[rel="icon"]');
+  await expect(faviconLinks).not.toHaveCount(0);
+  const iconUrls = await faviconLinks.evaluateAll((links) =>
+    links.map((link) => (link as HTMLLinkElement).href),
+  );
+
+  for (const url of iconUrls) {
+    expect(new URL(url).pathname.startsWith(`${basePath}/`), url).toBe(true);
+    const size = await page.evaluate(async (src) => {
+      const image = new Image();
+      image.src = src;
+      return image.decode().then(() => image.naturalWidth, () => 0);
+    }, url);
+    expect(size, `Decoding ${url}`).toBeGreaterThan(0);
+  }
+});
+
 test("defaults Entries to the current week at the Pages path", async ({
   page,
 }) => {
