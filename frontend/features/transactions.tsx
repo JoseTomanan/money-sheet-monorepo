@@ -88,6 +88,10 @@ function EntryForm({
       !sheet.current ||
       !backdrop.current
     ) {
+      if (closing.current !== null) {
+        clearTimeout(closing.current);
+        closing.current = null;
+      }
       close();
       return;
     }
@@ -365,7 +369,10 @@ function EntryForm({
           <span />
         </div>
         <div className="form-sheet-header">
-          <button type="button" onClick={requestClose}>
+          <button type="button" onClick={(event) => {
+            interaction.current = event.detail > 0 ? "pointer" : "keyboard";
+            requestClose();
+          }}>
             Cancel
           </button>
           {preview ? (
@@ -377,7 +384,10 @@ function EntryForm({
           )}
           <button
             type="button"
-            onClick={save}
+            onClick={(event) => {
+              interaction.current = event.detail > 0 ? "pointer" : "keyboard";
+              save();
+            }}
             disabled={!!problem}
             aria-describedby={problem ? problemId : undefined}
           >
@@ -660,8 +670,10 @@ function EntryForm({
           className={`sheet-surface entry-sheet entry-form-sheet ${entry ? `entry-edit ${snap}` : ""}`}
           data-confirming-delete={confirmDelete || undefined}
           onCloseAutoFocus={(event) => event.preventDefault()}
+          onPointerDownOutside={() => { interaction.current = "pointer"; }}
           onEscapeKeyDown={(event) => {
             guardEscape(event);
+            interaction.current = "keyboard";
             // Focus can reach the confirmation before Radix activates its Escape listener.
             if (confirmDelete && !event.defaultPrevented) {
               event.preventDefault();

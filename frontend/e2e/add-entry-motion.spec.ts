@@ -62,6 +62,19 @@ test("pointer opening starts from the bottom while keyboard opens immediately", 
   await expect(dialog).not.toHaveAttribute("data-entry-motion", "pointer");
 });
 
+test("Escape closes pointer-opened Add Entry without a slide", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/");
+  const add = page.getByRole("button", { name: "Add entry", exact: true });
+  await add.click();
+  const dialog = page.getByRole("dialog", { name: "Add entry" });
+  const sheet = await dialog.elementHandle();
+  await page.keyboard.press("Escape");
+  expect(await sheet.evaluate((node) => node.style.pointerEvents)).not.toBe("none");
+  await expect(dialog).toBeHidden();
+  await expect(add).toBeFocused();
+});
+
 test("pointer Cancel takes over when a short Add Entry pull is settling", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.goto("/");
@@ -75,8 +88,7 @@ test("pointer Cancel takes over when a short Add Entry pull is settling", async 
       document.addEventListener("pointerup", () => {
         // Cancel right after release, before Playwright waits for the moving sheet to settle.
         const cancel = sheet.querySelector<HTMLButtonElement>(".form-sheet-header button")!;
-        cancel.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
-        cancel.click();
+        cancel.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 }));
         requestAnimationFrame(() => resolve((sheet as HTMLElement).style.transform));
       }, { once: true });
     }),
