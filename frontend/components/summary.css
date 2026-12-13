@@ -333,6 +333,7 @@
 }
 
 .flow-area {
+  position: relative;
   display: flex;
   align-items: end;
   height: 72px;
@@ -344,6 +345,25 @@
   background: var(--foreground);
   opacity: .7;
   border-radius: 4px 4px 0 0;
+}
+
+.stats-flow[data-signed] .flow-area::after {
+  position: absolute;
+  inset: 50% -4px auto;
+  border-block-start: 1px solid var(--muted-foreground);
+  content: "";
+}
+
+.stats-flow[data-signed] .flow-bar {
+  position: absolute;
+  bottom: 50%;
+}
+
+.stats-flow[data-signed] .flow-bar[data-negative] {
+  top: 50%;
+  bottom: auto;
+  border-radius: 0 0 4px 4px;
+  background: var(--destructive);
 }
 
 .flow-bar.incoming {
