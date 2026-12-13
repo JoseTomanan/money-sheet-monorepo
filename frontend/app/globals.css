@@ -92,7 +92,7 @@
 
   --font-sans:    system-ui, -apple-system, sans-serif;
   --font-display: var(--font-sans);
-  --font-mono:    ui-monospace, 'Roboto Mono', monospace;
+  --font-mono:    ui-monospace, var(--font-roboto-mono), monospace;
 
   --radius-sm:   8px;
   --radius-md:   14px;
@@ -656,13 +656,6 @@ input:focus-visible {
   width: 4.5px;
   flex: none;
   opacity: .8;
-}
-@font-face {
-  font-family: "Roboto Mono";
-  src: url("./RobotoMono-VariableFont_wght.woff2") format("woff2");
-  font-weight: 100 700;
-  font-style: normal;
-  font-display: swap;
 }
 .hero-amount,
 .category-amount {
