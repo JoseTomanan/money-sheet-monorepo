@@ -21,6 +21,7 @@ import { AddEntryButton, CommandMenuButton } from "../features/transactions";
 import { SyncStatus } from "./sync-status";
 import { HelpButton, useCharacterShortcuts } from "../features/shortcuts";
 import "./settings.css";
+import { useDesktopLayout } from "../lib/use-desktop-layout";
 
 type Preference = "system" | "light" | "dark";
 
@@ -413,7 +414,7 @@ function HeaderContext({
   const loading = !store?.hasSnapshot || store.loading;
   if (pathname.startsWith("/entries")) {
     return (
-      <div id="entries-week-slot">
+      <div id="entries-week-slot" className="mobile-week-slot">
         {!store?.hasSnapshot && !coldError && (
           <span className="entries-week-placeholder" aria-hidden="true">
             <span className="home-context-placeholder" />
@@ -480,6 +481,8 @@ function ScrollToTop({ pathname }: { pathname: string }) {
 }
 export function Shell({ children }: { children: React.ReactNode }) {
   const [month, setMonth] = useState("");
+  const [addSlot, setAddSlot] = useState<HTMLDivElement | null>(null);
+  const desktop = useDesktopLayout();
   const pathname = usePathname();
   const router = useRouter();
 
@@ -513,12 +516,14 @@ export function Shell({ children }: { children: React.ReactNode }) {
               <CommandMenuButton />
               <HelpButton className="icon-button desktop-help-slot" />
               <SettingsPanel />
+              <div className="desktop-add-slot" ref={setAddSlot} />
             </div>
           </header>
           <main>{children}</main>
           <ScrollToTop pathname={pathname} />
-          <AddEntryButton />
+          <AddEntryButton desktopSlot={desktop ? addSlot : null} />
           <div className="dock-position">
+            <span className="desktop-wordmark">I/O Money</span>
             <nav className="dock" aria-label="Main navigation">
               <Link
                 href="/"

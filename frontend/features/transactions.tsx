@@ -2,6 +2,7 @@
 import { Plus, Search } from "lucide-react";
 import { Icon } from "../components/ui/icon";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import splitStyles from "./split-entry.module.css";
 import "./forms.css";
 import "./bulk-selection.css";
@@ -903,7 +904,7 @@ export function CommandMenuButton() {
   );
 }
 
-export function AddEntryButton() {
+export function AddEntryButton({ desktopSlot }: { desktopSlot: HTMLElement | null }) {
   const { activeOverlay, openOverlay, selectionMode } = useShell();
   const store = useFinancial();
   const preview = useRef<HTMLDivElement>(null),
@@ -995,24 +996,7 @@ export function AddEntryButton() {
     };
   }, []);
   if (selectionMode) return null;
-  return (
-    <>
-      <div
-        ref={shade}
-        data-entry-preview-backdrop
-        aria-hidden="true"
-        inert
-        className="overlay overlay--sheet entry-preview-backdrop"
-      />
-      <div
-        ref={preview}
-        data-entry-preview
-        aria-hidden="true"
-        inert
-        className="sheet-surface entry-sheet entry-form-sheet entry-preview"
-      >
-        {previewActive && <EntryForm close={() => {}} preview />}
-      </div>
+  const launcher = (
       <button
         className="add-launcher"
         type="button"
@@ -1128,7 +1112,28 @@ export function AddEntryButton() {
         }}
       >
         <Icon glyph={Plus} size="prominent" />
+        {desktopSlot && <span>Add Entry</span>}
       </button>
+  );
+  return (
+    <>
+      <div
+        ref={shade}
+        data-entry-preview-backdrop
+        aria-hidden="true"
+        inert
+        className="overlay overlay--sheet entry-preview-backdrop"
+      />
+      <div
+        ref={preview}
+        data-entry-preview
+        aria-hidden="true"
+        inert
+        className="sheet-surface entry-sheet entry-form-sheet entry-preview"
+      >
+        {previewActive && <EntryForm close={() => {}} preview />}
+      </div>
+      {desktopSlot ? createPortal(launcher, desktopSlot) : launcher}
     </>
   );
 }

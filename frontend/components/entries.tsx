@@ -14,15 +14,19 @@ import { today } from "../lib/format";
 import { useFinancial } from "../lib/financial";
 import { eligibleBulkEntryIds, type BulkDeleteProposal } from "../lib/bulk-selection";
 import { EntryRow } from "./entry-row";
+import { EntriesLedger } from "./entries-ledger";
 import { EntriesLoading, LoadError } from "./financial-load-state";
 import { useShell } from "../lib/shell-contract";
 import { normalizeWeek } from "../lib/routing.mjs";
 import { WeekPicker } from "./week-picker";
+import { useDesktopLayout } from "../lib/use-desktop-layout";
+import "./entries-ledger.css";
 
 const weekScrollPositions = new Map<string, number>();
 const entriesPath = `${process.env.NEXT_PUBLIC_PAGES_BASE_PATH ?? ""}/entries`;
 
 export function Entries() {
+  const desktop = useDesktopLayout();
   const selectButton = useRef<HTMLButtonElement>(null);
   const desktopCancelButton = useRef<HTMLButtonElement>(null);
   const mobileCancelButton = useRef<HTMLButtonElement>(null);
@@ -174,6 +178,16 @@ export function Entries() {
       else next.add(id);
       return next;
     });
+  const activateEntry = (entry: (typeof entries)[number], event: MouseEvent<HTMLElement>) => {
+    if (!eligibleIds.has(entry.id)) return;
+    if (selectMode) toggle(entry.id);
+    else shell.openOverlay(
+      "edit-entry",
+      { entry, pointer: event.detail > 0 },
+      event.currentTarget,
+      selectButton.current,
+    );
+  };
   const isPointerAction = (event?: MouseEvent<HTMLButtonElement>) =>
     Boolean(event?.nativeEvent.isTrusted && event.detail > 0);
   const cancel = (event?: MouseEvent<HTMLButtonElement>) => {
@@ -250,21 +264,20 @@ export function Entries() {
       />
     );
   }
+  const weekPicker = (
+    <WeekPicker
+      week={week}
+      currentWeek={currentWeek}
+      pastWeeks={weeks.filter((key) => key !== currentWeek)}
+      open={weekPickerOpen}
+      setOpen={setWeekPickerOpen}
+      onSelect={changeWeek}
+      onShift={shiftWeek}
+    />
+  );
   return (
     <div className="entries-view" ref={view}>
-      {weekSlot &&
-        createPortal(
-          <WeekPicker
-            week={week}
-            currentWeek={currentWeek}
-            pastWeeks={weeks.filter((key) => key !== currentWeek)}
-            open={weekPickerOpen}
-            setOpen={setWeekPickerOpen}
-            onSelect={changeWeek}
-            onShift={shiftWeek}
-          />,
-          weekSlot,
-        )}
+      {!desktop && weekSlot && createPortal(weekPicker, weekSlot)}
       <div
         className={selectMode ? "bulk-selection-bar selection-bar" : "bulk-selection-bar"}
         data-open={selectMode}
@@ -352,6 +365,7 @@ export function Entries() {
       <div className="entries-body">
         <div className="entries-filter-panel">
           <div className="entries-filters">
+            {desktop && <div id="desktop-week-slot">{weekPicker}</div>}
             <div
               className="entries-direction"
               role="group"
@@ -416,7 +430,20 @@ export function Entries() {
             )}
           </div>
         </div>
-        <div className="entries-list">
+        {desktop ? (
+          <EntriesLedger
+            groups={dateGroups}
+            currency={store.config.currency}
+            eligibleIds={eligibleIds}
+            selectedIds={selected}
+            syncingIds={new Set([...store.localIds, ...store.busyIds])}
+            selectMode={selectMode}
+            emptyMessage={direction !== "all" || category
+              ? "No Entries match these filters."
+              : "No Entries this week."}
+            onEntry={activateEntry}
+          />
+        ) : <div className="entries-list">
           <div className="entries-date-groups">
             {dateGroups.map((group) => {
               const positions = splitRunPositions(group);
@@ -437,17 +464,7 @@ export function Entries() {
                         aria-checked={selectMode ? checked : undefined}
                         tabIndex={0}
                         aria-disabled={!eligible}
-                        onClick={(e) => {
-                          if (eligible)
-                            selectMode
-                              ? toggle(entry.id)
-                              : shell.openOverlay(
-                                  "edit-entry",
-                                  { entry, pointer: e.detail > 0 },
-                                  e.currentTarget,
-                                  selectButton.current,
-                                );
-                        }}
+                        onClick={(event) => activateEntry(entry, event)}
                         onKeyDown={(e) => {
                           if (
                             (e.key === "Enter" ||
@@ -492,7 +509,7 @@ export function Entries() {
               </button>
             )}
           </div>
-        </div>
+        </div>}
       </div>
     </div>
   );
