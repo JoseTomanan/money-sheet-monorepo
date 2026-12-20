@@ -493,6 +493,35 @@ function ScrollToTop({ pathname }: { pathname: string }) {
     </button>
   );
 }
+function MainNavigation({
+  pathname,
+  addSlotRef,
+}: {
+  pathname: string;
+  addSlotRef?: (node: HTMLDivElement | null) => void;
+}) {
+  return (
+    <div className="dock-position">
+      <span className="desktop-wordmark">I/O Money</span>
+      {addSlotRef && <div className="desktop-add-slot" ref={addSlotRef} />}
+      <nav className="dock" aria-label="Main navigation">
+        {[
+          { href: "/", label: "Home", icon: House, active: pathname === "/" },
+          { href: "/entries/", label: "Entries", icon: AlignLeft, active: pathname.startsWith("/entries") },
+          { href: "/summary/", label: "Summary", icon: ChartNoAxesColumn, active: pathname.startsWith("/summary") },
+        ].map(({ href, label, icon, active }) => (
+          <Link key={href} href={href} aria-current={active ? "page" : undefined}>
+            <span className="dock-icon" aria-hidden="true">
+              <Icon glyph={icon} size="prominent" />
+            </span>
+            <span className="dock-label">{label}</span>
+          </Link>
+        ))}
+      </nav>
+    </div>
+  );
+}
+
 export function Shell({ children }: { children: React.ReactNode }) {
   const [month, setMonth] = useState("");
   const [addSlot, setAddSlot] = useState<HTMLDivElement | null>(null);
@@ -522,6 +551,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
         <MockBanner />
         <div className="app">
           <SyncStatus />
+          {desktop && <MainNavigation pathname={pathname} addSlotRef={setAddSlot} />}
           <header className="topbar flex items-center justify-between">
             <div className="brand text-muted-foreground">
               <HeaderContext pathname={pathname} month={month} />
@@ -530,48 +560,12 @@ export function Shell({ children }: { children: React.ReactNode }) {
               <CommandMenuButton />
               <HelpButton className="icon-button desktop-help-slot" />
               <SettingsPanel />
-              <div className="desktop-add-slot" ref={setAddSlot} />
             </div>
           </header>
           <main>{children}</main>
           <ScrollToTop pathname={pathname} />
           <AddEntryButton desktopSlot={desktop ? addSlot : null} />
-          <div className="dock-position">
-            <span className="desktop-wordmark">I/O Money</span>
-            <nav className="dock" aria-label="Main navigation">
-              <Link
-                href="/"
-                aria-current={pathname === "/" ? "page" : undefined}
-              >
-                <span className="dock-icon" aria-hidden="true">
-                  <Icon glyph={House} size="prominent" />
-                </span>
-                <span className="dock-label">Home</span>
-              </Link>
-              <Link
-                href="/entries/"
-                aria-current={
-                  pathname.startsWith("/entries") ? "page" : undefined
-                }
-              >
-                <span className="dock-icon" aria-hidden="true">
-                  <Icon glyph={AlignLeft} size="prominent" />
-                </span>
-                <span className="dock-label">Entries</span>
-              </Link>
-              <Link
-                href="/summary/"
-                aria-current={
-                  pathname.startsWith("/summary") ? "page" : undefined
-                }
-              >
-                <span className="dock-icon" aria-hidden="true">
-                  <Icon glyph={ChartNoAxesColumn} size="prominent" />
-                </span>
-                <span className="dock-label">Summary</span>
-              </Link>
-            </nav>
-          </div>
+          {!desktop && <MainNavigation pathname={pathname} />}
         </div>
       </ShellProvider>
     </FinancialProvider>
