@@ -5,19 +5,28 @@ const keys = [
   [".", "Decimal point"], [",", "Comma"], ["(", "Open parenthesis"], [")", "Close parenthesis"], ["SUM", "SUM"],
 ] as const;
 
+type AmountKeyboard = { bottom: number; height: number } | "unmeasured" | null;
+
+function hasTouchPointer() {
+  return window.matchMedia("(any-pointer: coarse)").matches;
+}
+
 export function useAmountKeyboard(enabled: boolean) {
-  const [keyboard, setKeyboard] = useState<{ bottom: number; height: number } | null>(null);
+  const [keyboard, setKeyboard] = useState<AmountKeyboard>(null);
   useEffect(() => {
     const viewport = window.visualViewport;
-    if (!enabled || !viewport || !window.matchMedia("(any-pointer: coarse)").matches) {
+    if (!enabled || !hasTouchPointer()) {
       setKeyboard(null);
       return;
     }
+    if (!viewport) return;
     const update = () => {
       const shrinkage = window.innerHeight - viewport.height;
-      setKeyboard(viewport.scale === 1 && shrinkage > 80
-        ? { bottom: Math.max(0, shrinkage - viewport.offsetTop), height: viewport.height }
-        : null);
+      if (viewport.scale === 1 && shrinkage > 80) {
+        setKeyboard({ bottom: Math.max(0, shrinkage - viewport.offsetTop), height: viewport.height });
+      } else {
+        setKeyboard((current) => current === "unmeasured" ? current : null);
+      }
     };
     update();
     viewport.addEventListener("resize", update);
@@ -29,7 +38,12 @@ export function useAmountKeyboard(enabled: boolean) {
       window.removeEventListener("resize", update);
     };
   }, [enabled]);
-  return enabled ? keyboard : null;
+  function prepareForAmount() {
+    // iOS can focus the input before reporting a keyboard resize. Keep keys beside
+    // Amount until the browser reports enough geometry to dock them above the keypad.
+    if (enabled && hasTouchPointer()) setKeyboard((current) => current ?? "unmeasured");
+  }
+  return { keyboard: enabled ? keyboard : null, prepareForAmount };
 }
 
 export function AmountSymbolStrip({ active, insert }: { active: boolean; insert: (symbol: string) => void }) {

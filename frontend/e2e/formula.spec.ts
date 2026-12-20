@@ -137,17 +137,35 @@ test("a final split leg can unlink and restore the original leg in Edit", async 
 test.describe("mobile Amount symbols", () => {
   test.use({ isMobile: true, hasTouch: true, viewport: { width: 390, height: 844 } });
 
+  test("keeps symbols reachable when the keyboard opens before viewport metrics update", async ({ page }) => {
+    const draft = page.getByRole("dialog", { name: "Add entry" });
+    const amount = draft.getByLabel("Amount", { exact: true });
+    const strip = draft.getByRole("group", { name: "Amount symbols" });
+    await amount.tap();
+    await expect(amount).toBeFocused();
+    await expect(strip).toBeVisible();
+    const amountBox = (await amount.boundingBox())!;
+    const stripBox = (await strip.boundingBox())!;
+    expect(stripBox.y + stripBox.height).toBeLessThanOrEqual(amountBox.y);
+    await strip.getByRole("button", { name: "Minus", exact: true }).tap();
+    await expect(amount).toHaveValue("-");
+    await expect(amount).toBeFocused();
+    await amount.blur();
+    await expect(strip).toBeHidden();
+  });
+
   test("inserts at the selection and follows a simulated keyboard resize across split legs", async ({ page }) => {
     const draft = page.getByRole("dialog", { name: "Add entry" });
     const first = draft.getByLabel("Amount", { exact: true });
     const strip = draft.getByRole("group", { name: "Amount symbols" });
-    const resize = (keyboardHeight: number) => page.evaluate((height) => {
+    const resize = (keyboardHeight: number, offsetTop = 0) => page.evaluate(({ height, offsetTop }) => {
       const viewport = window.visualViewport!;
       Object.defineProperty(viewport, "height", { configurable: true, value: window.innerHeight - height });
+      Object.defineProperty(viewport, "offsetTop", { configurable: true, value: offsetTop });
       viewport.dispatchEvent(new Event("resize"));
-    }, keyboardHeight);
-    await first.fill("12035");
+    }, { height: keyboardHeight, offsetTop });
     await expect(strip).toBeHidden();
+    await first.fill("12035");
     await resize(310);
     await expect(strip).toBeVisible();
     await expect(draft).toHaveCSS("bottom", "310px");
@@ -162,13 +180,18 @@ test.describe("mobile Amount symbols", () => {
     await draft.getByRole("button", { name: "Add split" }).click();
     const second = draft.getByLabel("Split amount 2");
     await expect(second).toBeFocused();
-    await resize(270);
-    await expect(draft).toHaveCSS("bottom", "270px");
+    await resize(270, 45);
+    await expect(draft).toHaveCSS("bottom", "225px");
     await strip.getByRole("button", { name: "SUM", exact: true }).tap();
     await expect(second).toHaveValue("=SUM(");
     await expect(second).toBeFocused();
     await expect(first).toHaveValue("120-35");
     await resize(0);
     await expect(strip).toBeHidden();
+    await second.tap();
+    await expect(strip).toBeVisible();
+    await second.evaluate((input: HTMLInputElement) => input.setSelectionRange(input.value.length, input.value.length));
+    await strip.getByRole("button", { name: "Close parenthesis", exact: true }).tap();
+    await expect(second).toHaveValue("=SUM()");
   });
 });
