@@ -268,10 +268,10 @@
   .entries-view .bulk-mobile-cancel { display: none; }
 
   .bulk-selection-bar {
-    inset-inline: 0;
-    bottom: 72px;
-    width: 100%;
-    max-width: var(--app-max-width);
-    border-radius: 0;
+    inset-inline: calc(var(--sidebar-width) + 24px) 24px;
+    bottom: 16px;
+    width: auto;
+    max-width: 1272px;
+    border-radius: var(--radius-md);
   }
 }
