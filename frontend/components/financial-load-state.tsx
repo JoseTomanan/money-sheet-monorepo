@@ -21,13 +21,6 @@ export function EntriesLoading() {
       <div className="entries-body" aria-hidden="true">
         <div className="entries-filter-panel">
           <div className="entries-filters">
-            <div className="entries-direction">
-              {[24, 52, 48].map((width) => (
-                <span className="loading-filter-option" key={width}>
-                  <span className="skeleton-label" style={{ width }} />
-                </span>
-              ))}
-            </div>
             <div className="entries-categories">
               {[28, 52, 64, 44].map((width) => (
                 <span className="loading-filter-option" key={width}>
