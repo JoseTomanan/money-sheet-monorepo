@@ -2,6 +2,8 @@
 import { Plus, Search } from "lucide-react";
 import { Icon } from "../components/ui/icon";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
+import { AmountSymbolStrip, useAmountKeyboard } from "./amount-symbol-strip";
 import splitStyles from "./split-entry.module.css";
 import "./forms.css";
 import "./bulk-selection.css";
@@ -219,8 +221,10 @@ function EntryForm({
   const store = useFinancial();
   const categories = useRef<CategoryMap>({});
   categories.current = store?.categories ?? {};
+  const entries = useRef<Entry[]>([]);
+  entries.current = store?.entries ?? [];
   const [form] = useState(() => {
-    const workflow = createEntryWorkflow(() => categories.current);
+    const workflow = createEntryWorkflow(() => categories.current, undefined, () => entries.current);
     workflow.reset(entry);
     return workflow;
   });
@@ -236,6 +240,26 @@ function EntryForm({
   const nextLegKey = useRef(1);
   const rail = useRef<HTMLDivElement>(null);
   const legAmounts = useRef<(HTMLInputElement | null)[]>([]);
+  const [activeAmount, setActiveAmount] = useState<number | null>(null);
+  const amountKeyboard = useAmountKeyboard(!preview);
+  const keyboardOpen = amountKeyboard !== null;
+  useEffect(() => {
+    if (!keyboardOpen || activeAmount === null) return;
+    const frame = requestAnimationFrame(() => legAmounts.current[activeAmount]?.scrollIntoView({ block: "nearest", inline: "nearest" }));
+    return () => cancelAnimationFrame(frame);
+  }, [keyboardOpen, activeAmount]);
+  function insertAmountSymbol(symbol: string) {
+    if (activeAmount === null) return;
+    const input = legAmounts.current[activeAmount];
+    if (!input) return;
+    const start = input.selectionStart ?? input.value.length;
+    const end = input.selectionEnd ?? start;
+    const inserted = symbol === "SUM" ? (input.value ? "SUM(" : "=SUM(") : symbol;
+    const amount = input.value.slice(0, start) + inserted + input.value.slice(end);
+    flushSync(() => update(() => form.updateLeg(activeAmount, { amount, error: undefined })));
+    input.focus({ preventScroll: true });
+    input.setSelectionRange(start + inserted.length, start + inserted.length);
+  }
   const legTags = useRef<(TagPickerHandle | null)[]>([]);
   const legExits = useRef(new Set<HTMLElement>());
   useEffect(() => {
@@ -451,7 +475,10 @@ function EntryForm({
                 }
               }}
             >
-              {form.split.legs.map((leg, index) => (
+              {form.split.legs.map((leg, index) => {
+                const amountPreview = form.previewAmount(index);
+                const canToggleRemainder = entry ? !!entry.remainder : multipleLegs && index === form.split.legs.length - 1;
+                return (
                 <section
                   className={`leg-panel ${splitStyles.panel}`}
                   key={legKeys[index]}
@@ -473,7 +500,7 @@ function EntryForm({
                       inputMode="decimal"
                       autoFocus={keyboard && index === 0}
                       aria-label={
-                        index === 0 ? "Amount" : `Split amount ${index + 1}`
+                        leg.remainder ? "Transaction total" : index === 0 ? "Amount" : `Split amount ${index + 1}`
                       }
                       value={leg.amount}
                       placeholder="0.00"
@@ -490,7 +517,9 @@ function EntryForm({
                           }),
                         )
                       }
+                      onFocus={() => setActiveAmount(index)}
                       onBlur={(event) => {
+                        setActiveAmount(null);
                         const { amount, error } = entryAmount.resolve(
                           event.currentTarget.value,
                         );
@@ -513,6 +542,40 @@ function EntryForm({
                       </p>
                     )}
                   </div>
+                  {amountPreview !== undefined && (
+                    <output className="entry-amount-preview">= {amountPreview.toLocaleString()}</output>
+                  )}
+                  {canToggleRemainder && (
+                    <button type="button" className="entry-remainder-toggle" aria-pressed={!!leg.remainder}
+                      onClick={() => update(() => form.updateLeg(index, {
+                        amount: leg.remainder ? String(amountPreview ?? entry?.amount ?? leg.amount)
+                          : entry?.remainder ? String(entry.remainder.total) : "",
+                        remainder: leg.remainder ? undefined : entry?.remainder
+                          ? { linkedIds: entry.remainder.linkedIds.filter((id) => form.originalSplitLegs.some((item) => item.id === id)) }
+                          : {},
+                        error: undefined,
+                      }))}
+                    >
+                      Remainder
+                    </button>
+                  )}
+                  {entry && leg.remainder && form.originalSplitLegs.length > 0 && (
+                    <fieldset className="entry-remainder-links">
+                      <legend>Linked split legs</legend>
+                      {form.originalSplitLegs.map((item) => (
+                        <label key={item.id}>
+                          <input type="checkbox" checked={leg.remainder?.linkedIds?.includes(item.id) ?? false}
+                            onChange={(event) => {
+                              const selected = leg.remainder?.linkedIds ?? [];
+                              const linkedIds = event.target.checked ? [...selected, item.id] : selected.filter((id) => id !== item.id);
+                              update(() => form.updateLeg(index, { remainder: { linkedIds } }));
+                            }}
+                          />
+                          {item.tag} · {item.amount.toLocaleString()}
+                        </label>
+                      ))}
+                    </fieldset>
+                  )}
                   <TagPicker
                     ref={(picker) => {
                       legTags.current[index] = picker;
@@ -544,7 +607,8 @@ function EntryForm({
                     </button>
                   )}
                 </section>
-              ))}
+                );
+              })}
             </div>
             {!entry && (
               <div className={splitStyles.actions}>
@@ -557,10 +621,21 @@ function EntryForm({
                   className={splitStyles.add}
                   aria-label="Add split"
                   type="button"
+                  onPointerDown={(event) => {
+                    if (keyboardOpen && activeAmount !== null) event.preventDefault();
+                  }}
                   onClick={(event) => {
-                    const next = form.split.legs.length;
-                    setLegKeys([...legKeys, nextLegKey.current++]);
-                    update(() => form.addLeg());
+                    const next = form.split.legs.length - (form.split.legs.at(-1)?.remainder ? 1 : 0);
+                    const keys = [...legKeys];
+                    keys.splice(next, 0, nextLegKey.current++);
+                    const insertLeg = () => {
+                      setLegKeys(keys);
+                      update(() => form.addLeg());
+                    };
+                    if (keyboardOpen && activeAmount !== null) {
+                      flushSync(insertLeg);
+                      legAmounts.current[next]?.focus();
+                    } else insertLeg();
                     focusLeg(next, event.detail > 0);
                   }}
                 >
@@ -662,6 +737,8 @@ function EntryForm({
           onPointerDownCapture={() => { interaction.current = 'pointer'; }}
           onKeyDownCapture={() => { interaction.current = 'keyboard'; if (closing.current !== null) { clearTimeout(closing.current); closing.current = null; close(); } }}
           className={`sheet-surface entry-sheet entry-form-sheet ${entry ? `entry-edit ${snap}` : ""}`}
+          style={amountKeyboard ? { bottom: amountKeyboard.bottom, maxHeight: amountKeyboard.height } : undefined}
+          data-amount-keyboard={keyboardOpen || undefined}
           data-confirming-delete={confirmDelete || undefined}
           onCloseAutoFocus={(event) => event.preventDefault()}
           onPointerDownOutside={() => { interaction.current = "pointer"; }}
@@ -689,6 +766,7 @@ function EntryForm({
           }}
         >
           {fields}
+          {keyboardOpen && <AmountSymbolStrip active={activeAmount !== null} insert={insertAmountSymbol} />}
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>

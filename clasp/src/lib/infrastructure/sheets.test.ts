@@ -1,5 +1,6 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { insertEntry, insertEntries, patchEntry, removeEntry } from "./entryRepository";
+import { applicationEntryRepository, insertEntry, insertEntries, listEntries, patchEntry, removeEntry } from "./entryRepository";
+import { createEntryApplication } from "../application/entries";
 import { liveIoRepository } from "./sheets";
 import { applyRowVisibilityForActiveSheet } from "./visibility";
 
@@ -8,6 +9,7 @@ afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers(); });
 const formula = '=ARRAYFORMULA(IF(C2:C="","",C2:C))';
 const entry = (date: string, id: number) => [date, "FOOD", "", `Entry ${id}`, "I", id, id, `key-${id}`];
 const payload = (date: string) => ({ date, tag: "FOOD", description: "New", direction: "I" as const, amount: 10 });
+const amountFormula = "=ROUND((20/3),0)";
 
 /** Models physical cells, including D2; formula evaluation itself belongs to Sheets. */
 function sheetFixture(initial = [entry("2026-09-15", 1), entry("2026-09-17", 2)], spareRows = 3) {
@@ -15,6 +17,7 @@ function sheetFixture(initial = [entry("2026-09-15", 1), entry("2026-09-17", 2)]
     ...initial.map((row) => [...row]), ...Array.from({ length: spareRows }, () => Array(8).fill(""))];
   cells[1][2] = formula;
   const styles = cells.map(() => Array(8).fill("normal"));
+  const notes = new Map<number, string>();
   const mutations: [number, number][] = [];
   const assertWritable = (col: number, width: number) => {
     mutations.push([col, width]);
@@ -26,8 +29,15 @@ function sheetFixture(initial = [entry("2026-09-15", 1), entry("2026-09-17", 2)]
       row, col,
       getValues: () => cells.slice(row - 1, row - 1 + count).map((values) =>
         values.slice(col - 2, col - 2 + width).map((value, index) =>
-          col + index === 4 ? (values[1] ? "FOOD" : "") : value)),
-      getValue: () => col === 4 ? (cells[row - 1][1] ? "FOOD" : "") : cells[row - 1][col - 2],
+          col + index === 4 ? (values[1] ? "FOOD" : "") : value === amountFormula ? 7 : value)),
+      getFormulas: () => cells.slice(row - 1, row - 1 + count).map((values) =>
+        values.slice(col - 2, col - 2 + width).map((value) => String(value).startsWith("=") ? value : "")),
+      getNotes: () => Array.from({ length: count }, (_, i) => [notes.get(row + i) ?? ""]),
+      setNotes: (values: string[][]) => values.forEach(([value], i) => notes.set(row + i, value)),
+      setNote: (value: string) => notes.set(row, value),
+      clearNote: () => notes.delete(row),
+      getValue: () => col === 4 ? (cells[row - 1][1] ? "FOOD" : "")
+        : cells[row - 1][col - 2] === amountFormula ? 7 : cells[row - 1][col - 2],
       setValues: (values: unknown[][]) => {
         assertWritable(col, width);
         values.forEach((valuesRow, i) => valuesRow.forEach((value, j) => { cells[row - 1 + i][col - 2 + j] = value; }));
@@ -73,6 +83,42 @@ function sheetFixture(initial = [entry("2026-09-15", 1), entry("2026-09-17", 2)]
   vi.stubGlobal("LockService", { getDocumentLock: () => ({ waitLock: vi.fn(), releaseLock: vi.fn() }) });
   return { repo: liveIoRepository(sheet as unknown as GoogleAppsScript.Spreadsheet.Sheet), cells, styles, mutations, sheet };
 }
+
+it("writes a rounded formula to G and keeps its editable intent through date moves and shifts", () => {
+  const { repo, cells } = sheetFixture();
+  const saved = insertEntry(repo, { ...payload("2026-09-16"), amount: 7, amountExpression: "20/3" });
+  expect(saved).toMatchObject({ amount: 7, amountExpression: "20/3" });
+  expect(cells[2][5]).toBe(amountFormula);
+  patchEntry(repo, saved.id, { date: "2026-09-18" }, String);
+  insertEntry(repo, payload("2026-09-14"));
+  expect(listEntries(repo, String).find((entry) => entry.id === saved.id)).toMatchObject({
+    amount: 7, amountExpression: "20/3", row: 5,
+  });
+  patchEntry(repo, saved.id, { amount: 7.25 }, String);
+  expect(cells[4][5]).toBe(7.25);
+  expect(listEntries(repo, String).find((entry) => entry.id === saved.id)).not.toHaveProperty("amountExpression");
+});
+
+it("fails the Entry read when the Amount formula returns a Sheets error", () => {
+  const broken = entry("2026-09-15", 1);
+  broken[5] = "#DIV/0!";
+  const { repo } = sheetFixture([broken]);
+  expect(() => listEntries(repo, String)).toThrow("Amount is unavailable");
+});
+
+it("replays the original formula intent after the Entry changes amount and row", () => {
+  const { repo } = sheetFixture();
+  const repository = () => applicationEntryRepository(repo, String);
+  const entries = createEntryApplication({
+    repository: repository(), transact: (work) => work(repository()), getCategories: () => ({ FOOD: [] }),
+  });
+  const request = { ...payload("2026-09-16"), amount: 7, amountExpression: "20/3", mutationId: "formula" };
+  expect(entries.add(request)).toMatchObject({ status: "created", entry: { id: 3, amount: 7, row: 3 } });
+  entries.update(3, { date: "2026-09-18", amount: 8 });
+  insertEntry(repo, payload("2026-09-14"));
+  expect(entries.add(request)).toMatchObject({ status: "duplicate", entry: { id: 3, amount: 8, row: 5 } });
+  expect(entries.add({ ...request, amountExpression: "14/2" })).toEqual({ status: "mismatch" });
+});
 
 it("inserting the earliest Entry leaves D2 and every other D cell untouched", () => {
   const { repo, cells } = sheetFixture();

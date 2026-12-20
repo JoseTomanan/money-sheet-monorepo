@@ -1,7 +1,7 @@
 import { createMutationId } from './mutationId';
 import { isAuthError, isQueueable } from './adapter-real';
 import { metadataIsFresh } from './metadataFreshness';
-import { buildEntry, getMainCategory } from './domain';
+import { buildEntry, patchLocalEntry } from './domain';
 import { QueuePersistenceError } from './queueErrors';
 import type { QueueItem, DrainItemResult, queueFor as queueForType } from './queue';
 import { compareEntriesForDisplay } from './groupEntries';
@@ -164,13 +164,14 @@ export function createFinancialWorkflow(env: FinancialEnvironment, makeState?: <
     state.homeProjection = [...homeChanges.values()].some(group => group.changes.length > 0) ? result : null;
   }
 
-  function beginHomeChanges(changes: HomeChange[]) {
+  function beginHomeChanges(changes: HomeChange[], uncertain = false) {
     const generation = lifetime;
     const key = Symbol('home change');
     changes = changes.filter(({ before, after }) => !before || !after
       || before.amount !== after.amount || before.direction !== after.direction
       || budgetCategory(before) !== budgetCategory(after));
     const cleanBaseline = state.localIds.size === 0 && !state.acknowledgmentsPending && state.activeOperations === 0;
+    if (uncertain) resetHomeProjection(true);
     if (!homeUncertain && state.hasSnapshot && (homeBase || cleanBaseline)) {
       // A pending change with no balance effect can safely use a newer MASTER read.
       if (!state.homeProjection) homeBase = { onHand: state.master.onHand, budgets: { ...state.master.budgets } };
@@ -652,25 +653,28 @@ export function createFinancialWorkflow(env: FinancialEnvironment, makeState?: <
     const previous = new Map(state.entries.filter(entry => unique.includes(entry.id)).map(entry => [entry.id, entry]));
     const items: QueueItem[] = unique.map(id => patch ? { op: 'edit', id, patch } : { op: 'delete', id });
     const deliver = (saved: QueueItem) => saved.op === 'edit' ? owner.api.updateEntry(saved.id, saved.patch) : owner.api.deleteEntry((saved as Extract<QueueItem, { op: 'delete' }>).id);
-    const admission = bulk ? owner.queue.admitMany(items, deliver) : (() => {
+    const admission = bulk ? owner.queue.admitMany(items, (saved) => owner.api.deleteEntry((saved as Extract<QueueItem, { op: 'delete' }>).id)) : (() => {
       const result = owner.queue.admit(items[0], deliver);
       return { accepted: result.accepted, error: result.error, completions: [result.completion] };
     })();
     if (!admission.accepted) return refused(admission.error);
     if (patch) {
       const entry = previous.get(unique[0])!;
-      replaceEntry(entry.id, { ...entry, ...patch, mainCategory: patch.tag ? getMainCategory(patch.tag, state.categories) : entry.mainCategory });
+      replaceEntry(entry.id, patchLocalEntry(entry, patch, state.categories));
     } else state.entries = state.entries.filter(entry => !previous.has(entry.id));
+    const canAffectRemainder = Boolean(patch?.remainder) || ((!patch || patch.amount !== undefined || patch.amountExpression !== undefined)
+      && state.entries.some((entry) => entry.remainder?.linkedIds.some((id) => previous.has(id))));
     const home = beginHomeChanges(unique.map(id => ({
       id,
       before: previous.get(id),
       after: patch ? state.entries.find(entry => entry.id === id) : undefined,
-    })));
+    })), canAffectRemainder);
     const operation = beginOperation(unique, !patch);
     syncLocalIds();
     const completion = (async () => {
       let failed = 0;
       let confirmed = false;
+      const confirmedEntries: Entry[] = [];
       try {
         await Promise.all(admission.completions.map(async (completion, index) => {
           const outcome = await completion;
@@ -680,7 +684,10 @@ export function createFinancialWorkflow(env: FinancialEnvironment, makeState?: <
             operation.rollback(previous.get(unique[index])!);
             failed++;
             if (!bulk) toast.show(outcome.error, undefined, 'destructive');
-          } else if (outcome.status === 'confirmed') confirmed = true;
+          } else if (outcome.status === 'confirmed') {
+            confirmed = true;
+            if (outcome.value) confirmedEntries.push(outcome.value);
+          }
           else {
             home.uncertain();
             operation.wait(outcome.error);
@@ -692,6 +699,15 @@ export function createFinancialWorkflow(env: FinancialEnvironment, makeState?: <
         syncLocalIds();
         if (failed && bulk) toast.show(`Failed to delete ${failed} entr${failed === 1 ? 'y' : 'ies'}.`, undefined, 'destructive');
         if (confirmed) {
+          const confirmedEntry = confirmedEntries[0];
+          if (confirmedEntry) {
+            if (state.entries.find((entry) => entry.id === confirmedEntry.id)?.amount !== confirmedEntry.amount) home.uncertain();
+            replaceEntry(confirmedEntry.id, confirmedEntry);
+          } else if (patch?.amountExpression !== undefined || patch?.remainder) {
+            const before = previous.get(unique[0])!;
+            const confirmedAmount = baseline.find((entry) => entry.id === before.id)?.amount ?? before.amount;
+            replaceEntry(before.id, { ...patchLocalEntry(before, patch, state.categories), amount: confirmedAmount });
+          }
           home.confirm();
           operation.confirm();
           await reconcile();
@@ -753,7 +769,20 @@ export function createFinancialWorkflow(env: FinancialEnvironment, makeState?: <
         state.entries = state.entries.filter((entry) => entry.id !== item.id);
       } else if (item.op === 'edit') {
         const previous = baseline.find(entry => entry.id === item.id);
-        if (previous) acknowledge([{ ...previous, ...item.patch, mainCategory: item.patch.tag ? getMainCategory(item.patch.tag, state.categories) : previous.mainCategory }], []);
+        if (result.entry) {
+          acknowledge([result.entry], []);
+          replaceEntry(item.id, result.entry);
+          injectQueue();
+        } else if (previous) {
+          const updated = patchLocalEntry(previous, item.patch, state.categories);
+          const needsSheetAmount = item.patch.amountExpression !== undefined || item.patch.remainder !== undefined;
+          if (needsSheetAmount) updated.amount = previous.amount;
+          acknowledge([updated], []);
+          if (needsSheetAmount) {
+            replaceEntry(item.id, updated);
+            injectQueue();
+          }
+        }
       }
     } else if (result.status === 'rejected') {
       const item = result.item;
@@ -909,11 +938,7 @@ export function createFinancialWorkflow(env: FinancialEnvironment, makeState?: <
       } else if (item.op === 'edit') {
         const previous = state.entries.find((entry) => entry.id === item.id);
         if (previous) {
-          replaceEntry(item.id, {
-            ...previous,
-            ...item.patch,
-            mainCategory: item.patch.tag ? getMainCategory(item.patch.tag, state.categories) : previous.mainCategory,
-          });
+          replaceEntry(item.id, patchLocalEntry(previous, item.patch, state.categories));
         }
       } else if (item.op === 'delete') {
         state.entries = state.entries.filter(entry => entry.id !== item.id);

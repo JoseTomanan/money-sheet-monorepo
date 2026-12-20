@@ -6,6 +6,14 @@ import type { AddEntryPayload, Entry, UpdateEntryPatch } from './types';
 
 import { financialScope, scopedKey } from './financialScope';
 
+function mergeEntryPatches(previous: UpdateEntryPatch, next: UpdateEntryPatch): UpdateEntryPatch {
+  if (next.amount === undefined && next.amountExpression === undefined && next.remainder === undefined) {
+    return { ...previous, ...next };
+  }
+  const { amount: _amount, amountExpression: _expression, remainder: _remainder, ...metadata } = previous;
+  return { ...metadata, ...next };
+}
+
 export type QueueItem =
   | { op: "add"; tempId: number; payload: AddEntryPayload; mutationId?: string }
   // A Split Entry / Fund Redistribution batch that failed to reach GAS online.
@@ -144,7 +152,7 @@ function createQueue(scope: string | null, persistentStorage: Pick<Storage, 'get
         merged[existingIdx] = {
           op: "edit",
           id: existing.id,
-          patch: { ...existing.patch, ...item.patch },
+          patch: mergeEntryPatches(existing.patch, item.patch),
         };
       } else {
         merged.push(item); // existing is delete — shouldn't happen, safety fallback
@@ -312,7 +320,7 @@ function createQueue(scope: string | null, persistentStorage: Pick<Storage, 'get
   async function drain(callbacks: {
     add: (payload: AddEntryPayload, mutationId: string) => Promise<Entry>;
     addEntries: (payloads: AddEntryPayload[], mutationId: string) => Promise<Entry[]>;
-    edit: (id: number, patch: UpdateEntryPatch) => Promise<void>;
+    edit: (id: number, patch: UpdateEntryPatch) => Promise<Entry | void>;
     delete: (id: number) => Promise<void>;
     isCurrent?: () => boolean;
     automatic?: boolean;
@@ -342,7 +350,8 @@ function createQueue(scope: string | null, persistentStorage: Pick<Storage, 'get
         } else if (item.op === 'addBatch') {
           entries = await callbacks.addEntries(item.payloads, item.mutationId);
         } else if (item.op === 'edit') {
-          await callbacks.edit(item.id, item.patch);
+          const updated = await callbacks.edit(item.id, item.patch);
+          if (updated) entry = updated;
         } else {
           await callbacks.delete(item.id);
         }

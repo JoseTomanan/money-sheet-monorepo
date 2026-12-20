@@ -1,6 +1,8 @@
 import type { AddEntryPayload, CategoryMap, Direction } from "./types";
 import { entryAmount } from "./amountField";
 import { isValidTag } from "./domain";
+import { remainderAmount } from "../../clasp/src/lib/domain/remainder";
+import type { Entry } from "./types";
 
 /** Sentinel description for all-but-first legs of a Split Entry. Detection is purely by this constant — see CONTEXT.md. */
 export const DITTO_DESCRIPTION = '^^';
@@ -16,6 +18,7 @@ export interface Leg {
   amount: string;
   /** Set when the amount field contains a formula that failed to evaluate. */
   error?: string;
+  remainder?: { linkedIds?: number[] };
 }
 
 export interface SplitState {
@@ -27,12 +30,16 @@ export function initSplitState(): SplitState {
 }
 
 export function addLeg(state: SplitState): SplitState {
-  return { legs: [...state.legs, { tag: "", amount: "" }] };
+  const legs = [...state.legs];
+  legs.splice(legs.at(-1)?.remainder ? legs.length - 1 : legs.length, 0, { tag: "", amount: "" });
+  return { legs };
 }
 
 export function removeLeg(state: SplitState, index: number): SplitState {
   if (state.legs.length <= 1) return state;
-  return { legs: state.legs.filter((_, i) => i !== index) };
+  const legs = state.legs.filter((_, i) => i !== index);
+  if (legs.length === 1 && legs[0].remainder) legs[0] = { ...legs[0], remainder: undefined };
+  return { legs };
 }
 
 export function updateLeg(state: SplitState, index: number, patch: Partial<Leg>): SplitState {
@@ -65,6 +72,9 @@ export function validateLeg(leg: Leg, direction: Direction, categories: Category
   if (leg.amount.trim() === "") return { ok: false, field: "amount", reason: "Enter an amount" };
   const amount = entryAmount.validate(leg.amount);
   if ('error' in amount) return { ok: false, field: "amount", reason: amount.error };
+  if (leg.remainder && amount.expression !== undefined) {
+    return { ok: false, field: "amount", reason: "Enter the transaction total as a number." };
+  }
   return { ok: true };
 }
 
@@ -81,18 +91,40 @@ export function validateSplit(state: SplitState, direction: Direction, categorie
 
 export function toAddEntryPayloads(
   state: SplitState,
-  shared: { date: string; description: string; direction: Direction }
+  shared: { date: string; description: string; direction: Direction },
+  entries: Entry[] = [],
 ): AddEntryPayload[] {
   return state.legs.map((leg, i) => {
     if (leg.error) throw new Error(leg.error);
     const amount = entryAmount.validate(leg.amount);
     if ('error' in amount) throw new Error(amount.error);
+    const preview = leg.remainder ? previewLegAmount(state, i, entries) : amount.value;
+    if (preview === undefined) throw new Error("Enter a valid transaction total and leg amounts.");
     return {
       date: shared.date,
       tag: leg.tag,
       description: i === 0 ? shared.description : DITTO_DESCRIPTION,
       direction: shared.direction,
-      amount: amount.value,
+      amount: preview,
+      ...(amount.expression !== undefined && { amountExpression: amount.expression }),
+      ...(leg.remainder && { remainder: { total: amount.value, ...leg.remainder } }),
     };
   });
+}
+
+export function previewLegAmount(state: SplitState, index: number, entries: Entry[]): number | undefined {
+  const leg = state.legs[index];
+  const amount = entryAmount.validate(leg.amount);
+  if ("error" in amount) return undefined;
+  if (!leg.remainder) return amount.expression !== undefined ? amount.value : undefined;
+  if (amount.expression !== undefined) return undefined;
+  const ids = leg.remainder.linkedIds;
+  const amounts = ids !== undefined
+    ? entries.filter((entry) => ids.includes(entry.id)).map((entry) => entry.amount)
+    : state.legs.slice(0, index).map((other) => {
+      const value = entryAmount.validate(other.amount);
+      return "value" in value ? value.value : NaN;
+    });
+  const result = remainderAmount(amount.value, amounts);
+  return Number.isFinite(result) ? result : undefined;
 }

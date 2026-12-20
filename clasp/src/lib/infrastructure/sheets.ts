@@ -1,4 +1,4 @@
-import { planFieldWrites, type IoRepository, type IoRow } from "./entryRepository";
+import { IO_AMOUNT_FORMULA, IO_CREATION_NOTE, planFieldWrites, type IoRepository, type IoRow } from "./entryRepository";
 import { reserveEntryIdBlock } from "./entryIdAllocator";
 import { rangeWidth, SHEET_LAYOUT } from "./sheetLayout";
 
@@ -56,7 +56,10 @@ function copyManagedIoRows(sh: GoogleAppsScript.Spreadsheet.Sheet, source: numbe
   if (count <= 0) return;
   const sources = managedIoRanges(sh, source, count);
   const destinations = managedIoRanges(sh, destination, count);
+  const mutationColumn = SHEET_LAYOUT.io.columns.mutationId;
+  const notes = sh.getRange(source, mutationColumn, count).getNotes();
   sources.forEach((range, index) => range.copyTo(destinations[index]));
+  sh.getRange(destination, mutationColumn, count).setNotes(notes);
 }
 
 // The live GAS-backed IoRepository adapter. Defaults to the INCOMING/OUTGOING
@@ -82,6 +85,12 @@ export function liveIoRepository(
       while (rows.length && rows[rows.length - 1].every((value, index) =>
         index === mainCategoryIndex || value === "" || value === null,
       )) rows.pop();
+      if (rows.length) {
+        const formulas = sh.getRange(firstRow, SHEET_LAYOUT.io.columns.amount, rows.length).getFormulas();
+        formulas.forEach(([formula], i) => { if (formula) (rows[i] as IoRow)[IO_AMOUNT_FORMULA] = formula; });
+        const notes = sh.getRange(firstRow, SHEET_LAYOUT.io.columns.mutationId, rows.length).getNotes();
+        notes.forEach(([note], i) => { if (note) (rows[i] as IoRow)[IO_CREATION_NOTE] = note; });
+      }
       return rows;
     },
     reserveEntryIds(existingIds: number[], count: number): number {
@@ -99,6 +108,7 @@ export function liveIoRepository(
       // the ARRAYFORMULA's C2:C references even when D itself is excluded.
       copyManagedIoRows(sh, sheetRow, sheetRow + 1, lastRow - sheetRow + 1);
       managedIoRanges(sh, sheetRow, 1).forEach((range) => range.clearContent());
+      sh.getRange(sheetRow, SHEET_LAYOUT.io.columns.mutationId).clearNote();
     },
     writeEntryFields(sheetRow, fields): void {
       ensureIoRowCapacity(sh, sheetRow);
@@ -107,6 +117,9 @@ export function liveIoRepository(
       // failure partway through can't leave the row half-written (docs/adr/0009).
       for (const run of planFieldWrites(fields)) {
         sh.getRange(sheetRow, run.startCol, 1, run.values.length).setValues([run.values]);
+      }
+      if (fields.creationNote !== undefined) {
+        sh.getRange(sheetRow, SHEET_LAYOUT.io.columns.mutationId).setNote(fields.creationNote);
       }
     },
     resolveMainCategory(sheetRow: number): string {
@@ -117,6 +130,7 @@ export function liveIoRepository(
       const lastRow = sh.getLastRow();
       copyManagedIoRows(sh, sheetRow + 1, sheetRow, lastRow - sheetRow);
       managedIoRanges(sh, lastRow, 1).forEach((range) => range.clearContent());
+      sh.getRange(lastRow, SHEET_LAYOUT.io.columns.mutationId).clearNote();
     },
   };
 }
