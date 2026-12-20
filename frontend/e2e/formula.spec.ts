@@ -1,4 +1,16 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Locator } from "@playwright/test";
+
+async function expectDockedAmount(amount: Locator, strip: Locator, bottom: number, top = 0) {
+  await expect.poll(async () => {
+    const box = await strip.boundingBox();
+    return box && Math.round(box.y + box.height);
+  }).toBe(bottom);
+  await expect(amount).toBeInViewport({ ratio: 1 });
+  const field = (await amount.boundingBox())!;
+  const keys = (await strip.boundingBox())!;
+  expect(field.y).toBeGreaterThanOrEqual(top);
+  expect(field.y + field.height).toBeLessThanOrEqual(keys.y);
+}
 
 test.use({ timezoneId: "Asia/Manila" });
 
@@ -150,8 +162,66 @@ test.describe("mobile Amount symbols", () => {
     await strip.getByRole("button", { name: "Minus", exact: true }).tap();
     await expect(amount).toHaveValue("-");
     await expect(amount).toBeFocused();
+    await page.setViewportSize({ width: 390, height: 534 });
+    await expect(strip).toHaveCount(1);
+    await expectDockedAmount(amount, strip, 534);
     await amount.blur();
     await expect(strip).toBeHidden();
+  });
+
+  test("keeps symbols inline during hardware input, ordinary resize and zoom", async ({ page }) => {
+    const draft = page.getByRole("dialog", { name: "Add entry" });
+    const amount = draft.getByLabel("Amount", { exact: true });
+    const strip = draft.getByRole("group", { name: "Amount symbols" });
+    const expectInline = async () => {
+      await expect(strip).toHaveCount(1);
+      await expect.poll(async () => {
+        const keys = await strip.boundingBox();
+        const field = await amount.boundingBox();
+        return !!keys && !!field && keys.y + keys.height <= field.y;
+      }).toBe(true);
+    };
+
+    await amount.focus();
+    await page.keyboard.type("25");
+    await expect(amount).toHaveValue("25");
+    await expectInline();
+    await page.setViewportSize({ width: 390, height: 784 });
+    await expectInline();
+    await page.setViewportSize({ width: 500, height: 534 });
+    await expectInline();
+    await page.evaluate(() => {
+      const viewport = window.visualViewport!;
+      Object.defineProperties(viewport, {
+        height: { value: 267 },
+        scale: { value: 2 },
+      });
+      viewport.dispatchEvent(new Event("resize"));
+    });
+    await expectInline();
+    await expect(draft).toHaveCSS("bottom", "0px");
+  });
+
+  test("docks symbols while editing a saved Entry", async ({ page }) => {
+    const draft = page.getByRole("dialog", { name: "Add entry" });
+    await draft.getByLabel("Description").fill("Mobile formula edit");
+    await draft.getByRole("button", { name: "FOOD", exact: true }).tap();
+    const draftAmount = draft.getByLabel("Amount", { exact: true });
+    await draftAmount.fill("100");
+    await draftAmount.press("Control+Enter");
+    await expect(draft).toBeHidden();
+    await page.getByRole("button", { name: /Mobile formula edit/ }).tap();
+    const edit = page.getByRole("dialog", { name: "Edit entry" });
+    const amount = edit.getByLabel("Amount", { exact: true });
+    const strip = edit.getByRole("group", { name: "Amount symbols" });
+    await amount.tap();
+    await expect(amount).toHaveAttribute("inputmode", "decimal");
+    await page.setViewportSize({ width: 390, height: 534 });
+    await expectDockedAmount(amount, strip, 534);
+    await amount.evaluate((input: HTMLInputElement) => input.select());
+    await strip.getByRole("button", { name: "SUM", exact: true }).tap();
+    await expect(amount).toHaveValue("SUM(");
+    await expect(amount).toBeFocused();
   });
 
   test("inserts at the selection and follows a simulated keyboard resize across split legs", async ({ page }) => {
@@ -181,17 +251,31 @@ test.describe("mobile Amount symbols", () => {
     const second = draft.getByLabel("Split amount 2");
     await expect(second).toBeFocused();
     await resize(270, 45);
-    await expect(draft).toHaveCSS("bottom", "225px");
+    await expectDockedAmount(second, strip, 619, 45);
     await strip.getByRole("button", { name: "SUM", exact: true }).tap();
     await expect(second).toHaveValue("=SUM(");
     await expect(second).toBeFocused();
     await expect(first).toHaveValue("120-35");
+    await resize(844);
+    await expectDockedAmount(second, strip, 619, 45);
+    // A single full-height sample can also arrive while the keyboard stays open.
+    await resize(0);
+    await expect(strip).toBeVisible({ timeout: 300 });
+    await resize(270, 45);
+    await expectDockedAmount(second, strip, 619, 45);
     await resize(0);
     await expect(strip).toBeHidden();
+    await expect(second).toBeFocused();
+    await expect(draft).toHaveCSS("bottom", "0px");
     await second.tap();
     await expect(strip).toBeVisible();
     await second.evaluate((input: HTMLInputElement) => input.setSelectionRange(input.value.length, input.value.length));
     await strip.getByRole("button", { name: "Close parenthesis", exact: true }).tap();
     await expect(second).toHaveValue("=SUM()");
+    await resize(270, 45);
+    await expectDockedAmount(second, strip, 619, 45);
+    await draft.getByLabel("Description").focus();
+    await expect(strip).toBeHidden();
+    await expect(draft).toHaveCSS("bottom", "0px");
   });
 });

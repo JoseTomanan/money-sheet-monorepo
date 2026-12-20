@@ -241,14 +241,16 @@ function EntryForm({
   const rail = useRef<HTMLDivElement>(null);
   const legAmounts = useRef<(HTMLInputElement | null)[]>([]);
   const [activeAmount, setActiveAmount] = useState<number | null>(null);
-  const { keyboard: keyboardViewport, prepareForAmount } = useAmountKeyboard(!preview);
+  const { keyboard: keyboardViewport, prepareForAmount } = useAmountKeyboard(!preview, activeAmount !== null);
   const amountKeyboard = keyboardViewport === "unmeasured" ? null : keyboardViewport;
   const keyboardOpen = amountKeyboard !== null;
+  const keyboardBottom = amountKeyboard?.bottom;
+  const keyboardHeight = amountKeyboard?.height;
   useEffect(() => {
     if (!keyboardOpen || activeAmount === null) return;
     const frame = requestAnimationFrame(() => legAmounts.current[activeAmount]?.scrollIntoView({ block: "nearest", inline: "nearest" }));
     return () => cancelAnimationFrame(frame);
-  }, [keyboardOpen, activeAmount]);
+  }, [keyboardOpen, keyboardBottom, keyboardHeight, activeAmount]);
   function insertAmountSymbol(symbol: string) {
     if (activeAmount === null) return;
     const input = legAmounts.current[activeAmount];
