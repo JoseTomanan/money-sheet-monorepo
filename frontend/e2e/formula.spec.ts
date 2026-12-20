@@ -149,7 +149,25 @@ test("a final split leg can unlink and restore the original leg in Edit", async 
 test.describe("mobile Amount symbols", () => {
   test.use({ isMobile: true, hasTouch: true, viewport: { width: 390, height: 844 } });
 
-  test("keeps symbols reachable when the keyboard opens before viewport metrics update", async ({ page }) => {
+  test("shows the docked strip first when keyboard geometry arrives during opening", async ({ page }) => {
+    const now = new Date("2026-12-03T12:00:00+08:00");
+    await page.clock.install({ time: now });
+    await page.clock.pauseAt(new Date(now.getTime() + 1_000));
+    const draft = page.getByRole("dialog", { name: "Add entry" });
+    const amount = draft.getByLabel("Amount", { exact: true });
+    const strip = draft.getByRole("group", { name: "Amount symbols" });
+
+    await amount.focus();
+    await page.clock.runFor(200);
+    expect(await strip.count()).toBe(0);
+
+    await page.setViewportSize({ width: 390, height: 534 });
+    await page.clock.runFor(500);
+    await expect(strip).toHaveCount(1);
+    await expectDockedAmount(amount, strip, 534);
+  });
+
+  test("shows inline symbols when keyboard geometry stays unavailable", async ({ page }) => {
     const draft = page.getByRole("dialog", { name: "Add entry" });
     const amount = draft.getByLabel("Amount", { exact: true });
     const strip = draft.getByRole("group", { name: "Amount symbols" });

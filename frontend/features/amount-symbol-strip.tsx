@@ -9,6 +9,7 @@ const keys = [
 type AmountKeyboard = { bottom: number; height: number } | "unmeasured" | null;
 const visualKeyboardThreshold = 80;
 const layoutKeyboardThreshold = 120;
+const inlineFallbackDelay = 350;
 const dismissalDelay = 250;
 
 function hasTouchPointer() {
@@ -16,7 +17,7 @@ function hasTouchPointer() {
 }
 
 export function useAmountKeyboard(enabled: boolean, focused: boolean) {
-  const [keyboard, setKeyboard] = useState<AmountKeyboard>(null);
+  const [keyboard, setKeyboard] = useState<AmountKeyboard | "pending">(null);
   const session = useRef<{ measured: boolean } | null>(null);
   const updateViewport = useRef<(() => void) | null>(null);
   useEffect(() => {
@@ -25,6 +26,15 @@ export function useAmountKeyboard(enabled: boolean, focused: boolean) {
       setKeyboard(null);
     }
   }, [focused]);
+
+  useEffect(() => {
+    if (!enabled || !focused || keyboard !== "pending") return;
+    // Give the opening keyboard time to report its geometry before showing inline keys.
+    const timer = window.setTimeout(() => {
+      setKeyboard((current) => current === "pending" ? "unmeasured" : current);
+    }, inlineFallbackDelay);
+    return () => window.clearTimeout(timer);
+  }, [enabled, focused, keyboard]);
 
   useEffect(() => {
     const viewport = window.visualViewport;
@@ -74,7 +84,7 @@ export function useAmountKeyboard(enabled: boolean, focused: boolean) {
         return;
       }
 
-      setKeyboard("unmeasured");
+      setKeyboard((current) => current === "unmeasured" ? current : "pending");
     };
     updateViewport.current = update;
     update();
@@ -90,15 +100,13 @@ export function useAmountKeyboard(enabled: boolean, focused: boolean) {
     };
   }, [enabled]);
   function prepareForAmount() {
-    // iOS can focus the input before reporting a keyboard resize. Keep keys beside
-    // Amount until the browser reports enough geometry to dock them above the keypad.
     if (enabled && hasTouchPointer() && !session.current) {
       session.current = { measured: false };
-      setKeyboard("unmeasured");
+      setKeyboard("pending");
       updateViewport.current?.();
     }
   }
-  return { keyboard: enabled && focused ? keyboard : null, prepareForAmount };
+  return { keyboard: enabled && focused && keyboard !== "pending" ? keyboard : null, prepareForAmount };
 }
 
 export function AmountSymbolStrip({ active, insert }: { active: boolean; insert: (symbol: string) => void }) {
