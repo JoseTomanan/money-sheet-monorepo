@@ -179,7 +179,7 @@ for (const width of [390, 1280]) {
           initial.resolve();
           await expect(loading).toHaveCount(0);
           if (path.startsWith("/entries/")) {
-            await expect(page.getByRole("button", { name: "+ ADD ENTRY" })).toBeVisible();
+            await expect(page.getByRole("button", { name: width < 1024 ? "+ Add Entry" : "Add entry", exact: true })).toBeVisible();
           } else {
             await expect(page.getByRole("heading", { name: heading, exact: true })).toBeVisible();
           }
