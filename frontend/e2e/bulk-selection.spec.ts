@@ -228,14 +228,14 @@ test("select all replaces hidden selections across week, Direction, and Category
   await selectMode(page).click();
   const checkbox = (name: string) => page.getByRole("checkbox", { name: new RegExp(name) });
   const count = page.getByText("1 selected", { exact: true });
-  const direction = page.getByRole("group", { name: "Direction" });
+  const direction = page.getByRole("combobox", { name: "Direction" });
   const category = page.getByRole("group", { name: "Category" });
   await checkbox(firstEntry.description).click();
 
-  await direction.getByRole("button", { name: "Incoming" }).click();
+  await direction.selectOption("I");
   await expect(checkbox(firstEntry.description)).toHaveCount(0);
   await expect(count).toBeVisible();
-  await direction.getByRole("button", { name: "All", exact: true }).click();
+  await direction.selectOption("all");
   await category.getByRole("button", { name: /Transit/ }).click();
   await expect(checkbox(firstEntry.description)).toHaveCount(0);
   await expect(count).toBeVisible();

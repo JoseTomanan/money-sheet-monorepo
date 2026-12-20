@@ -65,7 +65,7 @@ export function WeekPicker({
           data-week-trigger
           aria-label={week ? `Choose week, ${weekLabel(week)}` : "Choose week"}
         >
-          {week ? weekLabel(week) : "Choose week"}
+          <span>{week ? weekLabel(week) : "Choose week"}</span>
           <Icon glyph={ChevronDown} size="inline" />
         </button>
       </Popover.Trigger>

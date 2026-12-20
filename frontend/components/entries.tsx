@@ -1,5 +1,5 @@
 "use client";
-import { ArrowUpDown, Check, Plus, Trash2 } from "lucide-react";
+import { ArrowUpDown, Check, ChevronDown, Plus, Trash2 } from "lucide-react";
 import { Icon } from "./ui/icon";
 import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from "react";
 import { createPortal } from "react-dom";
@@ -289,15 +289,32 @@ export function Entries() {
     <div className="entries-view" ref={view}>
       {weekSlot &&
         createPortal(
-          <WeekPicker
-            week={week}
-            currentWeek={currentWeek}
-            pastWeeks={weeks.filter((key) => key !== currentWeek)}
-            open={weekPickerOpen}
-            setOpen={setWeekPickerOpen}
-            onSelect={changeWeek}
-            onShift={shiftWeek}
-          />,
+          <>
+            <WeekPicker
+              week={week}
+              currentWeek={currentWeek}
+              pastWeeks={weeks.filter((key) => key !== currentWeek)}
+              open={weekPickerOpen}
+              setOpen={setWeekPickerOpen}
+              onSelect={changeWeek}
+              onShift={shiftWeek}
+            />
+            <div className="entries-direction">
+              <select
+                aria-label="Direction"
+                value={direction}
+                onChange={(event) => {
+                  setDirection(event.target.value as typeof direction);
+                  setCategory("");
+                }}
+              >
+                <option value="all">All</option>
+                <option value="O">Outgoing</option>
+                <option value="I">Incoming</option>
+              </select>
+              <Icon glyph={ChevronDown} size="inline" />
+            </div>
+          </>,
           weekSlot,
         )}
       <div
@@ -385,34 +402,9 @@ export function Entries() {
         </div>
       )}
       <div className="entries-body">
-        <div className="entries-filter-panel">
-          <div className="entries-filters">
-            <div
-              className="entries-direction"
-              role="group"
-              aria-label="Direction"
-            >
-              {(
-                [
-                  ["all", "All"],
-                  ["O", "Outgoing"],
-                  ["I", "Incoming"],
-                ] as const
-              ).map(([value, label]) => (
-                <button
-                  key={value}
-                  type="button"
-                  aria-pressed={direction === value}
-                  onClick={() => {
-                    setDirection(value);
-                    setCategory("");
-                  }}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-            {Object.keys(store.categories).length > 0 && (
+        {Object.keys(store.categories).length > 0 && (
+          <div className="entries-filter-panel">
+            <div className="entries-filters">
               <div
                 className="entries-categories"
                 role="group"
@@ -448,9 +440,9 @@ export function Entries() {
                   </button>
                 ))}
               </div>
-            )}
+            </div>
           </div>
-        </div>
+        )}
         <div className="entries-list">
           <div className="entries-date-groups">
             {week && entries.length === 0 && (
