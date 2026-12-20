@@ -92,27 +92,22 @@ test("month heading follows the browser clock instead of the export clock", asyn
   await expect(page.getByText("April 2030")).toBeVisible();
 });
 
-test("wide navigation spans the app and centers its destinations", async ({
+test("the desktop sidebar stays in place across Home and Summary", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 850 });
   await page.goto("/");
   const nav = page.getByRole("navigation", { name: "Main navigation" });
-  const home = nav.getByRole("link", { name: "Home" });
-  const entries = nav.getByRole("link", { name: "Entries" });
-  const entriesBox = await entries.boundingBox();
-  const navBox = await nav.boundingBox();
+  const home = nav.getByRole("link", { name: "Home", exact: true });
   const summary = nav.getByRole("link", { name: "Summary" });
-  const homeBox = await home.boundingBox();
-  const summaryBox = await summary.boundingBox();
-  expect(navBox!.width).toBeGreaterThan(1000);
-  expect(
-    Math.abs(
-      navBox!.x +
-        navBox!.width / 2 -
-        (homeBox!.x + summaryBox!.x + summaryBox!.width) / 2,
-    ),
-  ).toBeLessThan(2);
+  await expect(home).toHaveAttribute("aria-current", "page");
+  await expect(page.getByText("On hand")).toBeVisible();
+  const before = (await nav.boundingBox())!;
+  expect(before.x + before.width).toBeLessThan((await page.getByRole("main").boundingBox())!.x);
+  await summary.click();
+  await expect(page.getByRole("heading", { name: "Summary", exact: true })).toBeVisible();
+  await expect(summary).toHaveAttribute("aria-current", "page");
+  expect(await nav.boundingBox()).toEqual(before);
 });
 
 for (const width of [390, 1280])
