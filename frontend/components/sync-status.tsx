@@ -79,7 +79,6 @@ export function SyncStatus() {
           data-sync-phase={status.phase}
         >
           <span className={`sync-dot ${status.phase}`} data-sync-dot aria-hidden="true" />
-          <span className="desktop-sync-label" aria-hidden="true">{phaseLabel}</span>
         </button>
       </Dialog.Trigger>
       <Dialog.Portal>
