@@ -1,26 +1,46 @@
 .entries-ledger {
   overflow-x: auto;
+  border: 1px solid var(--border);
   border-radius: var(--radius-md);
   background: var(--card);
-  box-shadow: var(--shadow-card);
 }
 
 .entries-ledger table {
   width: 100%;
+  table-layout: fixed;
   border-collapse: collapse;
   text-align: left;
+  font-size: 13px;
 }
 
+.ledger-date-column { width: 90px; }
+.ledger-tag-column { width: 22%; }
+.ledger-direction-column { width: 90px; }
+.ledger-amount-column { width: 18%; }
+
 .entries-ledger :is(th, td) {
-  padding: 8px 12px;
+  padding: 0 12px;
   border-bottom: 1px solid var(--border);
 }
+
+.entries-ledger th {
+  height: 38px;
+  background: var(--muted);
+  color: var(--muted-foreground);
+  font-weight: 600;
+}
+
+.entries-ledger tbody + tbody tr:first-child td {
+  border-top: 1px solid color-mix(in srgb, var(--border) 72%, var(--muted-foreground));
+}
+
+.entries-ledger tr[data-selected] { background: var(--muted); }
 
 .entries-ledger tbody:last-child tr:last-child td {
   border-bottom: 0;
 }
 
-.entries-ledger :is(time, .ledger-direction, .ledger-amount) {
+.entries-ledger :is(time, .ledger-direction) {
   white-space: nowrap;
 }
 
@@ -29,6 +49,12 @@
   font-variant-numeric: tabular-nums;
 }
 
+.entries-ledger td.ledger-amount {
+  overflow-wrap: anywhere;
+  font-family: var(--font-mono);
+}
+.entries-ledger :is(time, .ledger-direction) { color: var(--muted-foreground); }
+
 .entries-ledger .ledger-entry-action,
 .entries-ledger .ledger-tag {
   display: inline-flex;
@@ -36,19 +62,35 @@
   gap: 6px;
 }
 
-.entries-ledger .ledger-entry-action {
+.entries-view .ledger-entry-action {
+  width: 100%;
+  min-height: 40px;
+  padding: 5px 4px;
+  border-radius: var(--radius-sm);
+  flex-wrap: wrap;
   text-align: left;
 }
+
+.entries-ledger .ledger-entry-label, .entries-ledger .ledger-tag { overflow-wrap: anywhere; }
+.entries-ledger .ledger-entry-action:hover { background: var(--muted); }
+.entries-ledger .ledger-entry-action:focus-visible { outline-offset: -2px; }
+.entries-ledger .ledger-entry-action[aria-disabled="true"] { cursor: default; }
+.entries-ledger tr[data-split-leg] .ledger-entry-action { padding-inline-start: 16px; }
 
 .entries-ledger :is(.ledger-entry-state, .ledger-empty) {
   color: var(--muted-foreground);
 }
 
 .entries-ledger .ledger-entry-state {
-  font-size: 12px;
+  padding-inline: 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  font-size: 11px;
+  white-space: nowrap;
 }
 
 .entries-ledger .ledger-empty {
+  height: 112px;
   text-align: center;
 }
 
