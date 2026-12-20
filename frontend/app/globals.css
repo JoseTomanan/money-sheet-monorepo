@@ -1265,6 +1265,10 @@ main { padding-bottom: calc(120px + env(safe-area-inset-bottom)); }
     min-height: 32px;
     min-width: 0;
   }
+  #desktop-week-slot [data-week-trigger] {
+    text-align: start;
+    white-space: normal;
+  }
   .entries-body {
     padding-inline: 24px;
   }
@@ -1276,7 +1280,7 @@ main { padding-bottom: calc(120px + env(safe-area-inset-bottom)); }
   }
   .entries-filters {
     display: grid;
-    grid-template-columns: minmax(172px, max-content) 216px minmax(0, 1fr);
+    grid-template-columns: 200px 216px minmax(0, 1fr);
     align-items: center;
     position: static;
     gap: 4px 12px;
