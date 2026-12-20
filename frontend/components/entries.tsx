@@ -8,6 +8,7 @@ import {
   compareEntriesForDisplay,
   splitRunPositions,
   groupEntriesByDate,
+  type SplitPosition,
 } from "../lib/groupEntries";
 import { CATEGORIES, CATEGORY_ORDER } from "../lib/theme";
 import { today } from "../lib/format";
@@ -88,14 +89,20 @@ export function Entries() {
     window.addEventListener("popstate", read);
     return () => window.removeEventListener("popstate", read);
   }, []);
-  const entries = (store?.entries ?? [])
-    .filter(
-      (e) =>
-        weekStartOf(e.date) === week &&
-        (direction === "all" || e.direction === direction) &&
-        (!category || e.mainCategory === category),
-    )
+  const weekEntries = (store?.entries ?? [])
+    .filter((entry) => weekStartOf(entry.date) === week)
     .sort(compareEntriesForDisplay);
+  const entries = weekEntries.filter((entry) =>
+    (direction === "all" || entry.direction === direction) &&
+    (!category || entry.mainCategory === category),
+  );
+  const ledgerSplitPositions = new Map<number, SplitPosition>();
+  if (desktop) {
+    for (const group of groupEntriesByDate(weekEntries)) {
+      const positions = splitRunPositions(group);
+      group.forEach((entry, index) => ledgerSplitPositions.set(entry.id, positions[index]));
+    }
+  }
   const changeWeek = (value: string) => {
     const selected = normalizeWeek(value, weekStartOf(today()));
     if (selected === week) return;
@@ -192,6 +199,8 @@ export function Entries() {
       )
         return;
       const target = event.target as HTMLElement;
+      if (desktop && target !== document.body && !view.current?.contains(target))
+        return;
       if (target.closest("input, textarea, select, [contenteditable=true]"))
         return;
       if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
@@ -404,7 +413,7 @@ export function Entries() {
       )}
       <div className="entries-body">
         <div className="entries-filter-panel">
-          <div className="entries-filters">
+          <div className="entries-filters" role={desktop ? "group" : undefined} aria-label={desktop ? "Ledger filters" : undefined}>
             {desktop && <div id="desktop-week-slot">{weekPicker}</div>}
             <div
               className="entries-direction"
@@ -475,6 +484,7 @@ export function Entries() {
             <EntriesLedger
               groups={visibleGroups}
               currency={store.config.currency}
+              splitPositions={ledgerSplitPositions}
               eligibleIds={eligibleIds}
               selectedIds={selected}
               syncingIds={new Set([...store.localIds, ...store.busyIds])}
