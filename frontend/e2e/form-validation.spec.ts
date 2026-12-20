@@ -59,7 +59,7 @@ test("Split Entry focuses the first problem in the current leg order", async ({ 
   await dialog.getByRole("group", { name: "Split tag 2" })
     .getByRole("button", { name: "TRANSIT", exact: true }).click();
   const secondAmount = dialog.getByLabel("Split amount 2");
-  await secondAmount.fill("5*3");
+  await secondAmount.fill("5/0");
   await description.focus();
   await expect(description).toBeFocused();
 
@@ -71,18 +71,18 @@ test("Split Entry focuses the first problem in the current leg order", async ({ 
   await firstTag.press("Enter");
   await expect(firstTag).toBeFocused();
   await expect(dialog.getByRole("alert")).toHaveCount(0);
-  await expect(save).toHaveAccessibleDescription("Invalid formula");
+  await expect(save).toHaveAccessibleDescription(/^Enter a finite number or arithmetic/);
 
   await page.keyboard.press("Control+Enter");
-  await expect(dialog.getByRole("alert")).toHaveText("Invalid formula");
+  await expect(dialog.getByRole("alert")).toHaveText(/^Enter a finite number or arithmetic/);
   await expect(secondAmount).toBeFocused();
   await expect(secondAmount).toBeInViewport({ ratio: 1 });
 
   await dialog.getByRole("button", { name: "Remove split 1", exact: true }).click();
   const remainingAmount = dialog.getByLabel("Amount", { exact: true });
-  await expect(remainingAmount).toHaveValue("5*3");
+  await expect(remainingAmount).toHaveValue("5/0");
   await description.press("Control+Enter");
-  await expect(dialog.getByRole("alert")).toHaveText("Invalid formula");
+  await expect(dialog.getByRole("alert")).toHaveText(/^Enter a finite number or arithmetic/);
   await expect(remainingAmount).toBeFocused();
 
   await dialog.getByRole("button", { name: "Incoming", exact: true }).click();

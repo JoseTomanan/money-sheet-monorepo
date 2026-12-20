@@ -35,7 +35,8 @@ test("keyboard save retries the intact unblurred draft and refused bulk Delete k
     } else if (action === "getCategories") {
       await route.fulfill({ json: { categories: { FOOD: ["Dining"] } } });
     } else if (action === "addEntry") {
-      const entry = { ...existing, id: 2, row: 4, amount: Number(body!.amount), description: String(body!.description) };
+      const entry = { ...existing, id: 2, row: 4, amount: Number(body!.amount),
+        amountExpression: String(body!.amountExpression), description: String(body!.description) };
       entries.push(entry);
       await route.fulfill({ json: { ok: true, entry } });
     } else {
@@ -65,7 +66,7 @@ test("keyboard save retries the intact unblurred draft and refused bulk Delete k
   await expect(draft).toBeHidden();
   await expect(page.getByRole("button", { name: /Retry lunch/ })).toBeEnabled();
   expect(writes()).toHaveLength(1);
-  expect(writes()[0].body).toMatchObject({ action: "addEntry", amount: 70, tag: "Dining", date });
+  expect(writes()[0].body).toMatchObject({ action: "addEntry", amount: 70, amountExpression: "100-30", tag: "Dining", date });
 
   await page.getByRole("button", { name: "Enter bulk-select mode" }).click();
   await page.keyboard.press("Control+a");

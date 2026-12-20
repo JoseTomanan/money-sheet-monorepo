@@ -62,12 +62,24 @@ function isEntry(value: unknown): value is Entry {
     typeof value.mainCategory === 'string' && typeof value.description === 'string' &&
     (value.direction === 'I' || value.direction === 'O') &&
     typeof value.amount === 'number' && Number.isFinite(value.amount) &&
+    (value.amountExpression === undefined || typeof value.amountExpression === 'string') &&
+    (value.remainder === undefined || isRemainder(value.remainder)) &&
     (value.row === undefined || (Number.isSafeInteger(value.row) && Number(value.row) > 0));
+}
+
+function isRemainder(value: unknown): boolean {
+  const ids = (list: unknown): list is number[] => Array.isArray(list)
+    && list.every((id) => Number.isSafeInteger(id) && id > 0);
+  return isRecord(value) && finiteNumber(value.total) && ids(value.originalIds) && ids(value.linkedIds)
+    && value.linkedIds.every((id) => (value.originalIds as number[]).includes(id));
 }
 
 function matchesPayload(entry: Entry, payload: AddEntryPayload): boolean {
   return normalizeDate(entry.date) === payload.date && entry.tag === payload.tag.trim() &&
-    entry.description === payload.description && entry.direction === payload.direction && entry.amount === payload.amount;
+    entry.description === payload.description && entry.direction === payload.direction &&
+    (payload.remainder !== undefined ? entry.remainder?.total === payload.remainder.total
+      : payload.amountExpression !== undefined ? entry.amountExpression === payload.amountExpression
+      : entry.amount === payload.amount && entry.amountExpression === undefined && entry.remainder === undefined);
 }
 
 function finiteNumber(value: unknown): boolean {
@@ -242,28 +254,36 @@ export class RealAdapter implements GatewayAdapter {
   }
 
   async addEntry(payload: AddEntryPayload, mutationId = createMutationId()): Promise<Entry> {
-    const data = await this.gasPost<{ ok: boolean; entry: Entry }>({
+    const data = await this.gasPost<{ ok: boolean; entry: Entry; replayed?: boolean }>({
       action: "addEntry",
       ...payload,
       mutationId,
-    }, data => isEntry(data.entry) && matchesPayload(data.entry, payload));
+    }, data => isEntry(data.entry) && (data.replayed === true || matchesPayload(data.entry, payload)));
     return data.entry;
   }
 
   async addEntries(payloads: AddEntryPayload[], mutationId = createMutationId()): Promise<Entry[]> {
-    const data = await this.gasPost<{ ok: boolean; entries: Entry[] }>({
+    const data = await this.gasPost<{ ok: boolean; entries: Entry[]; replayed?: boolean }>({
       action: "addEntries",
       entries: payloads,
       mutationId,
     }, data => Array.isArray(data.entries) && data.entries.length === payloads.length &&
       data.entries.length > 0 && data.entries.every((entry, i, entries) =>
-        isEntry(entry) && matchesPayload(entry, payloads[i]) &&
+        isEntry(entry) && (data.replayed === true || matchesPayload(entry, payloads[i])) &&
         (i === 0 || entry.id === entries[i - 1].id + 1)));
     return data.entries;
   }
 
-  async updateEntry(id: number, patch: UpdateEntryPatch): Promise<void> {
-    await this.gasPost({ action: "updateEntry", id, ...patch });
+  async updateEntry(id: number, patch: UpdateEntryPatch): Promise<Entry | void> {
+    const body = { action: "updateEntry", id, ...patch };
+    if (patch.amountExpression === undefined && patch.remainder === undefined) {
+      await this.gasPost(body);
+      return;
+    }
+    const data = await this.gasPost<{ ok: true; entry?: Entry }>(body,
+      (response) => response.ok === true && !['entries', 'master', 'categories', 'config', 'stats'].some((key) => key in response)
+        && (response.entry === undefined || (isEntry(response.entry) && response.entry.id === id)));
+    return data.entry;
   }
 
   async deleteEntry(id: number): Promise<void> {

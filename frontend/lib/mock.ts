@@ -22,12 +22,16 @@ import {
   type DispatchDeps,
 } from "../../clasp/src/lib/application/dispatch";
 import {
+  IO_AMOUNT_FORMULA,
+  IO_CREATION_NOTE,
   applicationEntryRepository,
   listEntries,
   type EntryFields,
   type IoRepository,
   type IoRow,
 } from "../../clasp/src/lib/infrastructure/entryRepository";
+import { parseManualAmount, readAmountExpression } from "../../clasp/src/lib/domain/amountExpression";
+import { readRemainder, remainderAmount } from "../../clasp/src/lib/domain/remainder";
 
 import { createEntryApplication } from "../../clasp/src/lib/application/entries";
 
@@ -108,6 +112,21 @@ class MockIoRepository implements IoRepository {
   }
 
   readRows(): IoRow[] {
+    if (!this.rows.some((row) => row[IO_AMOUNT_FORMULA])) return this.rows;
+    const amounts = new Map<number, number>();
+    for (const row of this.rows) {
+      const formula = String(row[IO_AMOUNT_FORMULA] ?? "");
+      const expression = readAmountExpression(formula);
+      if (expression !== undefined) {
+        const result = parseManualAmount(expression);
+        if ("value" in result) row[5] = result.value;
+      }
+      if (!readRemainder(formula)) amounts.set(Number(row[6]), Number(row[5]));
+    }
+    for (const row of this.rows) {
+      const remainder = readRemainder(String(row[IO_AMOUNT_FORMULA] ?? ""));
+      if (remainder) row[5] = remainderAmount(remainder.total, remainder.linkedIds.map((id) => amounts.get(id) ?? 0));
+    }
     return this.rows;
   }
 
@@ -125,9 +144,13 @@ class MockIoRepository implements IoRepository {
     if (fields.tag !== undefined) row[1] = fields.tag;
     if (fields.description !== undefined) row[3] = fields.description;
     if (fields.direction !== undefined) row[4] = fields.direction;
-    if (fields.amount !== undefined) row[5] = fields.amount;
+    if (fields.amount !== undefined) {
+      row[IO_AMOUNT_FORMULA] = typeof fields.amount === "string" ? fields.amount : undefined;
+      row[5] = fields.amount;
+    }
     if (fields.id !== undefined) row[6] = fields.id;
     if (fields.mutationId !== undefined) row[7] = fields.mutationId;
+    if (fields.creationNote !== undefined) row[IO_CREATION_NOTE] = fields.creationNote;
   }
 
   deleteRow(sheetRow: number): void {
@@ -237,10 +260,10 @@ export function mockAddEntries(payloads: AddEntryPayload[], mutationId = createM
   ));
 }
 
-export function mockUpdateEntry(id: number, patch: UpdateEntryPatch): Promise<void> {
+export function mockUpdateEntry(id: number, patch: UpdateEntryPatch): Promise<Entry | void> {
   const response = mutate("updateEntry", { id, ...patch });
   if (response.ok === false) return Promise.reject(new Error(response.message));
-  return Promise.resolve();
+  return Promise.resolve("entry" in response ? response.entry : undefined);
 }
 
 export function mockDeleteEntry(id: number): Promise<void> {

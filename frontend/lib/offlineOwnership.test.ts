@@ -5,7 +5,7 @@ import { enqueue, readQueue, restoreQueueForRecovery } from './queue';
 import { ConnectionError } from './adapter-real';
 import type { AddEntryPayload, Entry, UpdateEntryPatch } from './types';
 
-const payload: AddEntryPayload = { date: '2026-01-01', tag: 'FOOD', description: 'save', direction: 'I', amount: 1 };
+const payload = { date: '2026-01-01', tag: 'FOOD', description: 'save', direction: 'I' as const, amount: 1 };
 const entry: Entry = { ...payload, id: 42, mainCategory: 'FOOD' };
 const offline = () => Promise.reject(new ConnectionError('timeout'));
 function deferred<T>() {
@@ -153,6 +153,23 @@ describe('Offline Queue ownership through caller interfaces', () => {
     expect(attempts[0].mutationId).not.toBe('');
     expect(await restored.submitEdit(42, { amount: 99 }, async () => {})).toEqual({ status: 'confirmed' });
     expect(await restored.submitDelete(43, async () => {})).toEqual({ status: 'confirmed' });
+  });
+
+  it('persists formula and remainder intent on a split and clears superseded intent on edits', async () => {
+    const legs = [{ ...payload, amountExpression: '=(8-2)/4', amount: 2 },
+      { ...payload, amount: 8, remainder: { total: 10 } }];
+    await submitAddBatch([-1, -2], legs, offline);
+    const queued = readQueue();
+    expect(queued).toMatchObject([{ op: 'addBatch', payloads: legs, mutationId: expect.any(String) }]);
+    await submitEdit(42, { amount: 5, remainder: { total: 9, linkedIds: [41] } }, offline);
+    await submitEdit(42, { amount: 4, amountExpression: '2*2' }, offline);
+    await submitEdit(42, { amount: 3.25 }, offline);
+    vi.resetModules();
+    const restored = await import('./queue');
+    const api = callbacks();
+    await restored.drain(api);
+    expect(api.addEntries).toHaveBeenCalledWith(legs, expect.any(String));
+    expect(api.edit).toHaveBeenCalledExactlyOnceWith(42, { amount: 3.25 });
   });
 
   it('reports failed removal after successful replay and retains the original retry identity', async () => {

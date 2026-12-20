@@ -5,6 +5,7 @@ import {
   type FormulaResult,
   type AmountBlurResult,
 } from "./formula";
+import { parseManualAmount } from "../../clasp/src/lib/domain/amountExpression";
 
 /**
  * A named amount-input policy: sanitize (oninput), resolve (onblur), and
@@ -38,7 +39,18 @@ function amountField(allowNegative: boolean): AmountField {
 }
 
 /** Manual entry amounts (Add/Edit Entry, either direction) — any sign, including zero. See ADR-0005. */
-export const entryAmount: AmountField = amountField(true);
+export const entryAmount = {
+  sanitize: (raw: string) => raw,
+  validate: parseManualAmount,
+  resolve(raw: string): AmountBlurResult & { preview?: number } {
+    if (!raw.trim()) return { amount: null, error: null };
+    const result = parseManualAmount(raw);
+    if ("error" in result) return { amount: null, error: result.error };
+    return result.expression
+      ? { amount: null, error: null, preview: result.value }
+      : { amount: null, error: null };
+  },
+};
 
 /** Fund Redistribution "Amount to move" — must be strictly positive. See ADR-0005. */
 export const redistributionAmount: AmountField = amountField(false);

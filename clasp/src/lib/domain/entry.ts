@@ -1,5 +1,6 @@
 import { checkTagDirection, type CategoryMap } from "./category";
 import { isValidCalendarDate } from "./calendar";
+import type { EntryRemainder } from "./remainder";
 
 export type Direction = "I" | "O";
 
@@ -11,6 +12,8 @@ export interface Entry {
   description: string;
   direction: Direction;
   amount: number;
+  amountExpression?: string;
+  remainder?: EntryRemainder;
   /** Persistent source order used for display; absent until persisted. */
   row?: number;
 }
