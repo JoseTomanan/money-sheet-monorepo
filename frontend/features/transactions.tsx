@@ -241,13 +241,16 @@ function EntryForm({
   const rail = useRef<HTMLDivElement>(null);
   const legAmounts = useRef<(HTMLInputElement | null)[]>([]);
   const [activeAmount, setActiveAmount] = useState<number | null>(null);
-  const amountKeyboard = useAmountKeyboard(!preview);
+  const { keyboard: keyboardViewport, prepareForAmount } = useAmountKeyboard(!preview, activeAmount !== null);
+  const amountKeyboard = keyboardViewport === "unmeasured" ? null : keyboardViewport;
   const keyboardOpen = amountKeyboard !== null;
+  const keyboardBottom = amountKeyboard?.bottom;
+  const keyboardHeight = amountKeyboard?.height;
   useEffect(() => {
     if (!keyboardOpen || activeAmount === null) return;
     const frame = requestAnimationFrame(() => legAmounts.current[activeAmount]?.scrollIntoView({ block: "nearest", inline: "nearest" }));
     return () => cancelAnimationFrame(frame);
-  }, [keyboardOpen, activeAmount]);
+  }, [keyboardOpen, keyboardBottom, keyboardHeight, activeAmount]);
   function insertAmountSymbol(symbol: string) {
     if (activeAmount === null) return;
     const input = legAmounts.current[activeAmount];
@@ -489,6 +492,9 @@ function EntryForm({
                       Leg {index + 1} of {form.split.legs.length}
                     </div>
                   )}
+                  {keyboardViewport === "unmeasured" && activeAmount === index && (
+                    <AmountSymbolStrip active insert={insertAmountSymbol} />
+                  )}
                   <div className="amount-value">
                     <span aria-hidden="true">
                       {store?.config.currency ?? "\u20b1"}
@@ -517,7 +523,13 @@ function EntryForm({
                           }),
                         )
                       }
-                      onFocus={() => setActiveAmount(index)}
+                      onPointerDown={(event) => {
+                        if (event.pointerType === "touch" && activeAmount === index) prepareForAmount();
+                      }}
+                      onFocus={() => {
+                        setActiveAmount(index);
+                        prepareForAmount();
+                      }}
                       onBlur={(event) => {
                         setActiveAmount(null);
                         const { amount, error } = entryAmount.resolve(
