@@ -1,5 +1,7 @@
 import { checkTagDirection, type CategoryMap } from "../domain/category";
 import { entryInvariantViolation, type Direction, type Entry } from "../domain/entry";
+import { parseManualAmount } from "../domain/amountExpression";
+import { remainderAmount, type EntryRemainder, type RemainderIntent } from "../domain/remainder";
 
 export interface AddEntryPayload {
   date: string;
@@ -7,6 +9,8 @@ export interface AddEntryPayload {
   description: string;
   direction: Direction;
   amount: number;
+  amountExpression?: string;
+  remainder?: RemainderIntent;
 }
 
 export interface AddEntryRequest extends AddEntryPayload {
@@ -24,6 +28,8 @@ export interface UpdateEntryPatch {
   description?: string;
   direction?: Direction;
   amount?: number;
+  amountExpression?: string;
+  remainder?: RemainderIntent;
 }
 
 export type IdempotentAddEntryResult =
@@ -43,9 +49,10 @@ export type IdempotentAddEntriesResult =
 export interface EntryRepository {
   list(): Entry[];
   findByMutationId(mutationId: string): Entry[];
+  matchesCreation?(entry: Entry, payload: AddEntryPayload, batchSize: number): boolean | undefined;
   insert(request: AddEntryRequest): Entry;
   insertMany(request: AddEntriesPayload): Entry[];
-  update(id: number, patch: UpdateEntryPatch): boolean;
+  update(id: number, patch: UpdateEntryPatch, remainder?: EntryRemainder): boolean;
   remove(id: number): boolean;
 }
 
@@ -63,16 +70,27 @@ export interface EntryApplication {
 }
 
 export type EntryChangeResult =
-  | { status: "updated" | "deleted"; id: number }
+  | { status: "updated"; id: number; entry?: Entry }
+  | { status: "deleted"; id: number }
   | { status: "not_found"; id: number }
   | { status: "validation"; message: string };
 
-function matches(entry: Entry, payload: AddEntryPayload): boolean {
-  return entry.date === payload.date
+export function matchesEntryPayload(entry: Entry, payload: AddEntryPayload): boolean {
+  return entry.remainder === undefined && payload.remainder === undefined && entry.date === payload.date
     && entry.tag === payload.tag
     && entry.description === payload.description
     && entry.direction === payload.direction
-    && entry.amount === payload.amount;
+    && (entry.amountExpression !== undefined || payload.amountExpression !== undefined
+      ? entry.amountExpression === payload.amountExpression
+      : entry.amount === payload.amount);
+}
+
+export function validatedAmountExpression(raw: unknown): { amount: number; amountExpression: string } | null {
+  if (typeof raw !== "string") return null;
+  const parsed = parseManualAmount(raw);
+  return "value" in parsed && parsed.expression !== undefined
+    ? { amount: parsed.value, amountExpression: parsed.expression }
+    : null;
 }
 
 export function createEntryApplication(deps: {
@@ -84,11 +102,12 @@ export function createEntryApplication(deps: {
     list: () => deps.repository.list(),
     find: (id) => deps.repository.list().find((entry) => entry.id === id) ?? null,
     add: (request) => deps.transact((repository) => {
+      if (request.remainder) return { status: "validation", message: "Remainder requires a Split Entry." };
       const message = entryInvariantViolation(request, deps.getCategories());
       if (message) return { status: "validation", message };
       const existing = repository.findByMutationId(request.mutationId);
       if (existing.length > 0) {
-        return existing.length === 1 && matches(existing[0], request)
+        return existing.length === 1 && (repository.matchesCreation?.(existing[0], request, 1) ?? matchesEntryPayload(existing[0], request))
           ? { status: "duplicate", entry: existing[0] }
           : { status: "mismatch" };
       }
@@ -96,22 +115,31 @@ export function createEntryApplication(deps: {
     }),
     addMany: (request) => deps.transact((repository) => {
       const categories = deps.getCategories();
-      for (const entry of request.entries) {
+      for (const [index, entry] of request.entries.entries()) {
         const message = entryInvariantViolation(entry, categories);
         if (message) return { status: "validation", message };
+        if (entry.remainder && (index === 0 || index !== request.entries.length - 1 || entry.remainder.linkedIds !== undefined)) {
+          return { status: "validation", message: "Remainder must be the final leg of a Split Entry." };
+        }
       }
       const existing = repository.findByMutationId(request.mutationId)
         .sort((left, right) => left.id - right.id);
       if (existing.length > 0) {
         return existing.length === request.entries.length
-          && existing.every((entry, index) => matches(entry, request.entries[index]))
+          && existing.every((entry, index) => repository.matchesCreation?.(entry, request.entries[index], request.entries.length)
+            ?? matchesEntryPayload(entry, request.entries[index]))
           ? { status: "duplicate", entries: existing }
           : { status: "mismatch" };
+      }
+      const remainder = request.entries[request.entries.length - 1]?.remainder;
+      if (remainder && !Number.isFinite(remainderAmount(remainder.total, request.entries.slice(0, -1).map(({ amount }) => amount)))) {
+        return { status: "validation", message: "Remainder must resolve to a finite amount." };
       }
       return { status: "created", entries: repository.insertMany(request) };
     }),
     update: (id, patch) => deps.transact((repository) => {
-      const existing = repository.list().find((entry) => entry.id === id);
+      const entries = repository.list();
+      const existing = entries.find((entry) => entry.id === id);
       if (!existing) return { status: "not_found", id };
       const message = checkTagDirection(
         patch.tag ?? existing.tag,
@@ -119,9 +147,32 @@ export function createEntryApplication(deps: {
         deps.getCategories(),
       );
       if (message) return { status: "validation", message };
-      return repository.update(id, patch)
-        ? { status: "updated", id }
-        : { status: "not_found", id };
+      let remainder: EntryRemainder | undefined;
+      if (patch.remainder) {
+        const originalIds = existing.remainder?.originalIds;
+        const { total, linkedIds } = patch.remainder;
+        const selected = linkedIds?.map((linkedId) => entries.find((entry) => entry.id === linkedId));
+        if (!originalIds || !linkedIds || linkedIds.some((linkedId) => linkedId === id || !originalIds.includes(linkedId))
+          || !selected?.every((entry) => entry && !entry.remainder)) {
+          return { status: "validation", message: "Select only surviving original Split Entry legs." };
+        }
+        if (!Number.isFinite(remainderAmount(total, selected.map((entry) => entry!.amount)))) {
+          return { status: "validation", message: "Remainder must resolve to a finite amount." };
+        }
+        remainder = { total, originalIds, linkedIds: originalIds.filter((linkedId) => linkedIds.includes(linkedId)) };
+      }
+      if (!(remainder ? repository.update(id, patch, remainder) : repository.update(id, patch))) {
+        return { status: "not_found", id };
+      }
+      if (remainder || patch.amountExpression !== undefined) {
+        try {
+          const entry = repository.list().find((candidate) => candidate.id === id);
+          if (entry) return { status: "updated", id, entry };
+        } catch {
+          // The write succeeded. A failed calculation read belongs to reconciliation.
+        }
+      }
+      return { status: "updated", id };
     }),
     remove: (id) => deps.transact((repository) => repository.remove(id))
       ? { status: "deleted", id }

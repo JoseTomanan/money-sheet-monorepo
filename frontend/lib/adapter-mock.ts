@@ -39,7 +39,7 @@ export class MockAdapter implements GatewayAdapter {
     return mock.mockAddEntries(payloads, mutationId);
   }
 
-  async updateEntry(id: number, patch: UpdateEntryPatch): Promise<void> {
+  async updateEntry(id: number, patch: UpdateEntryPatch): Promise<Entry | void> {
     return mock.mockUpdateEntry(id, patch);
   }
 

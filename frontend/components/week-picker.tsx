@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import * as Popover from "@radix-ui/react-popover";
 import { ChevronDown, ChevronLeft, ChevronRight, Ellipsis } from "lucide-react";
 import { Icon } from "./ui/icon";
@@ -23,10 +23,23 @@ export function WeekPicker({
   onSelect: (week: string) => void;
   onShift: (days: number) => void;
 }) {
-  const [advanced, setAdvanced] = useState<"pointer" | "instant" | null>(null);
+  const [advanced, setAdvanced] = useState(false);
+  const selectedWeek = useRef<HTMLButtonElement>(null);
+  const observeHistory = useCallback((history: HTMLDivElement | null) => {
+    if (!history) return;
+    // Radix can shrink the history after opening to keep the popover in view.
+    const observer = new ResizeObserver(() => {
+      const option = selectedWeek.current;
+      if (option && option === document.activeElement && history.contains(option)) {
+        option.scrollIntoView({ block: "nearest", inline: "nearest" });
+      }
+    });
+    observer.observe(history);
+    return () => observer.disconnect();
+  }, []);
 
   function changeOpen(nextOpen: boolean) {
-    setAdvanced(null);
+    setAdvanced(false);
     setOpen(nextOpen);
   }
 
@@ -34,6 +47,7 @@ export function WeekPicker({
     <Popover.Close key={key} asChild>
       <button
         type="button"
+        ref={key === week ? selectedWeek : undefined}
         data-week-key={key}
         aria-current={key === week ? "true" : undefined}
         onClick={() => onSelect(key)}
@@ -61,6 +75,11 @@ export function WeekPicker({
           aria-label="Available weeks"
           sideOffset={6}
           collisionPadding={8}
+          onOpenAutoFocus={(event) => {
+            if (!selectedWeek.current) return;
+            event.preventDefault();
+            selectedWeek.current.focus();
+          }}
         >
           <div className="week-options-heading">
             <span data-this-week-heading>This week</span>
@@ -69,19 +88,18 @@ export function WeekPicker({
           {pastWeeks.length > 0 && (
             <>
               <div className="week-options-divider" />
-              <div className="week-options-history">{pastWeeks.map(option)}</div>
+              <div className="week-options-history" ref={observeHistory}>
+                {pastWeeks.map(option)}
+              </div>
             </>
           )}
           <button
             type="button"
             className="week-options-more"
             aria-label="More week options"
-            aria-expanded={advanced !== null}
+            aria-expanded={advanced}
             aria-controls={advanced ? "entries-other-weeks" : undefined}
-            onClick={(event) => {
-              const activation = event.detail > 0 ? "pointer" : "instant";
-              setAdvanced((current) => current ? null : activation);
-            }}
+            onClick={() => setAdvanced((current) => !current)}
           >
             <Icon glyph={Ellipsis} />
           </button>
@@ -89,7 +107,6 @@ export function WeekPicker({
             <div
               id="entries-other-weeks"
               className="week-options-advanced"
-              data-pointer-opened={advanced === "pointer" || undefined}
             >
               <button type="button" aria-label="Previous week" onClick={() => onShift(-7)}>
                 <Icon glyph={ChevronLeft} />

@@ -49,6 +49,28 @@ async function holdDashboardReads(page: Page) {
   return { entries, stats };
 }
 
+for (const [width, bannerHeight] of [[390, 44], [1440, 32]]) {
+  test(`Mock Mode reserves the banner before hydration at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    const scripts = Promise.withResolvers<void>();
+    await page.route("**/_next/static/chunks/*.js", async (route) => {
+      await scripts.promise;
+      await route.continue();
+    });
+    const header = page.locator(".topbar");
+    try {
+      await page.goto("/", { waitUntil: "commit" });
+      await expect(page.locator(".app")).toHaveCSS("margin-top", `${bannerHeight}px`);
+      await expect(page.getByRole("button", { name: "Exit Mock Mode" })).toHaveCount(0);
+      expect((await header.boundingBox())?.y).toBe(bannerHeight);
+    } finally {
+      scripts.resolve();
+    }
+    await expect(page.getByRole("button", { name: "Exit Mock Mode" })).toBeVisible();
+    expect((await header.boundingBox())?.y).toBe(bannerHeight);
+  });
+}
+
 for (const width of [390, 1280]) {
   test.describe(`dashboard layout at ${width}px`, () => {
     test.use({ viewport: { width, height: 850 }, colorScheme: width === 390 ? "dark" : "light" });

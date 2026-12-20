@@ -123,3 +123,29 @@ describe('mock entries — daysAgo local-date semantics', () => {
     expect(created.id).toBe(previousMax + 1);
   });
 });
+import { mockAddEntries, mockDeleteEntry, mockGetEntries, mockUpdateEntry } from './mock';
+
+it('recalculates a Split Entry remainder by original Entry ID and retries the original intent', async () => {
+  const base = { date: '2026-02-01', tag: 'FOOD', direction: 'O' as const, description: 'Remainder test' };
+  const payloads = [
+    { ...base, amount: 10.25 },
+    { ...base, amount: 3, amountExpression: '=SUM(1,1.5)' },
+    { ...base, amount: 7, remainder: { total: 20 } },
+  ];
+  const [first, second, remainder] = await mockAddEntries(payloads, 'remainder-test');
+  expect(remainder).toMatchObject({ amount: 7, remainder: { total: 20, originalIds: [first.id, second.id], linkedIds: [first.id, second.id] } });
+  const readRemainder = async () => (await mockGetEntries()).find(({ id }) => id === remainder.id);
+  await mockUpdateEntry(first.id, { amount: 5.5, date: '2026-03-01' });
+  expect((await readRemainder())?.amount).toBe(12);
+  expect((await mockAddEntries(payloads, 'remainder-test')).map(({ id }) => id)).toEqual([first.id, second.id, remainder.id]);
+  await mockUpdateEntry(remainder.id, { remainder: { total: 20, linkedIds: [second.id] } });
+  expect((await readRemainder())?.amount).toBe(17);
+  await mockUpdateEntry(remainder.id, { remainder: { total: 20, linkedIds: [first.id, second.id] } });
+  await mockDeleteEntry(first.id);
+  expect((await readRemainder())?.amount).toBe(17);
+  await expect(Promise.resolve().then(() => mockAddEntries(payloads, 'remainder-test'))).rejects.toThrow();
+  await expect(Promise.resolve().then(() => mockAddEntries(payloads.slice(1), 'remainder-test'))).rejects.toThrow();
+  await mockDeleteEntry(second.id);
+  expect((await readRemainder())?.amount).toBe(20);
+  await mockDeleteEntry(remainder.id);
+});

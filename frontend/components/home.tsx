@@ -26,10 +26,10 @@ export function Home() {
         role="status"
         aria-label="Loading your money sheet"
       >
-        <div className="page-heading">
+        <div className="page-heading" key="heading">
           <h1 aria-hidden="true"><span className="skeleton-title" /></h1>
         </div>
-        <div className="columns">
+        <div className="columns" key="columns">
           <div>
             <div className="hero card-hero">
               <div className="home-card-label"><span className="skeleton-label" /></div>
@@ -83,23 +83,24 @@ export function Home() {
   const date = latestEntryDate(store.entries);
   const entriesHref = "/entries/";
   const onHand = store.homeMaster.onHand;
+  const onHandAmount = peso(onHand, store.config.currency);
   return (
     <div className="home home-screen">
       {store.error && (
         <LoadError message={store.error} retry={() => void store.retrySync()} />
       )}
-      <div className="page-heading">
+      <div className="page-heading" key="heading">
         <h1>
-          {store.config.nickname ? `Hi, ${store.config.nickname}.` : "Hi!"}
+          {store.config.nickname ? <>Hi, <bdi>{store.config.nickname}</bdi>.</> : "Hi!"}
         </h1>
       </div>
-      <div className="columns">
+      <div className="columns" key="columns">
         <div>
           <section className="hero card-hero rounded-[var(--radius-lg)]">
             <div className="home-card-label">On hand</div>
-            <div className="hero-amount">
+            <div className="hero-amount" data-long={onHandAmount.length >= 16 || undefined}>
               <span className={onHand < 0 ? "home-money-negative" : undefined}>
-                {peso(onHand, store.config.currency)}
+                {onHandAmount}
               </span>
             </div>
           </section>

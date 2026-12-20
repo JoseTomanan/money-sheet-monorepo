@@ -119,6 +119,11 @@ function SettingsPanel() {
     localStorage.setItem("theme-preference", value);
     document.documentElement.classList.toggle("theme-dark", value === "dark");
     document.documentElement.classList.toggle("theme-light", value === "light");
+    const chrome = document.querySelector<HTMLMetaElement>("#app-theme-color");
+    if (chrome) {
+      chrome.content = getComputedStyle(document.documentElement).getPropertyValue("--app-bg").trim();
+      chrome.media = value === "system" ? "not all" : "all";
+    }
   }
   return (
     <Dialog.Root
@@ -231,6 +236,8 @@ function SettingsPanel() {
                   <input
                     id="settings-gas-url"
                     placeholder="https://script.google.com/macros/s/…/exec"
+                    inputMode="url"
+                    autoCapitalize="none"
                     autoComplete="off"
                     autoCorrect="off"
                     spellCheck={false}
@@ -245,8 +252,11 @@ function SettingsPanel() {
                     <input
                       id="settings-secret"
                       type={showSecret ? "text" : "password"}
+                      autoCapitalize="none"
                       autoComplete="current-password"
+                      autoCorrect="off"
                       placeholder="your-api-secret"
+                      spellCheck={false}
                       value={secret}
                       onChange={(event) => setSecret(event.target.value)}
                     />
@@ -268,7 +278,7 @@ function SettingsPanel() {
               >
                 <span aria-live="polite">{saving ? "Checking…" : "Save"}</span>
               </button>
-              {error && <p className="settings-error" role="alert">{error}</p>}
+              <p className="settings-error" role={error ? "alert" : undefined}>{error}</p>
               {env?.connections.connection.current && (
                 <button
                   type="button"
@@ -293,7 +303,8 @@ function SettingsPanel() {
                       .catch(() => setError("Could not copy setup link."));
                   }}
                 >
-                  {copied ? "Copied!" : "Copy setup link"}
+                  <span className="settings-copy-size" aria-hidden="true">Copy setup link</span>
+                  <span aria-live="polite">{copied ? "Copied!" : "Copy setup link"}</span>
                 </button>
               )}
               {financial?.legacyWork && env?.connections.connection.current && (
@@ -386,6 +397,9 @@ function SettingsPanel() {
 function MockBanner() {
   const env = useConnectionEnvironment();
   useFinancial();
+  useEffect(() => {
+    if (env) document.documentElement.removeAttribute("data-initial-mock");
+  }, [env]);
   return env?.connections.mockMode.current ? (
     <div className="banner">
       <span>Mock mode</span>
@@ -424,15 +438,15 @@ function HeaderContext({
     );
   }
   if (coldError) return null;
-  if (pathname === "/") {
-    return loading
-      ? <span className="home-context-placeholder" aria-hidden="true" />
-      : <span>{month}</span>;
+  if (pathname === "/" || pathname === "/summary/" || pathname === "/summary") {
+    return (
+      <span className="header-context">
+        {loading
+          ? <span className="home-context-placeholder" aria-hidden="true" />
+          : pathname === "/" ? month : "Funds health"}
+      </span>
+    );
   }
-  if (pathname === "/summary/" || pathname === "/summary")
-    return loading
-      ? <span className="home-context-placeholder" aria-hidden="true" />
-      : <span>Funds health</span>;
   return (
     <Link className="summary-route-link" href="/summary/" aria-label="Back to Summary">
       <Icon glyph={ChevronLeft} size="inline" />

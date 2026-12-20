@@ -22,7 +22,9 @@ import { WeekPicker } from "./week-picker";
 import { useDesktopLayout } from "../lib/use-desktop-layout";
 import "./entries-ledger.css";
 
-const weekScrollPositions = new Map<string, number>();
+const ENTRY_BATCH = 100;
+const entryCount = new Intl.NumberFormat("en-PH");
+const weekScrollPositions = new Map<string, { top: number; limit?: number }>();
 const entriesPath = `${process.env.NEXT_PUBLIC_PAGES_BASE_PATH ?? ""}/entries`;
 
 export function Entries() {
@@ -41,6 +43,7 @@ export function Entries() {
   const [week, setWeek] = useState("");
   const [direction, setDirection] = useState<"all" | "I" | "O">("all");
   const [category, setCategory] = useState("");
+  const [paging, setPaging] = useState<{ filter: string; limit: number }>();
 
   const [selected, setSelected] = useState<Set<number>>(new Set());
   const [selectionBarMotion, setSelectionBarMotion] = useState(false);
@@ -55,53 +58,16 @@ export function Entries() {
     const scrollOwner = view.current?.closest<HTMLElement>(".app");
     if (!scrollOwner) return;
     const trackScroll = () => {
-      weekScrollPositions.set(week, scrollOwner.scrollTop);
+      weekScrollPositions.set(week, {
+        ...weekScrollPositions.get(week),
+        top: scrollOwner.scrollTop,
+      });
     };
-    scrollOwner.scrollTop = weekScrollPositions.get(week) ?? 0;
+    scrollOwner.scrollTop = weekScrollPositions.get(week)?.top ?? 0;
     trackScroll();
     scrollOwner.addEventListener("scroll", trackScroll, { passive: true });
     return () => scrollOwner.removeEventListener("scroll", trackScroll);
   }, [hasSnapshot, week]);
-  useEffect(() => {
-    const navigate = (event: KeyboardEvent) => {
-      if (
-        shell.activeOverlay ||
-        weekPickerOpen ||
-        event.altKey ||
-        event.ctrlKey ||
-        event.metaKey ||
-        event.shiftKey ||
-        event.repeat
-      )
-        return;
-      const target = event.target as HTMLElement;
-      if (target.closest("input, textarea, select, [contenteditable=true]"))
-        return;
-      if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
-      const rows = Array.from(
-        document.querySelectorAll<HTMLElement>("[data-entry-row]"),
-      );
-      if (!rows.length) return;
-      event.preventDefault();
-      const index = rows.indexOf(document.activeElement as HTMLElement);
-      const next =
-        index < 0
-          ? event.key === "ArrowDown"
-            ? 0
-            : rows.length - 1
-          : Math.max(
-              0,
-              Math.min(
-                rows.length - 1,
-                index + (event.key === "ArrowDown" ? 1 : -1),
-              ),
-            );
-      rows[next].focus();
-      rows[next].scrollIntoView({ block: "nearest" });
-    };
-    window.addEventListener("keydown", navigate);
-    return () => window.removeEventListener("keydown", navigate);
-  }, [shell.activeOverlay, weekPickerOpen]);
   useEffect(() => {
     const read = () => {
       const url = new URL(window.location.href);
@@ -160,17 +126,27 @@ export function Entries() {
     .filter(Boolean)
     .sort()
     .reverse();
-  const dateGroups = groupEntriesByDate(entries);
+  const filter = `${week}:${direction}:${category}`;
+  const unfiltered = direction === "all" && !category;
+  const savedLimit = unfiltered ? weekScrollPositions.get(week)?.limit : undefined;
+  const limit = paging?.filter === filter ? paging.limit : savedLimit ?? ENTRY_BATCH;
+  const visibleGroups: { group: typeof entries; limit: number }[] = [];
+  let remaining = limit;
+  for (const group of groupEntriesByDate(entries)) {
+    if (remaining <= 0) break;
+    visibleGroups.push({ group, limit: remaining });
+    remaining -= group.length;
+  }
   const eligibleIds = eligibleBulkEntryIds(store);
-  const visibleEligibleIds = entries
+  const filteredEligibleIds = entries
     .map(({ id }) => id)
     .filter((id) => eligibleIds.has(id));
   const selectedIds = selectMode
     ? [...eligibleIds].filter((id) => selected.has(id))
     : [];
   const allSelected =
-    visibleEligibleIds.length > 0 && visibleEligibleIds.every((id) => selected.has(id));
-  const selectVisible = () => setSelected(new Set(visibleEligibleIds));
+    filteredEligibleIds.length > 0 && filteredEligibleIds.every((id) => selected.has(id));
+  const selectFiltered = () => setSelected(new Set(filteredEligibleIds));
   const toggle = (id: number) =>
     setSelected((old) => {
       const next = new Set(old);
@@ -188,6 +164,65 @@ export function Entries() {
       selectButton.current,
     );
   };
+  const showMore = () => {
+    const nextId = entries[limit]?.id;
+    const nextLimit = limit + ENTRY_BATCH;
+    const position = weekScrollPositions.get(week);
+    if (unfiltered && position) {
+      weekScrollPositions.set(week, { ...position, limit: nextLimit });
+    }
+    setPaging({ filter, limit: nextLimit });
+    if (nextId === undefined) return;
+    requestAnimationFrame(() => {
+      const row = view.current?.querySelector<HTMLElement>(`[data-entry-row="${nextId}"]`);
+      row?.focus({ preventScroll: true });
+      row?.scrollIntoView({ block: "nearest" });
+    });
+  };
+  useEffect(() => {
+    const navigate = (event: KeyboardEvent) => {
+      if (
+        shell.activeOverlay ||
+        weekPickerOpen ||
+        event.altKey ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.shiftKey ||
+        event.repeat
+      )
+        return;
+      const target = event.target as HTMLElement;
+      if (target.closest("input, textarea, select, [contenteditable=true]"))
+        return;
+      if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+      const rows = Array.from(
+        view.current?.querySelectorAll<HTMLElement>("[data-entry-row]") ?? [],
+      );
+      if (!rows.length) return;
+      event.preventDefault();
+      const index = rows.indexOf(document.activeElement as HTMLElement);
+      if (event.key === "ArrowDown" && index === rows.length - 1 && entries.length > limit) {
+        showMore();
+        return;
+      }
+      const next =
+        index < 0
+          ? event.key === "ArrowDown"
+            ? 0
+            : rows.length - 1
+          : Math.max(
+              0,
+              Math.min(
+                rows.length - 1,
+                index + (event.key === "ArrowDown" ? 1 : -1),
+              ),
+            );
+      rows[next].focus();
+      rows[next].scrollIntoView({ block: "nearest" });
+    };
+    window.addEventListener("keydown", navigate);
+    return () => window.removeEventListener("keydown", navigate);
+  });
   const isPointerAction = (event?: MouseEvent<HTMLButtonElement>) =>
     Boolean(event?.nativeEvent.isTrusted && event.detail > 0);
   const cancel = (event?: MouseEvent<HTMLButtonElement>) => {
@@ -229,7 +264,7 @@ export function Entries() {
         event.key.toLowerCase() === "a"
       ) {
         event.preventDefault();
-        selectVisible();
+        selectFiltered();
       } else if (
         !event.altKey &&
         !event.ctrlKey &&
@@ -275,6 +310,11 @@ export function Entries() {
       onShift={shiftWeek}
     />
   );
+  const moreEntries = entries.length > limit && (
+    <button type="button" className="entries-more" onClick={showMore}>
+      Show more entries
+    </button>
+  );
   return (
     <div className="entries-view" ref={view}>
       {!desktop && weekSlot && createPortal(weekPicker, weekSlot)}
@@ -292,7 +332,7 @@ export function Entries() {
         >
           Cancel
         </button>
-        <span className="bulk-selected-count">{selectedIds.length} selected</span>
+        <span className="bulk-selected-count">{entryCount.format(selectedIds.length)} selected</span>
         <button
           ref={bulkDeleteButton}
           className="bulk-delete-action"
@@ -306,7 +346,7 @@ export function Entries() {
       <div className="entries-heading">
         <div className="entries-title">
           <h1>Entries</h1>
-          <span className="entries-count">{entries.length}</span>
+          <span className="entries-count">{entryCount.format(entries.length)}</span>
         </div>
         <button
           className="entries-redistribute"
@@ -356,7 +396,7 @@ export function Entries() {
           <button
             className="bulk-select-all"
             data-all-selected={allSelected || undefined}
-            onClick={allSelected ? () => setSelected(new Set()) : selectVisible}
+            onClick={allSelected ? () => setSelected(new Set()) : selectFiltered}
           >
             {allSelected ? "Clear all" : "Select all"}
           </button>
@@ -398,7 +438,7 @@ export function Entries() {
                 aria-label="Category"
               >
                 <button aria-pressed={!category} onClick={() => setCategory("")}>
-                  All <span>{directionEntries.length}</span>
+                  All <span>{entryCount.format(directionEntries.length)}</span>
                 </button>
                 {CATEGORY_ORDER.filter((key) =>
                   Object.hasOwn(store.categories, key) &&
@@ -419,9 +459,9 @@ export function Entries() {
                     {CATEGORIES[key].label}{" "}
                     <span>
                       {
-                        directionEntries.filter(
+                        entryCount.format(directionEntries.filter(
                           (entry) => entry.mainCategory === key,
-                        ).length
+                        ).length)
                       }
                     </span>
                   </button>
@@ -431,21 +471,31 @@ export function Entries() {
           </div>
         </div>
         {desktop ? (
-          <EntriesLedger
-            groups={dateGroups}
-            currency={store.config.currency}
-            eligibleIds={eligibleIds}
-            selectedIds={selected}
-            syncingIds={new Set([...store.localIds, ...store.busyIds])}
-            selectMode={selectMode}
-            emptyMessage={direction !== "all" || category
-              ? "No Entries match these filters."
-              : "No Entries this week."}
-            onEntry={activateEntry}
-          />
+          <div className="entries-list">
+            <EntriesLedger
+              groups={visibleGroups}
+              currency={store.config.currency}
+              eligibleIds={eligibleIds}
+              selectedIds={selected}
+              syncingIds={new Set([...store.localIds, ...store.busyIds])}
+              selectMode={selectMode}
+              emptyMessage={direction !== "all" || category
+                ? "No Entries match these filters."
+                : "No Entries this week."}
+              onEntry={activateEntry}
+            />
+            {moreEntries}
+          </div>
         ) : <div className="entries-list">
           <div className="entries-date-groups">
-            {dateGroups.map((group) => {
+            {week && entries.length === 0 && (
+              <p className="entries-empty">
+                {direction === "all" && !category
+                  ? "No entries this week."
+                  : "No entries match these filters this week."}
+              </p>
+            )}
+            {visibleGroups.map(({ group, limit: groupLimit }) => {
               const positions = splitRunPositions(group);
               return (
                 <div
@@ -453,7 +503,7 @@ export function Entries() {
                   data-date-group={group[0].date}
                   key={group[0].date}
                 >
-                  {group.map((entry, i) => {
+                  {group.slice(0, groupLimit).map((entry, i) => {
                     const eligible = eligibleIds.has(entry.id);
                     const checked = eligible && selected.has(entry.id);
                     return (
@@ -494,6 +544,7 @@ export function Entries() {
                 </div>
               );
             })}
+            {moreEntries}
             {week && !selectMode && (
               <button
                 className={

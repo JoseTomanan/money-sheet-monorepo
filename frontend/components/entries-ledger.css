@@ -1,0 +1,57 @@
+.entries-ledger {
+  overflow-x: auto;
+  border-radius: var(--radius-md);
+  background: var(--card);
+  box-shadow: var(--shadow-card);
+}
+
+.entries-ledger table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.entries-ledger :is(th, td) {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.entries-ledger tbody:last-child tr:last-child td {
+  border-bottom: 0;
+}
+
+.entries-ledger :is(time, .ledger-direction, .ledger-amount) {
+  white-space: nowrap;
+}
+
+.entries-ledger .ledger-amount {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.entries-ledger .ledger-entry-action,
+.entries-ledger .ledger-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.entries-ledger .ledger-entry-action {
+  text-align: left;
+}
+
+.entries-ledger :is(.ledger-entry-state, .ledger-empty) {
+  color: var(--muted-foreground);
+}
+
+.entries-ledger .ledger-entry-state {
+  font-size: 12px;
+}
+
+.entries-ledger .ledger-empty {
+  text-align: center;
+}
+
+.entries-ledger + .entries-more {
+  margin-top: 8px;
+}

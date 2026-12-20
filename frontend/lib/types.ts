@@ -68,7 +68,7 @@ export interface GatewayAdapter {
   getStats(): Promise<StatsData>;
   addEntry(payload: AddEntryPayload, mutationId?: string): Promise<Entry>;
   addEntries(payloads: AddEntryPayload[], mutationId?: string): Promise<Entry[]>;
-  updateEntry(id: number, patch: UpdateEntryPatch): Promise<void>;
+  updateEntry(id: number, patch: UpdateEntryPatch): Promise<Entry | void>;
   deleteEntry(id: number): Promise<void>;
   validateConnection(gasUrl: string, apiSecret: string): Promise<void>;
 }

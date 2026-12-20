@@ -62,6 +62,19 @@ test("pointer opening starts from the bottom while keyboard opens immediately", 
   await expect(dialog).not.toHaveAttribute("data-entry-motion", "pointer");
 });
 
+test("Escape closes pointer-opened Add Entry without a slide", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/");
+  const add = page.getByRole("button", { name: "Add entry", exact: true });
+  await add.click();
+  const dialog = page.getByRole("dialog", { name: "Add entry" });
+  const sheet = await dialog.elementHandle();
+  await page.keyboard.press("Escape");
+  expect(await sheet.evaluate((node) => node.style.pointerEvents)).not.toBe("none");
+  await expect(dialog).toBeHidden();
+  await expect(add).toBeFocused();
+});
+
 test("pointer Cancel takes over when a short Add Entry pull is settling", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.goto("/");
@@ -75,8 +88,7 @@ test("pointer Cancel takes over when a short Add Entry pull is settling", async 
       document.addEventListener("pointerup", () => {
         // Cancel right after release, before Playwright waits for the moving sheet to settle.
         const cancel = sheet.querySelector<HTMLButtonElement>(".form-sheet-header button")!;
-        cancel.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
-        cancel.click();
+        cancel.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 }));
         requestAnimationFrame(() => resolve((sheet as HTMLElement).style.transform));
       }, { once: true });
     }),
@@ -170,6 +182,24 @@ test("reduced motion uses opacity for button-driven Add and Sync", async ({
   const sync = page.getByRole("dialog", { name: "Sync status" });
   await expect(sync).toHaveCSS("transition-property", "opacity");
   await expect(sync).toHaveCSS("transition-duration", "0.08s");
+});
+
+test("reduced motion keeps Add Entry stationary after releasing an upward pull", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const add = page.getByRole("button", { name: "Add entry", exact: true });
+  const { x, y, width, height } = (await add.boundingBox())!;
+  await page.mouse.move(x + width / 2, y + height / 2);
+  await page.mouse.down();
+  await page.mouse.move(x + width / 2, y + height / 2 - 100);
+  const preview = page.locator("[data-entry-preview]");
+  await expect(preview).toBeVisible();
+  await page.mouse.up();
+  const dialog = page.getByRole("dialog", { name: "Add entry" });
+  await expect(preview).toBeHidden();
+  await expect(dialog).toHaveCSS("transition-property", "opacity");
+  await expect(dialog).toHaveCSS("transition-duration", "0.08s");
+  await expect(dialog).toHaveCSS("transform", "none");
 });
 
 test("lost pointer capture cancels the preview and does not open", async ({

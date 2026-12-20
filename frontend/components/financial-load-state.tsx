@@ -1,9 +1,11 @@
 "use client";
 import { useShell } from "../lib/shell-contract";
 import { useFinancial } from "../lib/financial";
+import { useDesktopLayout } from "../lib/use-desktop-layout";
 import "./financial-load-state.css";
 
 export function EntriesLoading() {
+  const desktop = useDesktopLayout();
   return (
     <div
       className="entries-view loading-entries"
@@ -21,6 +23,11 @@ export function EntriesLoading() {
       <div className="entries-body" aria-hidden="true">
         <div className="entries-filter-panel">
           <div className="entries-filters">
+            {desktop && (
+              <span className="entries-week-placeholder">
+                <span className="home-context-placeholder" />
+              </span>
+            )}
             <div className="entries-direction">
               {[24, 52, 48].map((width) => (
                 <span className="loading-filter-option" key={width}>

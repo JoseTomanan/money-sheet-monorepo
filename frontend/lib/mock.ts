@@ -15,18 +15,23 @@ import { CATEGORY_MAP } from "./theme";
 import { getMainCategory } from "./domain";
 import { today } from "./format";
 import { createMutationId } from "./mutationId";
+import { mockStressData, type MockFixture } from "./mock-stress-data";
 import {
   dispatch,
   type ApiResponse,
   type DispatchDeps,
 } from "../../clasp/src/lib/application/dispatch";
 import {
+  IO_AMOUNT_FORMULA,
+  IO_CREATION_NOTE,
   applicationEntryRepository,
   listEntries,
   type EntryFields,
   type IoRepository,
   type IoRow,
 } from "../../clasp/src/lib/infrastructure/entryRepository";
+import { parseManualAmount, readAmountExpression } from "../../clasp/src/lib/domain/amountExpression";
+import { readRemainder, remainderAmount } from "../../clasp/src/lib/domain/remainder";
 
 import { createEntryApplication } from "../../clasp/src/lib/application/entries";
 
@@ -99,11 +104,29 @@ const MOCK_SECRET = "mock-mode-dispatch-secret";
 class MockIoRepository implements IoRepository {
   private entryIdHighWater: number;
 
-  constructor(private readonly rows: IoRow[]) {
+  constructor(
+    private readonly rows: IoRow[],
+    private readonly categories: typeof CATEGORY_MAP,
+  ) {
     this.entryIdHighWater = rows.reduce((max, row) => Math.max(max, Number(row[6]) || 0), 0);
   }
 
   readRows(): IoRow[] {
+    if (!this.rows.some((row) => row[IO_AMOUNT_FORMULA])) return this.rows;
+    const amounts = new Map<number, number>();
+    for (const row of this.rows) {
+      const formula = String(row[IO_AMOUNT_FORMULA] ?? "");
+      const expression = readAmountExpression(formula);
+      if (expression !== undefined) {
+        const result = parseManualAmount(expression);
+        if ("value" in result) row[5] = result.value;
+      }
+      if (!readRemainder(formula)) amounts.set(Number(row[6]), Number(row[5]));
+    }
+    for (const row of this.rows) {
+      const remainder = readRemainder(String(row[IO_AMOUNT_FORMULA] ?? ""));
+      if (remainder) row[5] = remainderAmount(remainder.total, remainder.linkedIds.map((id) => amounts.get(id) ?? 0));
+    }
     return this.rows;
   }
 
@@ -121,9 +144,13 @@ class MockIoRepository implements IoRepository {
     if (fields.tag !== undefined) row[1] = fields.tag;
     if (fields.description !== undefined) row[3] = fields.description;
     if (fields.direction !== undefined) row[4] = fields.direction;
-    if (fields.amount !== undefined) row[5] = fields.amount;
+    if (fields.amount !== undefined) {
+      row[IO_AMOUNT_FORMULA] = typeof fields.amount === "string" ? fields.amount : undefined;
+      row[5] = fields.amount;
+    }
     if (fields.id !== undefined) row[6] = fields.id;
     if (fields.mutationId !== undefined) row[7] = fields.mutationId;
+    if (fields.creationNote !== undefined) row[IO_CREATION_NOTE] = fields.creationNote;
   }
 
   deleteRow(sheetRow: number): void {
@@ -136,7 +163,7 @@ class MockIoRepository implements IoRepository {
 
   resolveMainCategory(sheetRow: number): string {
     const row = this.rows[sheetRow - 2];
-    const mainCategory = getMainCategory(String(row[1]), CATEGORY_MAP);
+    const mainCategory = getMainCategory(String(row[1]), this.categories);
     row[2] = mainCategory;
     return mainCategory;
   }
@@ -155,29 +182,41 @@ function seedRow(entry: Entry): IoRow {
   ];
 }
 
-const repository = new MockIoRepository(seedEntries.map(seedRow));
+const demo = { entries: seedEntries, categories: CATEGORY_MAP, config: { currency: "₱" } };
 
-function readEntries(): Entry[] {
-  return listEntries(repository, String);
+function createMockState({ entries, categories, config }: typeof demo) {
+  const repository = new MockIoRepository(entries.map(seedRow), categories);
+  const entryApplication = createEntryApplication({
+    repository: applicationEntryRepository(repository, String),
+    getCategories: () => categories,
+    transact: (work) => work(applicationEntryRepository(repository, String)),
+  });
+  const deps: DispatchDeps = {
+    secret: MOCK_SECRET,
+    getCategories: () => categories,
+    addEntry: entryApplication.add,
+    addEntries: entryApplication.addMany,
+    updateEntry: entryApplication.update,
+    deleteEntry: entryApplication.remove,
+  };
+  return { repository, categories, config, deps };
 }
 
-const entryApplication = createEntryApplication({
-  repository: applicationEntryRepository(repository, String),
-  getCategories: () => CATEGORY_MAP,
-  transact: (work) => work(applicationEntryRepository(repository, String)),
-});
+let state = createMockState(demo);
+let activeFixture: MockFixture = "demo";
 
-const mockDeps: DispatchDeps = {
-  secret: MOCK_SECRET,
-  getCategories: () => CATEGORY_MAP,
-  addEntry: entryApplication.add,
-  addEntries: entryApplication.addMany,
-  updateEntry: entryApplication.update,
-  deleteEntry: entryApplication.remove,
-};
+export function selectMockFixture(fixture: MockFixture) {
+  if (process.env.NODE_ENV !== "development" || fixture === activeFixture) return;
+  activeFixture = fixture;
+  state = createMockState(fixture === "demo" ? demo : mockStressData(fixture, daysAgo, CATEGORY_MAP));
+}
+
+function readEntries(): Entry[] {
+  return listEntries(state.repository, String);
+}
 
 function mutate(action: string, body: Record<string, unknown>): ApiResponse {
-  return dispatch({ action, secret: MOCK_SECRET, body }, mockDeps);
+  return dispatch({ action, secret: MOCK_SECRET, body }, state.deps);
 }
 
 function unwrapMutation<T>(response: ApiResponse, field: "entry" | "entries"): T {
@@ -191,7 +230,7 @@ export function mockGetEntries(): Promise<Entry[]> {
 }
 
 export function mockGetCategories(): Promise<import("./types").CategoryMap> {
-  return Promise.resolve(structuredClone(CATEGORY_MAP));
+  return Promise.resolve(structuredClone(state.categories));
 }
 
 export function mockGetMaster(): Promise<MasterRow> {
@@ -199,7 +238,7 @@ export function mockGetMaster(): Promise<MasterRow> {
   const totalIn = entries.filter(e => e.direction === "I").reduce((s, e) => s + e.amount, 0);
   const totalOut = entries.filter(e => e.direction === "O").reduce((s, e) => s + e.amount, 0);
   const budgets: Record<string, number> = {};
-  for (const cat of Object.keys(CATEGORY_MAP)) {
+  for (const cat of Object.keys(state.categories)) {
     const inc = entries.filter(e => e.direction === "I" && e.mainCategory === cat).reduce((s, e) => s + e.amount, 0);
     const out = entries.filter(e => e.direction === "O" && e.mainCategory === cat).reduce((s, e) => s + e.amount, 0);
     budgets[cat] = inc - out;
@@ -221,10 +260,10 @@ export function mockAddEntries(payloads: AddEntryPayload[], mutationId = createM
   ));
 }
 
-export function mockUpdateEntry(id: number, patch: UpdateEntryPatch): Promise<void> {
+export function mockUpdateEntry(id: number, patch: UpdateEntryPatch): Promise<Entry | void> {
   const response = mutate("updateEntry", { id, ...patch });
   if (response.ok === false) return Promise.reject(new Error(response.message));
-  return Promise.resolve();
+  return Promise.resolve("entry" in response ? response.entry : undefined);
 }
 
 export function mockDeleteEntry(id: number): Promise<void> {
@@ -234,7 +273,7 @@ export function mockDeleteEntry(id: number): Promise<void> {
 }
 
 export function mockGetConfig(): Promise<Config> {
-  return Promise.resolve({ currency: "₱" });
+  return Promise.resolve({ ...state.config });
 }
 
 // ---------------------------------------------------------------------------
@@ -291,7 +330,7 @@ export function mockGetStats(): Promise<StatsData> {
   const currentMonth = monthKey(today());
   const todayDay = dayOfMonth(today());
 
-  const categoryMonthChange: CategoryMonthChange[] = Object.keys(CATEGORY_MAP).map((category) => {
+  const categoryMonthChange: CategoryMonthChange[] = Object.keys(state.categories).map((category) => {
     const incoming = entries
       .filter(e => e.direction === "I" && e.mainCategory === category && monthKey(e.date) === currentMonth)
       .reduce((s, e) => s + e.amount, 0);
@@ -331,7 +370,7 @@ export function mockGetStats(): Promise<StatsData> {
 
   const windowCategorySpend: WindowCategorySpend[] = STATS_WINDOWS.flatMap((window) => {
     const start = windowStart(window);
-    return Object.keys(CATEGORY_MAP).map((category) => {
+    return Object.keys(state.categories).map((category) => {
       const outgoing = entries
         .filter(e => e.direction === "O" && e.mainCategory === category && e.date >= start && e.date <= todayStr)
         .reduce((s, e) => s + e.amount, 0);

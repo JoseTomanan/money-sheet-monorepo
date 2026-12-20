@@ -123,6 +123,10 @@
   outline: none;
 }
 
+@media (any-pointer: coarse) {
+  .settings-fields input { font-size: 16px; }
+}
+
 .settings-fields input:focus-visible {
   outline: none;
 }
@@ -192,6 +196,7 @@
 }
 
 .settings-error {
+  min-block-size: 2lh;
   margin: 12px 0 0;
   color: var(--destructive);
   font-size: 13px;
@@ -199,6 +204,8 @@
 }
 
 .settings-copy {
+  display: inline-grid;
+  place-items: center;
   min-height: 44px;
   margin-top: 8px;
   padding: 0 12px;
@@ -211,6 +218,9 @@
   font-weight: 500;
   cursor: pointer;
 }
+
+.settings-copy > span { grid-area: 1 / 1; }
+.settings-copy-size { visibility: hidden; }
 
 .settings-keyboard {
   margin-bottom: 24px;
@@ -420,9 +430,9 @@ body:has(.settings-gate) .app {
   z-index: 201;
   top: 50%;
   left: 50%;
-  width: calc(100% - 32px);
+  width: calc(100% - 32px - 2 * max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)));
   max-width: 400px;
-  max-height: calc(100dvh - 32px);
+  max-height: calc(100dvh - 32px - 2 * max(env(safe-area-inset-top, 0px), env(safe-area-inset-bottom, 0px)));
   overflow-y: auto;
   transform: translate(-50%, -50%);
   border-radius: var(--radius-xl);

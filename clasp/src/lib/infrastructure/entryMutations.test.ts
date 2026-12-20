@@ -36,6 +36,10 @@ function liveCaller() {
         if (persistenceError) throw persistenceError;
         return rows.slice(row - 2, row - 2 + count).map((values) => values.map((value, index) => index === 2 ? "FOOD" : value).slice(col - 2, col - 2 + width));
       },
+      getFormulas: () => Array.from({ length: count }, () => [""]),
+      getNotes: () => Array.from({ length: count }, () => [""]),
+      setNotes: () => { expect(locked).toBe(true); },
+      clearNote: () => { expect(locked).toBe(true); },
       getValue: () => { rows[row - 2][2] = "FOOD"; return "FOOD"; },
       setValues: (values: unknown[][]) => {
         expect(locked).toBe(true);
@@ -106,7 +110,7 @@ it("live caller preserves single and ordered batch replay, mismatches, and atomi
   expect(live.call("addEntry", { ...single, amount: 101 })).toMatchObject({ ok: false, code: "validation" });
   const batch = { entries: [first, second], mutationId: "batch" };
   const result = live.call("addEntries", batch);
-  expect(result).toMatchObject({ ok: true, entries: [{ id: 3, row: 4 }, { id: 4, row: 3 }] });
+  expect(result).toMatchObject({ ok: true, entries: [{ id: 3, row: 5 }, { id: 4, row: 3 }] });
   const replay = live.call("addEntries", batch);
   expect(replay).toMatchObject({ ok: true, entries: [
     { id: 3, date: first.date, description: first.description, amount: first.amount, mainCategory: "FOOD" },
@@ -116,5 +120,7 @@ it("live caller preserves single and ordered batch replay, mismatches, and atomi
   expect(live.call("addEntries", { ...batch, mutationId: "single" })).toMatchObject({ ok: false, code: "validation" });
   expect(live.call("addEntries", { ...batch, entries: [first, { ...second, amount: 51 }] })).toMatchObject({ ok: false, code: "validation" });
   expect(live.call("addEntries", { ...batch, mutationId: "invalid", entries: [first, { ...second, tag: "Dining" }] })).toMatchObject({ ok: false, code: "validation" });
+  expect(live.call("addEntries", { ...batch, mutationId: "invalid-formula", entries: [first, { ...second, amountExpression: "=1/0" }] })).toMatchObject({ ok: false, code: "validation" });
+  expect(live.call("addEntries", { ...batch, mutationId: "invalid-placement", entries: [{ ...first, remainder: { total: 100 } }, second] })).toMatchObject({ ok: false, code: "validation" });
   expect(live.read().map((entry) => entry.id)).toEqual([1, 4, 2, 3]);
 });

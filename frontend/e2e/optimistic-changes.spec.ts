@@ -35,8 +35,8 @@ for (const operation of ["Edit", "Delete"] as const) {
           } else if (outcome === "rejected") {
             await route.fulfill({ json: { ok: false, code: "validation", message: "The change was rejected", error: "The change was rejected" } });
           } else {
-            entries = operation === "Edit" ? [{ ...entry, amount: Number(body!.amount) }] : [];
-            await route.fulfill({ json: { ok: true } });
+            entries = operation === "Edit" ? [{ ...entry, amount: 998, amountExpression: String(body!.amountExpression) }] : [];
+            await route.fulfill({ json: { ok: true, ...(operation === "Edit" && { entry: entries[0] }) } });
           }
         } else {
           return;
@@ -69,7 +69,7 @@ for (const operation of ["Edit", "Delete"] as const) {
           await expect(row).toHaveCount(0);
         }
         const writes = () => requests.filter(({ action }) => action === mutation);
-        expect(writes()[0].body).toMatchObject({ id: 11, ...(operation === "Edit" ? { amount: 999 } : {}) });
+        expect(writes()[0].body).toMatchObject({ id: 11, ...(operation === "Edit" ? { amount: 999, amountExpression: "1000-1" } : {}) });
         delivery.resolve();
 
         if (outcome === "rejected") {
@@ -90,15 +90,15 @@ for (const operation of ["Edit", "Delete"] as const) {
         }
         await expect.poll(() => requests.filter(({ action }) => action === "getEntries").length).toBe(2);
         if (operation === "Edit") {
-          await expect(row).toContainText("$999.00");
+          await expect(row).toContainText("$998.00");
           await expect(row).toBeEnabled();
           await row.press("Enter");
-          await expect(edit.getByLabel("Amount", { exact: true })).toHaveValue("999");
+          await expect(edit.getByLabel("Amount", { exact: true })).toHaveValue("1000-1");
           await page.keyboard.press("Escape");
         }
         reconciliation.resolve();
         await expect(page.getByRole("button", { name: "Sync status: ready" })).toBeVisible();
-        if (operation === "Edit") await expect(row).toContainText("$999.00");
+        if (operation === "Edit") await expect(row).toContainText("$998.00");
         else await expect(row).toHaveCount(0);
       } finally {
         delivery.resolve();

@@ -47,6 +47,8 @@ import {
 } from "../domain/entry";
 import type { CategoryMap } from "../domain/category";
 import { isValidCalendarDate } from "../domain/calendar";
+import { validatedAmountExpression } from "./entries";
+import { parseRemainderIntent } from "../domain/remainder";
 import type {
   EntryChangeResult,
   AddEntriesPayload,
@@ -148,12 +150,12 @@ export interface StatsData {
 }
 
 export type ApiResponse =
-  | { ok: true; entries: EntryData[] }
+  | { ok: true; entries: EntryData[]; replayed?: true }
   | { ok: true; master: unknown }
   | { ok: true; categories: CategoryMap }
   | { ok: true; config: unknown }
   | { ok: true; stats: StatsData }
-  | { ok: true; entry: EntryData }
+  | { ok: true; entry: EntryData; replayed?: true }
   | { ok: true }
   | { ok: false; error: string; code: ErrorCode; message: string };
 
@@ -218,7 +220,11 @@ function validateAddPayload(
   }
   const direction = directionRaw as Direction;
 
-  const amount = Number(amountRaw);
+  const expression = body.amountExpression === undefined ? undefined : validatedAmountExpression(body.amountExpression);
+  if (expression === null) return { error: err("validation", "Invalid amount expression") };
+  const remainder = body.remainder === undefined ? undefined : parseRemainderIntent(body.remainder);
+  if (remainder === null || (remainder && expression)) return { error: err("validation", "Invalid remainder") };
+  const amount = expression?.amount ?? (remainder ? 0 : Number(amountRaw));
   const amountViolation = amountInvariantViolation(amount, amountRaw);
   if (amountViolation) return { error: err("validation", amountViolation) };
 
@@ -229,6 +235,8 @@ function validateAddPayload(
       description: String(description),
       direction,
       amount,
+      ...expression,
+      ...(remainder && { remainder }),
     },
   };
 }
@@ -312,6 +320,18 @@ function validateUpdatePayload(
     if (amountViolation) return { error: err("validation", amountViolation) };
     patch.amount = amount;
   }
+  if (body.amountExpression !== undefined) {
+    const expression = validatedAmountExpression(body.amountExpression);
+    if (!expression) return { error: err("validation", "Invalid amount expression") };
+    Object.assign(patch, expression);
+  }
+  if (body.remainder !== undefined) {
+    const remainder = parseRemainderIntent(body.remainder);
+    if (!remainder || remainder.linkedIds === undefined || patch.amountExpression !== undefined) {
+      return { error: err("validation", "Invalid remainder") };
+    }
+    patch.remainder = remainder;
+  }
 
   return { id, patch };
 }
@@ -394,7 +414,8 @@ export function dispatch(request: DispatchRequest, deps: DispatchDeps): ApiRespo
       if (addResult.status === "mismatch") {
         return err("validation", "Mutation ID was already used with different entry content");
       }
-      return { ok: true, entry: addResult.entry };
+      return { ok: true, entry: addResult.entry,
+        ...(addResult.status === "duplicate" && result.request.amountExpression !== undefined && { replayed: true as const }) };
     }
 
     if (action === "addEntries") {
@@ -405,7 +426,9 @@ export function dispatch(request: DispatchRequest, deps: DispatchDeps): ApiRespo
       if (addResult.status === "mismatch") {
         return err("validation", "Mutation ID was already used with different entry content");
       }
-      return { ok: true, entries: addResult.entries };
+      return { ok: true, entries: addResult.entries,
+        ...(addResult.status === "duplicate" && result.request.entries.some((entry) => entry.amountExpression !== undefined || entry.remainder)
+          && { replayed: true as const }) };
     }
 
     if (action === "updateEntry") {
@@ -415,7 +438,7 @@ export function dispatch(request: DispatchRequest, deps: DispatchDeps): ApiRespo
       const change = deps.updateEntry(result.id, result.patch);
       if (change.status === "not_found") return err("not_found", `Entry with id ${id} not found`);
       if (change.status === "validation") return err("validation", change.message);
-      return { ok: true };
+      return { ok: true, ...(change.status === "updated" && change.entry && { entry: change.entry }) };
     }
 
     if (action === "deleteEntry") {

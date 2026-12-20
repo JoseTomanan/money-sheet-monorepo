@@ -33,10 +33,10 @@ test("the selected week shows its fixture entries in sheet order", async ({
   );
 });
 
-test("inline Add is available for populated and empty weeks and restores focus", async ({ page }) => {
+test("desktop Add is available for populated and empty weeks and restores focus", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 850 });
   await page.goto("/entries/?week=2026-11-29");
-  const add = page.getByRole("button", { name: "+ ADD ENTRY" });
+  const add = page.locator(".desktop-add-slot").getByRole("button", { name: "Add entry", exact: true });
   await expect(page.locator("[data-entry-row]").first()).toBeVisible();
   await expect(add).toBeVisible();
   await add.focus();
@@ -85,11 +85,18 @@ for (const width of [390, 1280]) {
       await expect(loading).toBeVisible();
       await expect(loading.getByRole("button")).toHaveCount(0);
       await expect(loading.locator(".entry").first()).toBeVisible();
-      const regions = [".entries-heading", ".entries-direction", ".entry"];
-      const measure = () => Promise.all([
-        page.locator(".topbar").boundingBox(),
-        ...regions.map((region) => page.locator("main").locator(region).first().boundingBox({ timeout: 2000 })),
-      ]);
+      const desktop = width >= 1024;
+      const regions = [".entries-heading", ".entries-direction", desktop ? ".entries-list" : ".entry"];
+      const measure = async () => {
+        const boxes = await Promise.all([
+          page.locator(".topbar").boundingBox(),
+          ...regions.map((region) => page.locator("main").locator(region).first().boundingBox({ timeout: 2000 })),
+        ]);
+        // The ledger and loading rows have different heights. The column should stay in place.
+        return boxes.map((box, index) => desktop && index === boxes.length - 1 && box
+          ? { x: box.x, y: box.y, width: box.width }
+          : box);
+      };
       const before = await measure();
 
       entriesResponse.resolve();
@@ -145,6 +152,35 @@ test("arrow keys traverse Entries rows", async ({ page }) => {
   await page.keyboard.press("ArrowDown");
   await expect(rows.nth(1)).toBeFocused();
 });
+
+for (const width of [390, 1280]) {
+  test(`Entries reveals the next batch and moves focus at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 850 });
+    await seedConnection(page);
+    await interceptGas(page, async ({ action, route }) => {
+      if (action !== "getEntries") return;
+      await route.fulfill({ json: {
+        entries: Array.from({ length: 205 }, (_, index) => ({
+          id: index + 1, row: index + 2, date: "2026-12-01", direction: "O", tag: "FOOD",
+          mainCategory: "FOOD", description: `Page fixture ${index + 1}`, amount: 5,
+        })),
+      } });
+      return true;
+    });
+    await page.goto("/entries/?week=2026-11-29");
+    const rows = page.locator("[data-entry-row]");
+    await expect(rows).toHaveCount(100);
+
+    await rows.last().focus();
+    await page.keyboard.press("ArrowDown");
+    await expect(rows).toHaveCount(200);
+    await expect(rows.nth(100)).toBeFocused();
+
+    await page.getByRole("button", { name: "Show more entries" }).click();
+    await expect(rows).toHaveCount(205);
+    await expect(rows.nth(200)).toBeFocused();
+  });
+}
 
 test("direction filters constrain the selected week", async ({ page }) => {
   await page.goto("/entries/?week=2026-11-29");
@@ -208,6 +244,7 @@ test("entries are grouped by date", async ({ page }) => {
 });
 
 test("empty week offers Add Entry", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 850 });
   await page.goto("/entries/?week=2000-01-02");
   await expect(
     page.locator(".entries-view").getByRole("button", { name: /add entry/i }),
@@ -336,15 +373,20 @@ test("keyboard opening focuses a week and Escape returns focus to the trigger", 
   await expect(trigger).toBeFocused();
 });
 
-test("Week Picker only fades the advanced controls on pointer expansion", async ({ page }) => {
+test("opening Week Picker scrolls the selected historical week into view", async ({ page }) => {
+  await page.goto("/entries/?week=2026-01-04");
+  const trigger = page.getByRole("button", { name: /Choose week/ });
+  const selectedWeek = page.locator('[data-week-key="2026-01-04"]');
+
+  await trigger.press("Enter");
+  await expect(selectedWeek).toBeFocused();
+  await expect(selectedWeek).toBeInViewport({ ratio: 1 });
+  await page.keyboard.press("Escape");
+  await expect(trigger).toBeFocused();
+});
+
+test("Week Picker reveals advanced controls immediately with pointer and keyboard", async ({ page }) => {
   await page.goto("/entries/?week=2026-11-29");
-  await page.evaluate(() => {
-    document.addEventListener("transitionrun", (event) => {
-      if (event.propertyName === "opacity" && event.target instanceof HTMLElement && event.target.id === "entries-other-weeks") {
-        event.target.dataset.fadeStarted = "true";
-      }
-    });
-  });
   const trigger = page.getByRole("button", { name: /Choose week/ });
   const picker = page.getByRole("dialog", { name: "Available weeks" });
   const more = picker.getByRole("button", { name: "More week options" });
@@ -353,9 +395,8 @@ test("Week Picker only fades the advanced controls on pointer expansion", async 
   await trigger.click();
   await expect(picker).toHaveCSS("transition-duration", "0s");
   await more.click();
-  await expect(advanced).toHaveAttribute("data-fade-started", "true");
-  await expect(advanced).toHaveCSS("transition-property", "opacity");
-  await expect(advanced).toHaveCSS("transition-duration", "0.15s");
+  await expect(advanced).toHaveCSS("opacity", "1");
+  await expect(advanced).toHaveCSS("transition-duration", "0s");
   await more.click();
   await expect(advanced).toHaveCount(0);
 
@@ -370,6 +411,29 @@ test("Week Picker only fades the advanced controls on pointer expansion", async 
 test.describe("touch Week Picker", () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
+  test("keeps touch controls usable in a short landscape viewport", async ({ page }) => {
+    await page.setViewportSize({ width: 568, height: 320 });
+    await page.goto("/entries/?week=2026-01-04");
+    const trigger = page.getByRole("button", { name: /Choose week/ });
+    const picker = page.getByRole("dialog", { name: "Available weeks" });
+    const more = picker.getByRole("button", { name: "More week options" });
+    const selectedWeek = picker.locator('[data-week-key="2026-01-04"]');
+
+    await trigger.tap();
+    await expect(picker).toBeInViewport({ ratio: 1 });
+    await expect(selectedWeek).toBeInViewport({ ratio: 1 });
+    await expect(selectedWeek).toHaveCSS("min-height", "44px");
+    await page.keyboard.press("Tab");
+    await expect(more).toBeFocused();
+    await expect(more).toBeInViewport({ ratio: 1 });
+    await expect(more).toHaveCSS("height", "44px");
+    await more.tap();
+    const previous = picker.getByRole("button", { name: "Previous week" });
+    await expect(previous).toHaveCSS("min-width", "44px");
+    await previous.tap();
+    await expect(page).toHaveURL(/week=2025-12-28$/);
+  });
+
   test("dismisses outside and keeps advanced week navigation in browser history", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/entries/?week=2026-11-29");
@@ -382,7 +446,7 @@ test.describe("touch Week Picker", () => {
 
     await trigger.tap();
     await more.tap();
-    await expect(page.locator("#entries-other-weeks")).toHaveCSS("transition-duration", "0.08s");
+    await expect(page.locator("#entries-other-weeks")).toHaveCSS("transition-duration", "0s");
     await page.getByLabel("Week", { exact: true }).fill("2026-11-18");
     await expect(page).toHaveURL(/week=2026-11-15$/);
     await page.getByRole("button", { name: "Next week" }).tap();

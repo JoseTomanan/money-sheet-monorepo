@@ -50,12 +50,13 @@
 .entry-form-sheet .entry-drag-area {
   flex: none;
   cursor: grab;
-  touch-action: pan-x;
+  touch-action: pan-x pinch-zoom;
+  -webkit-user-select: none;
   user-select: none;
 }
 
 .entry-form-sheet.entry-edit .entry-drag-area {
-  touch-action: none;
+  touch-action: pinch-zoom;
 }
 
 .entry-form-sheet .entry-drag-area:active {
@@ -135,6 +136,47 @@
   overscroll-behavior-y: contain;
   padding-bottom: calc(32px + env(safe-area-inset-bottom, 0px));
 }
+
+.entry-form-sheet[data-amount-keyboard] .form-sheet-body { padding-bottom: 12px; }
+
+.amount-symbol-strip {
+  display: flex;
+  flex: none;
+  gap: 3px;
+  overflow-x: auto;
+  padding: 4px;
+  border-top: 1px solid var(--border);
+  background: var(--sheet-surface);
+  scrollbar-width: none;
+  touch-action: pan-x;
+}
+
+.amount-symbol-strip button {
+  flex: 1 0 auto;
+  min-width: 29px;
+  min-height: 44px;
+  padding-inline: 4px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--card);
+  color: var(--foreground);
+  font: inherit;
+}
+
+.amount-symbol-strip button:active { background: var(--muted); }
+.amount-symbol-strip[data-active="false"] { visibility: hidden; }
+
+.entry-amount-preview,
+.entry-remainder-links { color: var(--muted-foreground); font-size: 14px; }
+
+.entry-remainder-toggle {
+  display: block;
+  min-height: 44px;
+  color: var(--muted-foreground);
+}
+
+.entry-remainder-toggle[aria-pressed="true"] { color: var(--accent); font-weight: 600; }
+.entry-remainder-links label { display: flex; align-items: center; gap: 8px; min-height: 44px; }
 
 .form-sheet-help {
   display: flex;
@@ -466,7 +508,7 @@
   right: 0;
   width: min(100%, 480px);
   margin-inline: auto;
-  padding: 8px 0 0;
+  padding: 8px env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
   transform: none;
   display: flex;
   flex-direction: column;

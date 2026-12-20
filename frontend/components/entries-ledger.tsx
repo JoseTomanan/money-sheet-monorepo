@@ -7,7 +7,7 @@ import type { Entry } from "../lib/types";
 import { Icon } from "./ui/icon";
 
 type LedgerProps = {
-  groups: Entry[][];
+  groups: { group: Entry[]; limit: number }[];
   currency: string;
   eligibleIds: ReadonlySet<number>;
   selectedIds: ReadonlySet<number>;
@@ -49,11 +49,11 @@ export function EntriesLedger({
         {groups.length === 0 && (
           <tbody><tr><td colSpan={5} className="ledger-empty">{emptyMessage}</td></tr></tbody>
         )}
-        {groups.map((group) => {
+        {groups.map(({ group, limit }) => {
           const positions = splitRunPositions(group);
           return (
             <tbody key={group[0].date} data-date-group={group[0].date}>
-              {group.map((entry, index) => {
+              {group.slice(0, limit).map((entry, index) => {
                 const position = positions[index];
                 const eligible = eligibleIds.has(entry.id);
                 const checked = eligible && selectedIds.has(entry.id);
@@ -84,7 +84,7 @@ export function EntriesLedger({
                         <span className="ledger-entry-label">
                           {entry.description || "Untitled Entry"}
                         </span>
-                        {position.isFirst && <span className="ledger-entry-state">Split</span>}
+                        {position.inGroup && position.isFirst && <span className="ledger-entry-state">Split</span>}
                         {syncing && <span className="ledger-entry-state">Pending sync</span>}
                       </button>
                     </td>
