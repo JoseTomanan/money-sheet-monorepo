@@ -82,7 +82,7 @@ for (const operation of ["Edit", "Delete"] as const) {
           return;
         }
         if (outcome === "queued") {
-          const sync = page.getByRole("button", { name: "Sync status: waiting" });
+          const sync = page.getByRole("button", { name: "Sync status: Waiting to sync" });
           if (operation === "Edit") await expect(row).toHaveAccessibleDescription(/Pending sync/);
           await sync.press("Enter");
           const dialog = page.getByRole("dialog", { name: "Sync status" });
@@ -101,7 +101,7 @@ for (const operation of ["Edit", "Delete"] as const) {
           await page.keyboard.press("Escape");
         }
         reconciliation.resolve();
-        await expect(page.getByRole("button", { name: "Sync status: ready" })).toBeVisible();
+        await expect(page.getByRole("button", { name: "Sync status: Up to date" })).toBeVisible();
         if (operation === "Edit") await expect(displayedAmount).toHaveText("$998.00");
         else await expect(row).toHaveCount(0);
       } finally {

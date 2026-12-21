@@ -2,6 +2,7 @@
 import { AlignLeft, ChartNoAxesColumn, ChevronLeft, ChevronUp, Eye, EyeOff, House, Settings as SettingsIcon } from "lucide-react";
 import { Icon } from "./ui/icon";
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import * as Dialog from "@radix-ui/react-dialog";
 import "./launcher.css";
 import Link from "next/link";
@@ -29,7 +30,13 @@ type Preference = "system" | "light" | "dark";
 const pressControls =
   'button, a[href^="/"], [data-entry-row], [role="option"], label:has(> input:is([type="checkbox"], [type="radio"]):enabled)';
 
-function SettingsPanel() {
+function SettingsPanel({
+  desktop,
+  desktopSlot,
+}: {
+  desktop: boolean;
+  desktopSlot: HTMLDivElement | null;
+}) {
   const returnFocus = useRef<HTMLElement | null>(null);
   const panel = useRef<HTMLDivElement>(null);
   const overlay = useRef<HTMLDivElement>(null);
@@ -129,6 +136,18 @@ function SettingsPanel() {
       chrome.media = value === "system" ? "not all" : "all";
     }
   }
+  const trigger = (
+    <Dialog.Trigger asChild>
+      <button
+        className={desktop ? "sidebar-settings" : "icon-button header-settings"}
+        aria-label="Settings"
+        onClick={(event) => { pointer.current = event.detail > 0; }}
+      >
+        <Icon glyph={SettingsIcon} />
+        <span>Settings</span>
+      </button>
+    </Dialog.Trigger>
+  );
   return (
     <Dialog.Root
       open={gate || open}
@@ -146,16 +165,7 @@ function SettingsPanel() {
         }
       }}
     >
-      <Dialog.Trigger asChild>
-        <button
-          className="icon-button header-settings"
-          aria-label="Settings"
-          onClick={(event) => { pointer.current = event.detail > 0; }}
-        >
-          <Icon glyph={SettingsIcon} />
-          <span>Settings</span>
-        </button>
-      </Dialog.Trigger>
+      {desktop ? desktopSlot && createPortal(trigger, desktopSlot) : trigger}
       <Dialog.Portal>
         <Dialog.Overlay
           ref={overlay}
@@ -445,8 +455,8 @@ function HeaderContext({
       </div>
     );
   }
-  if (coldError) return null;
   if (pathname === "/" || pathname === "/summary/" || pathname === "/summary") {
+    if (coldError) return null;
     return (
       <span className="header-context">
         {loading
@@ -504,28 +514,50 @@ function ScrollToTop({ pathname }: { pathname: string }) {
 function MainNavigation({
   pathname,
   addSlotRef,
+  settingsSlotRef,
+  syncSlotRef,
 }: {
   pathname: string;
   addSlotRef?: (node: HTMLDivElement | null) => void;
+  settingsSlotRef?: (node: HTMLDivElement | null) => void;
+  syncSlotRef?: (node: HTMLDivElement | null) => void;
 }) {
   return (
     <div className="dock-position">
-      <span className="desktop-wordmark">I/O Money</span>
-      {addSlotRef && <div className="desktop-add-slot" ref={addSlotRef} />}
-      <nav className="dock" aria-label="Main navigation">
-        {[
-          { href: "/", label: "Home", icon: House, active: pathname === "/" },
-          { href: "/entries/", label: "Entries", icon: AlignLeft, active: pathname.startsWith("/entries") },
-          { href: "/summary/", label: "Summary", icon: ChartNoAxesColumn, active: pathname.startsWith("/summary") },
-        ].map(({ href, label, icon, active }) => (
-          <Link key={href} href={href} aria-current={active ? "page" : undefined}>
-            <span className="dock-icon" aria-hidden="true">
-              <Icon glyph={icon} size="prominent" />
-            </span>
-            <span className="dock-label">{label}</span>
-          </Link>
-        ))}
-      </nav>
+      <div className="sidebar-navigation">
+        {addSlotRef && (
+          <>
+            <span className="desktop-wordmark">I/O Money</span>
+            <div className="sidebar-actions">
+              <div className="desktop-add-slot" ref={addSlotRef} />
+              <CommandMenuButton desktop />
+            </div>
+          </>
+        )}
+        <nav className="dock" aria-label="Main navigation">
+          {[
+            { href: "/", label: "Home", icon: House, active: pathname === "/" },
+            { href: "/entries/", label: "Entries", icon: AlignLeft, active: pathname.startsWith("/entries") },
+            { href: "/summary/", label: "Summary", icon: ChartNoAxesColumn, active: pathname.startsWith("/summary") },
+          ].map(({ href, label, icon, active }) => (
+            <Link key={href} href={href} aria-current={active ? "page" : undefined}>
+              <span className="dock-icon" aria-hidden="true">
+                <Icon glyph={icon} size="prominent" />
+              </span>
+              <span className="dock-label">{label}</span>
+            </Link>
+          ))}
+        </nav>
+      </div>
+      {settingsSlotRef && (
+        <div className="sidebar-footer">
+          <div ref={syncSlotRef} />
+          <div className="sidebar-utilities">
+            <div className="sidebar-settings-slot" ref={settingsSlotRef} />
+            <HelpButton className="sidebar-help" />
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -533,6 +565,8 @@ function MainNavigation({
 export function Shell({ children }: { children: React.ReactNode }) {
   const [month, setMonth] = useState("");
   const [addSlot, setAddSlot] = useState<HTMLDivElement | null>(null);
+  const [settingsSlot, setSettingsSlot] = useState<HTMLDivElement | null>(null);
+  const [syncSlot, setSyncSlot] = useState<HTMLDivElement | null>(null);
   const desktop = useDesktopLayout();
   const pathname = usePathname();
   const router = useRouter();
@@ -558,16 +592,22 @@ export function Shell({ children }: { children: React.ReactNode }) {
         <FeatureWiring />
         <MockBanner />
         <div className="app">
-          <SyncStatus />
-          {desktop && <MainNavigation pathname={pathname} addSlotRef={setAddSlot} />}
+          <SyncStatus desktop={desktop} desktopSlot={syncSlot} />
+          {desktop && (
+            <MainNavigation
+              pathname={pathname}
+              addSlotRef={setAddSlot}
+              settingsSlotRef={setSettingsSlot}
+              syncSlotRef={setSyncSlot}
+            />
+          )}
           <header className="topbar flex items-center justify-between">
             <div className="brand text-muted-foreground">
               <HeaderContext pathname={pathname} month={month} />
             </div>
             <div className="header-actions">
-              <CommandMenuButton />
-              <HelpButton className="icon-button desktop-help-slot" />
-              <SettingsPanel />
+              {!desktop && <CommandMenuButton />}
+              <SettingsPanel desktop={desktop} desktopSlot={settingsSlot} />
             </div>
           </header>
           <main>{children}</main>

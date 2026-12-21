@@ -8,7 +8,7 @@ test("only the Sync dialog displays the confirmed update time and opening sends 
   await seedConnection(page);
   const requests = await interceptGas(page);
   await page.goto("/");
-  const trigger = page.getByRole("button", { name: "Sync status: ready" });
+  const trigger = page.getByRole("button", { name: "Sync status: Up to date" });
   await expect(trigger).toBeVisible();
   const initialRequests = requests.length;
   await expect(page.getByText(/^Last updated/)).toHaveCount(0);
@@ -31,7 +31,7 @@ test("Escape skips the pointer exit after opening Sync with a click", async ({ p
   await seedConnection(page);
   await interceptGas(page);
   await page.goto("/");
-  const trigger = page.getByRole("button", { name: "Sync status: ready" });
+  const trigger = page.getByRole("button", { name: "Sync status: Up to date" });
   await trigger.click();
   const dialog = page.getByRole("dialog", { name: "Sync status" });
   await expect(dialog).toHaveAttribute("data-sync-motion", "pointer");
@@ -61,7 +61,7 @@ for (const width of [390, 1440]) {
 
     try {
       await page.goto("/");
-      await page.getByRole("button", { name: "Sync status: busy" }).press("Enter");
+      await page.getByRole("button", { name: width < 1024 ? "Sync status: busy" : "Sync status: Syncing" }).press("Enter");
       const dialog = page.getByRole("dialog", { name: "Sync status" });
       await expect(dialog.getByRole("heading", { name: "Syncing" })).toBeVisible();
       const close = dialog.getByRole("button", { name: "Close sync status" });

@@ -50,7 +50,7 @@ test("keyboard opens and dismisses Redistribution immediately", async ({ page })
 test("Command Menu waits for a click and hands off pointer activation to Redistribution", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.goto("/entries/");
-  const launcher = page.getByRole("button", { name: "Command menu" });
+  const launcher = page.getByRole("button", { name: "Commands" });
   await launcher.click();
   const menu = page.getByRole("dialog", { name: "Command menu" });
   const action = menu.getByRole("option", { name: "Fund Redistribution" });
@@ -170,14 +170,14 @@ test("command availability follows Entries and keyboard submits a rounded ordere
   });
   await seedConnection(page);
   await page.goto("/");
-  await page.getByRole("button", { name: "Command menu" }).click();
+  await page.getByRole("button", { name: "Commands" }).click();
   await page.getByLabel("Search commands").fill("redistribution");
   await expect(
     page.getByRole("option", { name: /Fund Redistribution/ }),
   ).toBeDisabled();
   await page.keyboard.press("Escape");
   await page.getByRole("link", { name: "Entries", exact: true }).click();
-  await page.getByRole("button", { name: "Command menu" }).click();
+  await page.getByRole("button", { name: "Commands" }).click();
   await page.getByLabel("Search commands").fill("redistribution");
   await expect(
     page.getByRole("option", { name: /Fund Redistribution/ }),
@@ -187,9 +187,9 @@ test("command availability follows Entries and keyboard submits a rounded ordere
   await expect(dialog).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(
-    page.getByRole("button", { name: "Command menu" }),
+    page.getByRole("button", { name: "Commands" }),
   ).toBeFocused();
-  await page.getByRole("button", { name: "Command menu" }).click();
+  await page.getByRole("button", { name: "Commands" }).click();
   await page.getByLabel("Search commands").fill("redistribution");
   await page.keyboard.press("Enter");
   await expect(dialog).toBeVisible();

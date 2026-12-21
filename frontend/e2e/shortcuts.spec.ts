@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 
 test("command menu restores focus after keyboard and pointer dismissal", async ({ page }) => {
   await page.goto("/");
-  const launcher = page.getByRole("button", { name: "Command menu" });
+  const launcher = page.getByRole("button", { name: "Commands" });
   await page.keyboard.press("Control+k");
   const menu = page.getByRole("dialog", { name: "Command menu" });
   const search = menu.getByRole("combobox", { name: "Search commands" });
@@ -25,7 +25,7 @@ test("command search remains focused while arrows select and typing filters", as
   page,
 }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Command menu" }).click();
+  await page.getByRole("button", { name: "Commands" }).click();
   const search = page.getByRole("combobox", { name: "Search commands" });
   await expect(search).toBeFocused();
   await page.keyboard.press("ArrowDown");
@@ -65,7 +65,7 @@ test("character shortcuts navigate and opt out from Help across reloads", async 
 test("moving focus between G and E cancels Entries navigation", async ({ page }) => {
   await page.clock.setFixedTime(new Date("2026-12-09T12:00:00+08:00"));
   await page.goto("/");
-  const launcher = page.getByRole("button", { name: "Command menu" });
+  const launcher = page.getByRole("button", { name: "Commands" });
   await expect(launcher).toBeVisible();
 
   await page.keyboard.press("g");
@@ -89,7 +89,7 @@ test("moving focus between G and E cancels Entries navigation", async ({ page })
 test("returning to a previous query context requires a fresh G", async ({ page }) => {
   await page.clock.setFixedTime(new Date("2026-12-09T12:00:00+08:00"));
   await page.goto("/?view=original");
-  await expect(page.getByRole("button", { name: "Command menu" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Commands" })).toBeVisible();
 
   await page.keyboard.press("g");
   for (const view of ["alternate", "original"]) {
@@ -114,7 +114,7 @@ test("G sequences expire after a timeout or another key", async ({ page }) => {
   const today = new Date("2026-12-09T12:00:00+08:00");
   await page.clock.setFixedTime(today);
   await page.goto("/entries/");
-  await expect(page.getByRole("button", { name: "Command menu" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Commands" })).toBeVisible();
   const homeKeyWasHandled = () => page.evaluate(() => !document.body.dispatchEvent(
     new KeyboardEvent("keydown", { key: "h", bubbles: true, cancelable: true }),
   ));
@@ -194,7 +194,7 @@ test("disabled command explains why and cannot be invoked", async ({
   page,
 }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Command menu" }).click();
+  await page.getByRole("button", { name: "Commands" }).click();
   const search = page.getByRole("combobox", { name: "Search commands" });
   await search.fill("  REDISTRIBUTION  ");
   const menu = page.getByRole("dialog", { name: "Command menu" });
@@ -215,7 +215,7 @@ test("disabled command explains why and cannot be invoked", async ({
 
 test("only plain non-repeating Enter dispatches a command outside composition", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("button", { name: "Command menu" }).click();
+  await page.getByRole("button", { name: "Commands" }).click();
   const menu = page.getByRole("dialog", { name: "Command menu" });
   const search = menu.getByRole("combobox", { name: "Search commands" });
   await search.fill("add entry");
@@ -252,7 +252,7 @@ test("Cmd+K opens search and Shift+N focuses Amount", async ({ page }) => {
 test("Command Menu opens on Deeper Statistics with character shortcuts disabled", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("next_ms_character_shortcuts", "false"));
   await page.goto("/summary/statistics/");
-  const launcher = page.getByRole("button", { name: "Command menu" });
+  const launcher = page.getByRole("button", { name: "Commands" });
   const menu = page.getByRole("dialog", { name: "Command menu" });
   for (const binding of ["Control+k", "Meta+k"]) {
     await page.keyboard.press(binding);

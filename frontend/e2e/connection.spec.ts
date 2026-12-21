@@ -83,7 +83,7 @@ test("Command Menu opens Settings and refreshes the active Connection", async ({
   await page.getByRole("button", { name: "Close sync status" }).click();
   const initial = requests.length;
 
-  await page.getByRole("button", { name: "Command menu" }).click();
+  await page.getByRole("button", { name: "Commands" }).click();
   await page.getByRole("dialog", { name: "Command menu" }).getByRole("option", { name: "Settings" }).click();
   const settings = page.getByRole("dialog", { name: "Settings" });
   await expect(settings).toBeVisible();
@@ -91,7 +91,7 @@ test("Command Menu opens Settings and refreshes the active Connection", async ({
   expect(requests.length).toBe(initial);
   await settings.getByRole("button", { name: "Close settings" }).click();
 
-  await page.getByRole("button", { name: "Command menu" }).click();
+  await page.getByRole("button", { name: "Commands" }).click();
   await page.getByRole("dialog", { name: "Command menu" }).getByRole("option", { name: "Refresh data" }).click();
   await expect.poll(() => requests.filter((request) => request.action === "getEntries").length).toBe(2);
   await expect(page.getByRole("dialog")).toHaveCount(0);
@@ -589,7 +589,7 @@ for (const [name, path, selector] of [
       return true;
     });
     await page.goto(path);
-    const ready = page.getByRole("button", { name: "Sync status: ready" });
+    const ready = page.getByRole("button", { name: "Sync status: Up to date" });
     await expect(ready).toBeVisible();
     await page.evaluate(() => document.fonts.ready.then(() => undefined));
     const card = page.locator(selector);
@@ -607,7 +607,7 @@ for (const [name, path, selector] of [
 
     fail = true;
     await refresh();
-    await expect(page.getByRole("button", { name: "Sync status: waiting" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Sync status: Waiting to sync" })).toBeVisible();
     await expect(balance).toBeVisible();
     expect(await cardTop()).toBe(initialTop);
 

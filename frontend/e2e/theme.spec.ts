@@ -29,7 +29,7 @@ for (const width of [390, 1280]) {
       }, preference);
       await page.goto("/");
 
-      const palette = await page.evaluate((bases) => {
+      const { palette, selectedSidebar } = await page.evaluate((bases) => {
         const sample = document.createElement("span");
         document.body.append(sample);
         const color = (value: string) => {
@@ -47,8 +47,9 @@ for (const width of [390, 1280]) {
             incoming: color(`color-mix(in srgb, ${ink} 15%, transparent)`),
           }];
         }));
+        const selectedSidebar = color("color-mix(in oklab, var(--accent) 12%, var(--card))");
         sample.remove();
-        return result;
+        return { palette: result, selectedSidebar };
       }, approvedDarkBases);
       for (const [category, { ink, marker }] of Object.entries(palette)) {
         const label = category[0] + category.slice(1).toLowerCase();
@@ -68,7 +69,7 @@ for (const width of [390, 1280]) {
       await expect(page.locator(".latest-card .entry").first()).toHaveCSS("background-color", card);
       const nav = page.getByRole("navigation", { name: "Main navigation" });
       const home = nav.getByRole("link", { name: "Home" });
-      await expect(home).toHaveCSS("background-color", selected);
+      await expect(home).toHaveCSS("background-color", width < 1024 ? selected : selectedSidebar);
       const settingsButton = page.getByRole("button", { name: "Settings" });
       await page.keyboard.press("Tab");
       await settingsButton.focus();
@@ -110,7 +111,7 @@ for (const width of [390, 1280]) {
       }
       await page.keyboard.press("Escape");
 
-      await page.getByRole("button", { name: "Command menu" }).click();
+      await page.getByRole("button", { name: width < 1024 ? "Command menu" : "Commands" }).click();
       const menu = page.getByRole("dialog", { name: "Command menu" });
       await expect(menu).toHaveCSS("background-color", elevated);
       await expect(menu.getByRole("combobox")).toHaveCSS("background-color", field);

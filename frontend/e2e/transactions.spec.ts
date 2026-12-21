@@ -163,7 +163,7 @@ entriesTest('bulk deletes selected entries after confirmation', async ({ page })
 
 test('visible launchers open Command Menu and Add entry', async ({ page }) => {
   await page.goto('/');
-  const command = page.getByRole('button', { name: 'Command menu' });
+  const command = page.getByRole('button', { name: 'Commands' });
   await command.click();
   await expect(page.getByRole('dialog', { name: 'Command menu' })).toBeVisible();
   await page.keyboard.press('Escape');

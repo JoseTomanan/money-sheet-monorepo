@@ -1021,16 +1021,18 @@ function DeleteEntry({
   );
 }
 
-export function CommandMenuButton() {
+export function CommandMenuButton({ desktop = false }: { desktop?: boolean }) {
   const { activeOverlay, openOverlay } = useShell();
   return (
     <button
-      className="icon-button"
-      aria-label="Command menu"
+      className={desktop ? "sidebar-command" : "icon-button"}
+      aria-label={desktop ? undefined : "Command menu"}
+      data-command-launcher
       disabled={!!activeOverlay}
-      onClick={() => openOverlay("command-menu")}
+      onClick={(event) => openOverlay("command-menu", undefined, event.currentTarget)}
     >
       <Icon glyph={Search} />
+      {desktop && <span>Commands</span>}
     </button>
   );
 }
@@ -1386,7 +1388,7 @@ export function TransactionsFeature() {
         const focused = document.activeElement;
         const opener = focused instanceof HTMLElement && focused !== document.body && focused !== document.documentElement
           ? focused
-          : document.querySelector<HTMLElement>('button[aria-label="Command menu"]');
+          : document.querySelector<HTMLElement>('button[data-command-launcher]');
         openOverlay("command-menu", undefined, opener);
         return;
       }

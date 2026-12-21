@@ -110,7 +110,7 @@ for (const rejected of [true, false]) {
         await expect(page.getByRole('alert').filter({ hasText: 'Batch rejected' })).toBeVisible();
         expect(attempts).toBe(1);
       } else {
-        const waiting = page.getByRole('button', { name: 'Sync status: waiting' });
+        const waiting = page.getByRole('button', { name: 'Sync status: Waiting to sync' });
         await expect(waiting).toBeVisible();
         expect(await queue()).toEqual(admitted);
         await waiting.press('Enter');
@@ -180,7 +180,7 @@ test('ambiguous save remains frozen and retries with the original Mutation ID', 
   await page.getByRole('button', { name: 'Sync status' }).click();
   await expect(page.getByRole('dialog', { name: 'Sync status' }).getByRole('button', { name: 'Sync now' })).toBeVisible();
   await page.getByRole('button', { name: 'Close sync status' }).click();
-  await page.getByRole('button', { name: 'Command menu' }).click();
+  await page.getByRole('button', { name: 'Commands' }).click();
   await page.getByRole('dialog', { name: 'Command menu' }).getByRole('option', { name: 'Sync now' }).click();
   await expect.poll(() => attempts).toBe(2);
   await expect(page.getByRole('dialog')).toHaveCount(0);

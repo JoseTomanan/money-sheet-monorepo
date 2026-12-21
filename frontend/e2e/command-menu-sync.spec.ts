@@ -12,7 +12,7 @@ test("passive Command Menu interactions issue no requests and availability follo
   try {
     await page.goto("/entries/?week=2026-11-29");
     await expect.poll(() => requests.length).toBe(5);
-    await page.getByRole("button", { name: "Command menu" }).click();
+    await page.getByRole("button", { name: "Commands" }).click();
     const palette = page.getByRole("dialog", { name: "Command menu" });
     const add = palette.getByRole("option", { name: /^Add entry\b/i });
     const redistribute = palette.getByRole("option", { name: /^Fund Redistribution\b/i });
@@ -33,7 +33,7 @@ test("passive Command Menu interactions issue no requests and availability follo
     await expect(redistribute).toBeEnabled();
     await page.keyboard.press("Escape");
     await expect(palette).toBeHidden();
-    await expect(page.getByRole("button", { name: "Sync status: ready" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Sync status: Up to date" })).toBeVisible();
     expect(requests).toHaveLength(5);
     expect(requests.every(({ body }) => body === null)).toBe(true);
   } finally {
@@ -50,10 +50,10 @@ test("two explicit Command Menu refreshes join one financial and metadata read",
   });
   try {
     await page.goto("/");
-    const ready = page.getByRole("button", { name: "Sync status: ready" });
+    const ready = page.getByRole("button", { name: "Sync status: Up to date" });
     await expect(ready).toBeVisible();
     const before = requests.length;
-    const launcher = page.getByRole("button", { name: "Command menu" });
+    const launcher = page.getByRole("button", { name: "Commands" });
     const palette = page.getByRole("dialog", { name: "Command menu" });
 
     await launcher.click();
@@ -67,7 +67,7 @@ test("two explicit Command Menu refreshes join one financial and metadata read",
       await launcher.click();
       await palette.getByRole("option", { name: "Refresh data" }).click();
       await expect(palette).toBeHidden();
-      await expect(page.getByRole("button", { name: "Sync status: busy" })).toBeVisible();
+      await expect(page.getByRole("button", { name: "Sync status: Syncing" })).toBeVisible();
     }
     await expect.poll(() => requests.length).toBe(before + 5);
     refresh.resolve();

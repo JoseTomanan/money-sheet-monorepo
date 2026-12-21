@@ -65,7 +65,7 @@ for (const outcome of ["confirmed", "uncertain"] as const) {
         await expect(onHand).toHaveText("$58.00");
         await expect(food).toHaveText("$58.00");
         coreRead.resolve();
-        await expect(page.getByRole("button", { name: "Sync status: ready" })).toBeVisible();
+        await expect(page.getByRole("button", { name: "Sync status: Up to date" })).toBeVisible();
         await sync.click();
         await expect(syncDialog).toBeVisible();
         await expect(estimate).toHaveCount(0);
@@ -74,7 +74,7 @@ for (const outcome of ["confirmed", "uncertain"] as const) {
         await expect(onHand).toHaveText("$58.00");
         await expect(food).toHaveText("$58.00");
       } else {
-        await expect(page.getByRole("button", { name: "Sync status: waiting" })).toBeVisible();
+        await expect(page.getByRole("button", { name: "Sync status: Waiting to sync" })).toBeVisible();
         await sync.click();
         await expect(syncDialog).toBeVisible();
         await expect(estimate).toHaveCount(0);
