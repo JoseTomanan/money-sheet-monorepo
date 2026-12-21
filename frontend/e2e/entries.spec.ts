@@ -46,7 +46,7 @@ for (const width of [1024, 1280, 1440]) {
       await expect(ledger.getByRole("button", { name: /bon app/ })).toBeVisible();
       const filters = page.getByRole("group", { name: "Ledger filters" });
       const week = filters.getByRole("button", { name: /Choose week/ });
-      await expect(filters.getByRole("group", { name: "Direction" })).toBeVisible();
+      await expect(filters.getByRole("combobox", { name: "Direction" })).toBeVisible();
       await expect(filters.getByRole("group", { name: "Category" })).toBeVisible();
       expect((await nav.boundingBox())!.x + (await nav.boundingBox())!.width).toBeLessThan((await ledger.boundingBox())!.x);
       await expect(ledger.getByRole("columnheader", { name: "Amount" })).toBeInViewport({ ratio: 1 });
@@ -86,9 +86,9 @@ test("desktop Edit restores the filtered ledger row and scroll position", async 
     return true;
   });
   await page.goto("/entries/?week=2026-11-29");
-  const outgoing = page.getByRole("button", { name: "Outgoing", exact: true });
+  const direction = page.getByRole("combobox", { name: "Direction" });
   const food = page.getByRole("group", { name: "Category" }).getByRole("button", { name: /^Food/ });
-  await outgoing.click();
+  await direction.selectOption("O");
   await food.click();
   const row = page.getByRole("table").getByRole("button", { name: "Lunch 30", exact: true });
   await row.scrollIntoViewIfNeeded();
@@ -101,7 +101,7 @@ test("desktop Edit restores the filtered ledger row and scroll position", async 
   await page.keyboard.press("Escape");
   await expect(row).toBeFocused();
   await expect(page).toHaveURL(/week=2026-11-29$/);
-  await expect(outgoing).toHaveAttribute("aria-pressed", "true");
+  await expect(direction).toHaveValue("O");
   await expect(food).toHaveAttribute("aria-pressed", "true");
   expect(await scrollArea.evaluate((element) => element.scrollTop)).toBe(offset);
 });
@@ -143,16 +143,17 @@ for (const width of [390, 1280]) {
       await expect(loading.getByRole("button")).toHaveCount(0);
       await expect(loading.locator(".entry").first()).toBeVisible();
       const desktop = width >= 1024;
-      const regions = [".entries-heading", ".entries-direction", desktop ? ".entries-list" : ".entry"];
       const measure = async () => {
-        const boxes = await Promise.all([
-          page.locator(".topbar").boundingBox(),
-          ...regions.map((region) => page.locator("main").locator(region).first().boundingBox({ timeout: 2000 })),
-        ]);
-        // The ledger and loading rows have different heights. The column should stay in place.
-        return boxes.map((box, index) => desktop && index === boxes.length - 1 && box
-          ? { x: box.x, y: box.y, width: box.width }
-          : box);
+        const [topbar, heading, categories, list] = await Promise.all(
+          [".topbar", ".entries-heading", ".entries-categories", desktop ? ".entries-list" : ".entry"].map(
+            (region) => page.locator(region).first().boundingBox({ timeout: 2000 }),
+          ),
+        );
+        // Desktop loading rows and the ledger have different heights.
+        return {
+          topbar, heading, categoryTop: categories?.y,
+          list: desktop && list ? { x: list.x, y: list.y, width: list.width } : list,
+        };
       };
       const before = await measure();
 
@@ -244,11 +245,17 @@ test("direction filters constrain the selected week", async ({ page }) => {
   await expect(
     page.locator("[data-entry-row]").filter({ hasText: "bon app" }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "Incoming", exact: true }).click();
+  const direction = page.getByRole("combobox", { name: "Direction" });
+  await expect(direction).toHaveValue("all");
+  await direction.selectOption("I");
   await expect(
     page.locator("[data-entry-row]").filter({ hasText: "bon app" }),
   ).toHaveCount(0);
-  await page.getByRole("button", { name: "All", exact: true }).first().click();
+  await direction.selectOption("O");
+  await expect(
+    page.locator("[data-entry-row]").filter({ hasText: "bon app" }),
+  ).toBeVisible();
+  await direction.selectOption("all");
   await expect(
     page.locator("[data-entry-row]").filter({ hasText: "bon app" }),
   ).toBeVisible();
@@ -555,7 +562,8 @@ test("category All resets the filter and counts span weeks for the selected dire
   await page.getByRole("button", { name: "Previous week" }).click();
   await expect(food).toHaveText(count);
   await page.keyboard.press("Escape");
-  await page.getByRole("button", { name: "Incoming", exact: true }).click();
+  await food.click();
+  await page.getByRole("combobox", { name: "Direction" }).selectOption("I");
   await expect(all).toContainText(/\d+/);
   await expect(all).toHaveAttribute("aria-pressed", "true");
 });
@@ -567,6 +575,10 @@ for (const width of [390, 1280]) {
     await page.setViewportSize({ width, height: 500 });
     await page.emulateMedia({ colorScheme: width === 390 ? "dark" : "light" });
     await interceptGas(page, async ({ action, route }) => {
+      if (action === "getCategories") {
+        await route.fulfill({ json: { categories: { FOOD: [] } } });
+        return true;
+      }
       if (action !== "getEntries") return;
       await route.fulfill({
         json: {
@@ -585,6 +597,14 @@ for (const width of [390, 1280]) {
     });
     await seedConnection(page);
     await page.goto("/entries/?week=2026-11-29");
+    const week = page.getByRole("button", { name: /Choose week/ });
+    const direction = page.getByRole("combobox", { name: "Direction" });
+    await expect(week).toBeInViewport({ ratio: 1 });
+    await expect(direction).toBeInViewport({ ratio: 1 });
+    const weekBox = (await week.boundingBox())!;
+    const directionBox = (await direction.boundingBox())!;
+    expect(directionBox.x).toBeGreaterThan(weekBox.x + weekBox.width);
+    expect(directionBox.y).toBe(weekBox.y);
     await page.getByRole("button", { name: "Enter bulk-select mode" }).click();
     const row = page.getByRole("checkbox").first();
     await row.click();
@@ -598,13 +618,13 @@ for (const width of [390, 1280]) {
     await expect
       .poll(() => list.evaluate((element) => element.scrollTop))
       .toBeGreaterThan(200);
-    const direction = page.getByRole("group", { name: "Direction" });
+    const categories = page.getByRole("group", { name: "Category" });
     const cancel = page.getByRole("button", { name: "Cancel", exact: true });
     if (width === 390) {
-      await expect(direction).not.toBeInViewport();
+      await expect(categories).not.toBeInViewport();
       await expect(cancel).toBeInViewport();
     } else {
-      await expect(direction).toBeInViewport();
+      await expect(categories).toBeInViewport();
       await expect(cancel).not.toBeInViewport();
     }
     const deleteAction = page.getByRole("button", { name: "Delete", exact: true });

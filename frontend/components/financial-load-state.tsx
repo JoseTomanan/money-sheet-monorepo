@@ -24,17 +24,15 @@ export function EntriesLoading() {
         <div className="entries-filter-panel">
           <div className="entries-filters">
             {desktop && (
-              <span className="entries-week-placeholder">
-                <span className="home-context-placeholder" />
-              </span>
-            )}
-            <div className="entries-direction">
-              {[24, 52, 48].map((width) => (
-                <span className="loading-filter-option" key={width}>
-                  <span className="skeleton-label" style={{ width }} />
+              <>
+                <span className="entries-week-placeholder">
+                  <span className="home-context-placeholder" />
                 </span>
-              ))}
-            </div>
+                <span className="entries-week-placeholder">
+                  <span className="home-context-placeholder entries-direction-placeholder" />
+                </span>
+              </>
+            )}
             <div className="entries-categories">
               {[28, 52, 64, 44].map((width) => (
                 <span className="loading-filter-option" key={width}>

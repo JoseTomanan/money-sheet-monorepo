@@ -205,13 +205,14 @@ entriesTest('bulk confirmation retains selections across direction filters', asy
   await page.getByRole('button', { name: 'Enter bulk-select mode' }).click();
   const row = page.locator('[data-entry-row]').filter({ hasText: 'bon app' });
   await row.click();
-  await page.getByRole('button', { name: 'Incoming', exact: true }).click();
+  const direction = page.getByRole('combobox', { name: 'Direction' });
+  await direction.selectOption('I');
   await expect(row).toHaveCount(0);
   await page.getByRole('button', { name: 'Delete', exact: true }).click();
   const confirmation = page.getByRole('alertdialog', { name: 'Delete entries' });
   await expect(confirmation).toContainText('Delete 1 entry?');
   await confirmation.getByRole('button', { name: 'Delete', exact: true }).click();
-  await page.getByRole('button', { name: 'All', exact: true }).click();
+  await direction.selectOption('all');
   await expect(row).toHaveCount(0);
 });
 

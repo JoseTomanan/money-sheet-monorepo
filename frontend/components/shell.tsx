@@ -432,6 +432,7 @@ function HeaderContext({
         {!store?.hasSnapshot && !coldError && (
           <span className="entries-week-placeholder" aria-hidden="true">
             <span className="home-context-placeholder" />
+            <span className="home-context-placeholder entries-direction-placeholder" />
           </span>
         )}
       </div>

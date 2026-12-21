@@ -7,13 +7,6 @@
 .loading-entries .entries-count .skeleton-label { width: 16px; }
 .loading-entry-action .skeleton-label { width: 32px; }
 .entries-redistribute.loading-entry-action .skeleton-label { width: 86px; }
-.entries-direction > .loading-filter-option {
-  display: grid;
-  place-items: center;
-}
-.entries-direction .loading-filter-option:not(:first-child) .skeleton-label {
-  background: color-mix(in srgb, var(--foreground) 14%, var(--segment-track, var(--muted)));
-}
 .loading-entries .entry-date .skeleton-label { width: 34px; }
 .loading-entries .entry-stripe {
   --row-dot: var(--border);

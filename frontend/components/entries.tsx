@@ -1,5 +1,5 @@
 "use client";
-import { ArrowUpDown, Check, Plus, Trash2 } from "lucide-react";
+import { ArrowUpDown, Check, ChevronDown, Plus, Trash2 } from "lucide-react";
 import { Icon } from "./ui/icon";
 import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from "react";
 import { createPortal } from "react-dom";
@@ -319,6 +319,24 @@ export function Entries() {
       onShift={shiftWeek}
     />
   );
+  const hasCategories = Object.keys(store.categories).length > 0;
+  const directionPicker = (
+    <div className="entries-direction">
+      <select
+        aria-label="Direction"
+        value={direction}
+        onChange={(event) => {
+          setDirection(event.target.value as typeof direction);
+          setCategory("");
+        }}
+      >
+        <option value="all">All</option>
+        <option value="O">Outgoing</option>
+        <option value="I">Incoming</option>
+      </select>
+      <Icon glyph={ChevronDown} size="inline" />
+    </div>
+  );
   const moreEntries = entries.length > limit && (
     <button type="button" className="entries-more" onClick={showMore}>
       Show more entries
@@ -326,7 +344,14 @@ export function Entries() {
   );
   return (
     <div className="entries-view" ref={view}>
-      {!desktop && weekSlot && createPortal(weekPicker, weekSlot)}
+      {!desktop && weekSlot &&
+        createPortal(
+          <>
+            {weekPicker}
+            {directionPicker}
+          </>,
+          weekSlot,
+        )}
       <div
         className={selectMode ? "bulk-selection-bar selection-bar" : "bulk-selection-bar"}
         data-open={selectMode}
@@ -412,73 +437,51 @@ export function Entries() {
         </div>
       )}
       <div className="entries-body">
-        <div className="entries-filter-panel">
-          <div className="entries-filters" role={desktop ? "group" : undefined} aria-label={desktop ? "Ledger filters" : undefined}>
-            {desktop && <div id="desktop-week-slot">{weekPicker}</div>}
-            <div
-              className="entries-direction"
-              role="group"
-              aria-label="Direction"
-            >
-              {(
-                [
-                  ["all", "All"],
-                  ["O", "Outgoing"],
-                  ["I", "Incoming"],
-                ] as const
-              ).map(([value, label]) => (
-                <button
-                  key={value}
-                  type="button"
-                  aria-pressed={direction === value}
-                  onClick={() => {
-                    setDirection(value);
-                    setCategory("");
-                  }}
+        {(desktop || hasCategories) && (
+          <div className="entries-filter-panel">
+            <div className="entries-filters" role={desktop ? "group" : undefined} aria-label={desktop ? "Ledger filters" : undefined}>
+              {desktop && <div id="desktop-week-slot">{weekPicker}</div>}
+              {desktop && directionPicker}
+              {hasCategories && (
+                <div
+                  className="entries-categories"
+                  role="group"
+                  aria-label="Category"
                 >
-                  {label}
-                </button>
-              ))}
-            </div>
-            {Object.keys(store.categories).length > 0 && (
-              <div
-                className="entries-categories"
-                role="group"
-                aria-label="Category"
-              >
-                <button aria-pressed={!category} onClick={() => setCategory("")}>
-                  All <span>{entryCount.format(directionEntries.length)}</span>
-                </button>
-                {CATEGORY_ORDER.filter((key) =>
-                  Object.hasOwn(store.categories, key) &&
-                  directionEntries.some((entry) => entry.mainCategory === key),
-                ).map((key) => (
-                  <button
-                    key={key}
-                    aria-pressed={category === key}
-                    onClick={() => setCategory(category === key ? "" : key)}
-                    style={{
-                      "--category-dot": CATEGORIES[key].dot,
-                      "--category-dark-dot": CATEGORIES[key].darkDot,
-                      "--category-color": CATEGORIES[key].color,
-                      "--category-dark-color": CATEGORIES[key].darkColor,
-                    } as React.CSSProperties}
-                  >
-                    <span className="entries-category-dot" aria-hidden="true" />
-                    {CATEGORIES[key].label}{" "}
-                    <span>
-                      {
-                        entryCount.format(directionEntries.filter(
-                          (entry) => entry.mainCategory === key,
-                        ).length)
-                      }
-                    </span>
+                  <button aria-pressed={!category} onClick={() => setCategory("")}>
+                    All <span>{entryCount.format(directionEntries.length)}</span>
                   </button>
-                ))}
-              </div>
-            )}
+                  {CATEGORY_ORDER.filter((key) =>
+                    Object.hasOwn(store.categories, key) &&
+                    directionEntries.some((entry) => entry.mainCategory === key),
+                  ).map((key) => (
+                    <button
+                      key={key}
+                      aria-pressed={category === key}
+                      onClick={() => setCategory(category === key ? "" : key)}
+                      style={{
+                        "--category-dot": CATEGORIES[key].dot,
+                        "--category-dark-dot": CATEGORIES[key].darkDot,
+                        "--category-color": CATEGORIES[key].color,
+                        "--category-dark-color": CATEGORIES[key].darkColor,
+                      } as React.CSSProperties}
+                    >
+                      <span className="entries-category-dot" aria-hidden="true" />
+                      {CATEGORIES[key].label}{" "}
+                      <span>
+                        {
+                          entryCount.format(directionEntries.filter(
+                            (entry) => entry.mainCategory === key,
+                          ).length)
+                        }
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
-        </div>
+        )}
         {desktop ? (
           <div className="entries-list">
             <EntriesLedger

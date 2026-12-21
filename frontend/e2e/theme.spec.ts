@@ -117,9 +117,12 @@ for (const width of [390, 1280]) {
       await page.keyboard.press("Escape");
 
       await nav.getByRole("link", { name: "Entries" }).click();
-      await expect(page.locator('.entries-direction [aria-pressed="true"]')).toHaveCSS(
-        "background-color", selected,
-      );
+      const direction = page.getByRole("combobox", { name: "Direction" });
+      const weekTrigger = page.getByRole("button", { name: /Choose week/ });
+      await expect(direction).toHaveValue("all");
+      await expect(direction).toHaveCSS("color", await weekTrigger.evaluate(
+        (element) => getComputedStyle(element).color,
+      ));
       const foodFilter = page.getByRole("group", { name: "Category", exact: true }).getByRole("button", { name: /^Food / });
       await expect(foodFilter.locator(".entries-category-dot")).toHaveCSS("background-color", palette.FOOD.marker);
       await foodFilter.click();
