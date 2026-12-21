@@ -21,6 +21,7 @@ import {
   AlertDialogTrigger,
 } from "../components/ui/alert-dialog";
 import { useShell } from "../lib/shell-contract";
+import { useDesktopLayout } from "../lib/use-desktop-layout";
 import { useFinancial } from "../lib/financial";
 import { eligibleBulkEntryIds, type BulkDeleteProposal } from "../lib/bulk-selection";
 import { entryAmount } from "../lib/amountField";
@@ -56,6 +57,8 @@ function EntryForm({
       ? (payload as { entry: Entry; pointer: boolean })
       : undefined;
   const entry = editOrigin?.entry;
+  const desktop = useDesktopLayout();
+  const addDialog = desktop && !entry && !preview;
   const [editMotion, setEditMotion] = useState(editOrigin?.pointer ?? false);
   const addOrigin =
     !entry && payload && typeof payload === "object"
@@ -79,6 +82,7 @@ function EntryForm({
   );
   const closing = useRef<number | null>(null);
   const openingFrames = useRef<number[]>([]);
+  const previousAddDialog = useRef(addDialog);
   function stopOpening() {
     openingFrames.current.forEach(cancelAnimationFrame);
     openingFrames.current = [];
@@ -102,13 +106,13 @@ function EntryForm({
     swipe.current?.stop();
     sheet.current.style.pointerEvents = "none";
     const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const duration = reduced ? 80 : 250;
-    sheet.current.style.transition = reduced
-      ? `opacity ${duration}ms cubic-bezier(.23,1,.32,1)`
-      : `transform ${duration}ms cubic-bezier(.23,1,.32,1)`;
-    backdrop.current.style.transition = `opacity ${duration}ms cubic-bezier(.23,1,.32,1)`;
-    if (reduced) sheet.current.style.opacity = "0";
-    else sheet.current.style.transform = "translateY(100%)";
+    const duration = reduced ? 80 : addDialog ? 180 : 250;
+    const fade = `opacity ${duration}ms var(--ease-out)`;
+    const transform = `transform ${duration}ms var(--ease-out)`;
+    sheet.current.style.transition = reduced ? fade : addDialog ? `${fade}, ${transform}` : transform;
+    backdrop.current.style.transition = fade;
+    if (reduced || addDialog) sheet.current.style.opacity = "0";
+    if (!reduced) sheet.current.style.transform = addDialog ? "scale(.97)" : "translateY(100%)";
     backdrop.current.style.opacity = "0";
     closing.current = window.setTimeout(close, duration);
   }
@@ -126,16 +130,17 @@ function EntryForm({
       overlay = backdrop.current;
     const height = node.offsetHeight || 1;
     const pull =
-      addOrigin.source === "pull"
+      !addDialog && addOrigin.source === "pull"
         ? Math.min(height, addOrigin.initialPull ?? 0)
         : 0;
     const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
     node.style.transition = "none";
     overlay.style.transition = "none";
-    if (reduced) node.style.opacity = "0";
-    else {
-      const restingTop = node.getBoundingClientRect().top;
-      node.style.transform = `translateY(${window.innerHeight - pull - restingTop}px)`;
+    if (reduced || addDialog) node.style.opacity = "0";
+    if (!reduced) {
+      node.style.transform = addDialog
+        ? "scale(.97)"
+        : `translateY(${window.innerHeight - pull - node.getBoundingClientRect().top}px)`;
     }
     overlay.style.opacity = String(pull / height);
     let second = 0;
@@ -143,12 +148,14 @@ function EntryForm({
       second = requestAnimationFrame(() => {
         const duration = reduced
           ? 80
-          : addOrigin.source === "pull"
+          : addDialog ? 200 : addOrigin.source === "pull"
             ? Math.max(120, Math.min(250, (height - pull) / Math.max(0.4, addOrigin.velocity ?? 0)))
             : 250;
-        node.style.transition = `${reduced ? "opacity" : "transform"} ${duration}ms var(--ease-out)`;
-        overlay.style.transition = `opacity ${duration}ms var(--ease-out)`;
-        if (!reduced) node.style.transform = "translateY(0px)";
+        const fade = `opacity ${duration}ms var(--ease-out)`;
+        const transform = `transform ${duration}ms var(--ease-out)`;
+        node.style.transition = reduced ? fade : addDialog ? `${fade}, ${transform}` : transform;
+        overlay.style.transition = fade;
+        node.style.transform = "";
         node.style.opacity = "1";
         overlay.style.opacity = "1";
       });
@@ -165,6 +172,14 @@ function EntryForm({
       },
     );
   useEffect(() => () => swipe.current?.stop(), []);
+  useLayoutEffect(() => {
+    if (previousAddDialog.current === addDialog) return;
+    previousAddDialog.current = addDialog;
+    if (closing.current !== null) return;
+    stopOpening();
+    swipe.current?.reset();
+    if (sheet.current) sheet.current.style.opacity = "";
+  }, [addDialog]);
   function editStart(event: React.PointerEvent<HTMLDivElement>) {
     if (
       !event.isPrimary ||
@@ -360,9 +375,9 @@ function EntryForm({
   const fields = (
     <>
       <div
-        className="entry-drag-area"
+        className={addDialog ? undefined : "entry-drag-area"}
         onPointerDown={(event) => {
-          if ((event.target as Element).closest("button")) return;
+          if (addDialog || (event.target as Element).closest("button")) return;
           if (entry) {
             editStart(event);
           } else {
@@ -383,12 +398,14 @@ function EntryForm({
           swipe.current?.cancel(event as unknown as PointerEvent)
         }
       >
-        <div
-          className="entry-drag-handle"
-          aria-label={entry ? "Drag to resize or dismiss" : "Drag to dismiss"}
-        >
-          <span />
-        </div>
+        {!addDialog && (
+          <div
+            className="entry-drag-handle"
+            aria-label={entry ? "Drag to resize or dismiss" : "Drag to dismiss"}
+          >
+            <span />
+          </div>
+        )}
         <div className="form-sheet-header">
           <button type="button" onClick={(event) => {
             interaction.current = event.detail > 0 ? "pointer" : "keyboard";
@@ -748,7 +765,7 @@ function EntryForm({
           data-edit-entry-motion={editMotion ? "" : undefined}
           onPointerDownCapture={() => { interaction.current = 'pointer'; }}
           onKeyDownCapture={() => { interaction.current = 'keyboard'; if (closing.current !== null) { clearTimeout(closing.current); closing.current = null; close(); } }}
-          className={`sheet-surface entry-sheet entry-form-sheet ${entry ? `entry-edit ${snap}` : ""}`}
+          className={`${addDialog ? "entry-add-dialog" : "sheet-surface"} entry-sheet entry-form-sheet ${entry ? `entry-edit ${snap}` : ""}`}
           style={amountKeyboard ? { bottom: amountKeyboard.bottom, maxHeight: amountKeyboard.height } : undefined}
           data-amount-keyboard={keyboardOpen || undefined}
           data-confirming-delete={confirmDelete || undefined}

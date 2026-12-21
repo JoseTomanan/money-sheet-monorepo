@@ -281,10 +281,33 @@ for (const width of [390, 1280])
     await page.keyboard.press("Space");
     const dialog = page.getByRole("dialog", { name: "Add entry" });
     await expect(dialog.getByLabel("Amount", { exact: true })).toBeFocused();
+    await expect(dialog).toHaveCSS("transition-duration", "0s");
     await page.keyboard.press("Escape");
     await expect(dialog).toBeHidden();
     await expect(add).toBeFocused();
   });
+
+test.describe("desktop Add Entry", () => {
+  test.use({ viewport: { width: 1280, height: 720 }, hasTouch: false, isMobile: false });
+
+  test("pointer opens a centered dialog without a sheet handle", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.goto("/");
+    const add = page.getByRole("button", { name: "Add entry", exact: true });
+    await add.click();
+    const dialog = page.getByRole("dialog", { name: "Add entry" });
+    await expect(dialog).toHaveCSS("transition-property", "opacity, transform");
+    await expect(dialog).toHaveCSS("transform", "none");
+    await expect(dialog.getByLabel("Drag to dismiss")).toHaveCount(0);
+    const { x, y, width, height } = (await dialog.boundingBox())!;
+    expect(x + width / 2).toBeCloseTo(640, 0);
+    expect(y + height / 2).toBeCloseTo(360, 0);
+    expect(y + height).toBeLessThan(720);
+    await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
+    await expect(dialog).toBeHidden();
+    await expect(add).toBeFocused();
+  });
+});
 
 test("tablet pull hands the preview position to the real sheet", async ({
   page,
