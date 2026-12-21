@@ -67,6 +67,42 @@ test("Shift+N restores focus to Add when the page has no focused control", async
   await expect(page.getByRole("dialog", { name: "Add entry" })).toBeVisible();
 });
 
+test("desktop sidebar keeps its layout while dialogs are open", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+
+  const sidebar = page.locator(".dock-position");
+  // Radix hides the dialog's background from the accessibility tree.
+  const add = sidebar.locator(".add-launcher");
+  const controls = [add, sidebar.locator("[data-command-launcher]"), sidebar.locator(".dock a").first()];
+  const positions = () => Promise.all(controls.map((control) => control.boundingBox()));
+
+  await expect(add).toBeEnabled();
+  await expect(add).toBeVisible();
+  const initial = await positions();
+
+  for (const [button, title] of [
+    ["Add entry", "Add entry"],
+    ["Commands", "Command menu"],
+    ["Settings", "Settings"],
+    [/^Sync status:/, "Sync status"],
+  ] as const) {
+    const opener = sidebar.getByRole("button", { name: button, exact: true });
+    await opener.press("Enter");
+    const dialog = page.getByRole("dialog", { name: title, exact: true });
+    await expect(dialog).toBeVisible();
+    await expect(add).toBeDisabled();
+    await expect(add).toBeVisible();
+    expect(await positions()).toEqual(initial);
+
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    await expect(add).toBeEnabled();
+    expect(await positions()).toEqual(initial);
+  }
+});
+
 for (const width of [390, 1280])
   for (const theme of ["light", "dark"]) {
     test(`navigation and launcher align at ${width} in ${theme}`, async ({

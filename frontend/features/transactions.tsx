@@ -1058,12 +1058,8 @@ export function AddEntryButton({ desktopSlot }: { desktopSlot: HTMLElement | nul
     claimed: boolean;
     samples: { y: number; time: number }[];
   } | null>(null);
-  const disabled =
-    !!activeOverlay ||
-    !!selectionMode ||
-    !store ||
-    store.loading ||
-    !!store.error;
+  const unavailable = !store || store.loading || !!store.error;
+  const disabled = !!activeOverlay || !!selectionMode || unavailable;
   const [previewActive, setPreviewActive] = useState(false);
   function paint(value: number) {
     distance.current = value;
@@ -1140,6 +1136,7 @@ export function AddEntryButton({ desktopSlot }: { desktopSlot: HTMLElement | nul
         type="button"
         aria-label="Add entry"
         disabled={disabled}
+        data-unavailable={unavailable ? "" : undefined}
         onPointerDown={(event) => {
           if (
             !event.isPrimary ||
