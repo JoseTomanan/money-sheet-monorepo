@@ -69,7 +69,7 @@ test("Shift+N restores focus to Add when the page has no focused control", async
 
 for (const width of [390, 1280])
   for (const theme of ["light", "dark"]) {
-    test(`dock and launcher align at ${width} in ${theme}`, async ({
+    test(`navigation and launcher align at ${width} in ${theme}`, async ({
       page,
     }) => {
       await page.setViewportSize({ width, height: 700 });
@@ -91,13 +91,21 @@ for (const width of [390, 1280])
         Math.max(...boxes.map((b) => b.width)) -
           Math.min(...boxes.map((b) => b.width)),
       ).toBeLessThan(2);
-      expect(add.x + add.width).toBeLessThanOrEqual(dock.x + dock.width + 1);
-      expect(add.y + add.height).toBeLessThan(dock.y);
+      if (width < 1024) {
+        expect(add.x + add.width).toBeLessThanOrEqual(dock.x + dock.width + 1);
+        expect(add.y + add.height).toBeLessThan(dock.y);
+      } else {
+        expect(add.x).toBeGreaterThanOrEqual(dock.x);
+        expect(add.x + add.width).toBeLessThanOrEqual(dock.x + dock.width + 1);
+        expect(add.y + add.height).toBeLessThan(dock.y);
+        expect(boxes[0].y).toBeLessThan(boxes[1].y);
+        expect(boxes[1].y).toBeLessThan(boxes[2].y);
+      }
       expect(
         await links
           .first()
           .evaluate((el) => getComputedStyle(el).flexDirection),
-      ).toBe("column");
+      ).toBe(width < 1024 ? "column" : "row");
     });
   }
 

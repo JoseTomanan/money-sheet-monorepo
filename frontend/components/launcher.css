@@ -122,6 +122,8 @@
   pointer-events: none;
 }
 
+.desktop-wordmark, .desktop-add-slot:empty { display: none; }
+
 .dock {
   display: flex;
   align-items: center;
@@ -330,38 +332,80 @@
 @media (min-width: 1024px) {
   .app,
   .banner { --mock-banner-height: 32px; }
+  .app {
+    --sidebar-width: clamp(168px, 16vw, 216px);
+    margin-inline: var(--sidebar-width) 0;
+  }
+  .app > :is(.topbar, main) {
+    max-width: 1320px;
+    margin-inline: auto;
+  }
   .banner button { min-width: 0; min-height: 32px; }
   .topbar { padding: 24px 24px 0; }
+  .header-actions { min-height: 36px; }
   .header-actions .icon-button { min-width: 32px; min-height: 32px; }
   .header-actions .header-settings { min-width: 0; margin-right: 0; }
   .header-settings span { display: inline; }
   .header-actions .desktop-help-slot { display: flex; }
 
-  .dock-position { bottom: 0; padding: 0; }
-  .dock {
-    max-width: var(--app-max-width);
-    min-height: 0;
-    height: 52px;
-    padding: 0 24px env(safe-area-inset-bottom, 0px);
-    border: 0;
-    border-radius: 0;
-    background: color-mix(in oklab, var(--dock-surface) 90%, transparent);
+  .dock-position {
+    inset: var(--shell-top) auto 0 0;
+    width: var(--sidebar-width);
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: 16px;
+    padding: 28px 12px;
+    overflow-y: auto;
+    border-right: 1px solid var(--border);
+    background: var(--card);
+    pointer-events: auto;
   }
-  .dock a { min-height: 44px; padding: 0; }
-  .dock-icon {
-    border-radius: var(--radius-pill);
-    padding: 4px 14px;
+  .desktop-wordmark {
+    display: block;
+    padding-inline: 12px;
+    font: 700 17px/1.5 var(--font-display);
+    letter-spacing: -.3px;
+  }
+  .dock {
+    flex-direction: column;
+    align-items: stretch;
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    backdrop-filter: none;
+  }
+  .dock a {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 10px;
+    min-height: 44px;
+    padding: 0 12px;
+    border-radius: var(--radius-sm);
     background-color: var(--dock-tab-fill);
   }
-  .dock-label { font-size: 10px; }
+  .dock a:hover { background-color: var(--muted); }
+  .dock a[aria-current="page"] { background-color: var(--dock-tab-fill); }
+  .dock-label { margin: 0; font-size: 13px; }
 
-  .add-launcher, .scroll-top {
-    right: calc(max(0px, (100vw - var(--app-max-width)) / 2) + 20px);
-    bottom: 80px;
+  .app .scroll-top {
+    right: 24px;
+    bottom: 24px;
+    margin: 0;
   }
   .app:has(.selection-bar) .scroll-top {
-    right: calc(max(0px, (100vw - var(--app-max-width)) / 2) + 72px);
-    bottom: 144px;
+    bottom: 88px;
+  }
+  .app .desktop-add-slot .add-launcher {
+    position: static;
+    width: 100%;
+    height: 36px;
+    gap: 6px;
+    padding-inline: 12px;
+    border-radius: var(--radius-sm);
+    font-size: 13px;
+    font-weight: 600;
   }
   .add-launcher {
     border-color: var(--fab-edge, color-mix(in srgb, var(--accent) 60%, transparent));

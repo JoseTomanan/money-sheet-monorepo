@@ -227,10 +227,12 @@ entriesTest('Split Entry legs display as one grouped run', async ({ page }) => {
   await chooseTag(dialog, 'Split tag 2', 'FOOD', 'Groceries');
   await dialog.getByLabel('Split amount 2').fill('25');
   await dialog.getByRole('button', { name: 'Save', exact: true }).click();
-  const first = page.locator('[data-entry-row]').filter({ hasText: 'Group meal' });
-  const second = page.locator('[data-entry-row]').filter({ hasText: '^^' });
-  await expect(first.locator('[data-group]')).toHaveAttribute('data-first', 'true');
-  await expect(second.locator('[data-group]')).toHaveAttribute('data-last', 'true');
+  const ledger = page.getByRole('table', { name: 'Weekly Entries' });
+  const first = ledger.getByRole('row', { name: /Group meal/ });
+  const second = ledger.getByRole('row', { name: /\^\^/ });
+  await expect(first.getByText('Split', { exact: true })).toBeVisible();
+  await expect(second.getByText('Split leg', { exact: true })).toBeVisible();
+  await expect(first.locator('xpath=following-sibling::tr[1]')).toContainText('Split leg');
 });
 
 

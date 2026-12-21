@@ -11,13 +11,16 @@ export const AlertDialogDescription = AlertDialogPrimitive.Description;
 // The shadcn/ui Alert Dialog anatomy with Money Sheet's overlay styles.
 export function AlertDialogContent({
   overlayClassName = "",
+  overlayRef,
   ...props
 }: ComponentProps<typeof AlertDialogPrimitive.Content> & {
   overlayClassName?: string;
+  overlayRef?: ComponentProps<typeof AlertDialogPrimitive.Overlay>["ref"];
 }) {
   return (
     <AlertDialogPrimitive.Portal>
       <AlertDialogPrimitive.Overlay
+        ref={overlayRef}
         data-slot="alert-dialog-overlay"
         className={`overlay ${overlayClassName}`}
       />

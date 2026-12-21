@@ -33,20 +33,77 @@ test("the selected week shows its fixture entries in sheet order", async ({
   );
 });
 
-test("inline Add is available for populated and empty weeks and restores focus", async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 850 });
+for (const width of [1024, 1280, 1440]) {
+  for (const colorScheme of ["light", "dark"] as const) {
+    test(`desktop ledger shows populated and empty Mock Mode weeks at ${width}px in ${colorScheme}`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 850 });
+      await page.emulateMedia({ colorScheme });
+      await page.goto("/entries/?week=2026-11-29");
+      const nav = page.getByRole("navigation", { name: "Main navigation" });
+      const add = page.getByRole("button", { name: "Add entry", exact: true });
+      const ledger = page.getByRole("table", { name: "Weekly Entries" });
+      await expect(ledger.getByRole("columnheader")).toHaveText(["Date", "Description", "Tag", "Direction", "Amount"]);
+      await expect(ledger.getByRole("button", { name: /bon app/ })).toBeVisible();
+      const filters = page.getByRole("group", { name: "Ledger filters" });
+      const week = filters.getByRole("button", { name: /Choose week/ });
+      await expect(filters.getByRole("combobox", { name: "Direction" })).toBeVisible();
+      await expect(filters.getByRole("group", { name: "Category" })).toBeVisible();
+      expect((await nav.boundingBox())!.x + (await nav.boundingBox())!.width).toBeLessThan((await ledger.boundingBox())!.x);
+      await expect(ledger.getByRole("columnheader", { name: "Amount" })).toBeInViewport({ ratio: 1 });
+      await expect(add).toBeInViewport({ ratio: 1 });
+      await add.press("Enter");
+      await expect(page.getByRole("dialog", { name: "Add entry" })).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(add).toBeFocused();
+
+      await week.press("Enter");
+      await page.getByRole("button", { name: "More week options" }).click();
+      await page.getByLabel("Week", { exact: true }).fill("2026-01-04");
+      await page.keyboard.press("Escape");
+      await expect(ledger).toContainText("No Entries this week.");
+      await expect(add).toBeInViewport({ ratio: 1 });
+      await page.goBack();
+      await expect(ledger.getByRole("button", { name: /bon app/ })).toBeVisible();
+      await page.goForward();
+      await expect(ledger).toContainText("No Entries this week.");
+    });
+  }
+}
+
+test("desktop Edit restores the filtered ledger row and scroll position", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 540 });
+  await seedConnection(page);
+  await interceptGas(page, async ({ action, route }) => {
+    if (action === "getCategories") {
+      await route.fulfill({ json: { categories: { FOOD: ["Dining"] } } });
+      return true;
+    }
+    if (action !== "getEntries") return;
+    await route.fulfill({ json: { entries: Array.from({ length: 40 }, (_, index) => ({
+      id: index + 1, row: index + 2, date: "2026-12-01", direction: "O", tag: "Dining",
+      mainCategory: "FOOD", description: `Lunch ${index + 1}`, amount: index + 1,
+    })) } });
+    return true;
+  });
   await page.goto("/entries/?week=2026-11-29");
-  const add = page.getByRole("button", { name: "+ ADD ENTRY" });
-  await expect(page.locator("[data-entry-row]").first()).toBeVisible();
-  await expect(add).toBeVisible();
-  await add.focus();
-  await page.keyboard.press("Enter");
-  await expect(page.getByRole("dialog")).toBeVisible();
+  const direction = page.getByRole("combobox", { name: "Direction" });
+  const food = page.getByRole("group", { name: "Category" }).getByRole("button", { name: /^Food/ });
+  await direction.selectOption("O");
+  await food.click();
+  const row = page.getByRole("table").getByRole("button", { name: "Lunch 30", exact: true });
+  await row.scrollIntoViewIfNeeded();
+  const scrollArea = page.locator(".app:has(.entries-view)");
+  const offset = await scrollArea.evaluate((element) => element.scrollTop);
+  expect(offset).toBeGreaterThan(200);
+  await expect(page.getByRole("button", { name: "Add entry", exact: true })).toBeInViewport();
+  await row.press("Enter");
+  await expect(page.getByRole("dialog", { name: "Edit entry" })).toBeVisible();
   await page.keyboard.press("Escape");
-  await expect(add).toBeFocused();
-  await page.goto("/entries/?week=2026-01-04");
-  await expect(page.locator("[data-entry-row]")).toHaveCount(0);
-  await expect(add).toBeVisible();
+  await expect(row).toBeFocused();
+  await expect(page).toHaveURL(/week=2026-11-29$/);
+  await expect(direction).toHaveValue("O");
+  await expect(food).toHaveAttribute("aria-pressed", "true");
+  expect(await scrollArea.evaluate((element) => element.scrollTop)).toBe(offset);
 });
 
 test("main navigation opens Entries and browser Back returns Home", async ({
@@ -85,13 +142,18 @@ for (const width of [390, 1280]) {
       await expect(loading).toBeVisible();
       await expect(loading.getByRole("button")).toHaveCount(0);
       await expect(loading.locator(".entry").first()).toBeVisible();
+      const desktop = width >= 1024;
       const measure = async () => {
-        const [topbar, heading, categories, entry] = await Promise.all(
-          [".topbar", ".entries-heading", ".entries-categories", ".entry"].map(
+        const [topbar, heading, categories, list] = await Promise.all(
+          [".topbar", ".entries-heading", ".entries-categories", desktop ? ".entries-list" : ".entry"].map(
             (region) => page.locator(region).first().boundingBox({ timeout: 2000 }),
           ),
         );
-        return { topbar, heading, categoryTop: categories?.y, entry };
+        // Desktop loading rows and the ledger have different heights.
+        return {
+          topbar, heading, categoryTop: categories?.y,
+          list: desktop && list ? { x: list.x, y: list.y, width: list.width } : list,
+        };
       };
       const before = await measure();
 
@@ -148,6 +210,35 @@ test("arrow keys traverse Entries rows", async ({ page }) => {
   await page.keyboard.press("ArrowDown");
   await expect(rows.nth(1)).toBeFocused();
 });
+
+for (const width of [390, 1280]) {
+  test(`Entries reveals the next batch and moves focus at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 850 });
+    await seedConnection(page);
+    await interceptGas(page, async ({ action, route }) => {
+      if (action !== "getEntries") return;
+      await route.fulfill({ json: {
+        entries: Array.from({ length: 205 }, (_, index) => ({
+          id: index + 1, row: index + 2, date: "2026-12-01", direction: "O", tag: "FOOD",
+          mainCategory: "FOOD", description: `Page fixture ${index + 1}`, amount: 5,
+        })),
+      } });
+      return true;
+    });
+    await page.goto("/entries/?week=2026-11-29");
+    const rows = page.locator("[data-entry-row]");
+    await expect(rows).toHaveCount(100);
+
+    await rows.last().focus();
+    await page.keyboard.press("ArrowDown");
+    await expect(rows).toHaveCount(200);
+    await expect(rows.nth(100)).toBeFocused();
+
+    await page.getByRole("button", { name: "Show more entries" }).click();
+    await expect(rows).toHaveCount(205);
+    await expect(rows.nth(200)).toBeFocused();
+  });
+}
 
 test("direction filters constrain the selected week", async ({ page }) => {
   await page.goto("/entries/?week=2026-11-29");
@@ -217,6 +308,7 @@ test("entries are grouped by date", async ({ page }) => {
 });
 
 test("empty week offers Add Entry", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 850 });
   await page.goto("/entries/?week=2000-01-02");
   await expect(
     page.locator(".entries-view").getByRole("button", { name: /add entry/i }),
@@ -537,10 +629,6 @@ for (const width of [390, 1280]) {
     }
     const deleteAction = page.getByRole("button", { name: "Delete", exact: true });
     await expect(deleteAction).toBeInViewport();
-    if (width === 1280)
-      expect(
-        (await page.locator(".entries-filters").boundingBox())!.width,
-      ).toBe(256);
     await deleteAction.click();
     const confirmation = page.getByRole("alertdialog", { name: "Delete entries" });
     const cancelDelete = confirmation.getByRole("button", { name: "Cancel" });

@@ -68,9 +68,7 @@ for (const width of [390, 1280]) {
       await expect(page.locator(".latest-card .entry").first()).toHaveCSS("background-color", card);
       const nav = page.getByRole("navigation", { name: "Main navigation" });
       const home = nav.getByRole("link", { name: "Home" });
-      await expect(width < 1024 ? home : home.locator(".dock-icon")).toHaveCSS(
-        "background-color", selected,
-      );
+      await expect(home).toHaveCSS("background-color", selected);
       const settingsButton = page.getByRole("button", { name: "Settings" });
       await page.keyboard.press("Tab");
       await settingsButton.focus();
@@ -129,21 +127,33 @@ for (const width of [390, 1280]) {
       await expect(foodFilter.locator(".entries-category-dot")).toHaveCSS("background-color", palette.FOOD.marker);
       await foodFilter.click();
       await expect(foodFilter).toHaveCSS("color", palette.FOOD.ink);
-      const entryStripe = page.locator("[data-entry-row]").filter({ hasText: "bon app" }).locator(".entry-stripe");
-      await expect(entryStripe).toHaveCSS("background-color", palette.FOOD.marker);
-      await expect(entryStripe).toHaveCSS("opacity", "0.8");
+      if (width < 1024) {
+        const stripe = page.locator("[data-entry-row]").filter({ hasText: "bon app" }).locator(".entry-stripe");
+        await expect(stripe).toHaveCSS("background-color", palette.FOOD.marker);
+        await expect(stripe).toHaveCSS("opacity", "0.8");
+      } else {
+        const lunch = page.getByRole("table").getByRole("row", { name: /bon app/ });
+        await expect(lunch.locator(".entries-category-dot")).toHaveCSS("background-color", palette.FOOD.marker);
+        await expect(page.locator(".entries-ledger")).toHaveCSS("background-color", card);
+      }
       await page.getByRole("button", { name: /Choose week/ }).click();
       const weeks = page.getByRole("dialog", { name: "Available weeks" });
       await expect(weeks).toHaveCSS("background-color", elevated);
       await expect(weeks.locator("[aria-current]")).toHaveCSS("background-color", selected);
       await page.keyboard.press("Escape");
       await page.goto("/entries/?week=2026-11-22");
-      const housingBand = page.locator(".entry-description-band.incoming").filter({ hasText: "payment from mysterious benefactor" }).first();
-      await expect(housingBand).toHaveCSS("color", palette.HOUSING.ink);
-      await expect(housingBand).toHaveCSS("background-color", palette.HOUSING.incoming);
-      const dateGroup = page.locator(".date-group:has([data-entry-row] + [data-entry-row])").first();
-      await expect(dateGroup).toHaveCSS("background-color", background);
-      await expect(dateGroup).toHaveCSS("row-gap", "2px");
+      if (width < 1024) {
+        const housingBand = page.locator(".entry-description-band.incoming").filter({ hasText: "payment from mysterious benefactor" }).first();
+        await expect(housingBand).toHaveCSS("color", palette.HOUSING.ink);
+        await expect(housingBand).toHaveCSS("background-color", palette.HOUSING.incoming);
+        const dateGroup = page.locator(".date-group:has([data-entry-row] + [data-entry-row])").first();
+        await expect(dateGroup).toHaveCSS("background-color", background);
+        await expect(dateGroup).toHaveCSS("row-gap", "2px");
+      } else {
+        const housing = page.getByRole("table").getByRole("row", { name: /payment from mysterious benefactor/ }).first();
+        await expect(housing.locator(".entries-category-dot")).toHaveCSS("background-color", palette.HOUSING.marker);
+        await expect(housing.getByRole("cell", { name: "Incoming", exact: true })).toBeVisible();
+      }
 
       await nav.getByRole("link", { name: "Summary" }).click();
       await expect(page.locator(".summary-list")).toHaveCSS("background-color", background);

@@ -15,7 +15,9 @@ export function createAddEntrySwipe(
   let drag: Drag | undefined;
   let position = 0;
   let height = 1;
-  let frame = 0;
+  let releaseAnimations: Animation[] = [];
+
+  const opacityAt = (y: number) => Math.min(1, Math.max(0, 1 - y / height));
 
   function paint(y: number) {
     const { sheet, backdrop } = nodes();
@@ -26,17 +28,28 @@ export function createAddEntrySwipe(
     }
     if (backdrop) {
       backdrop.style.transition = y === 0 ? '' : 'none';
-      backdrop.style.opacity = y === 0 ? '' : String(Math.min(1, Math.max(0, 1 - y / height)));
+      backdrop.style.opacity = y === 0 ? '' : String(opacityAt(y));
     }
   }
 
+  function cancelRelease() {
+    releaseAnimations.forEach(animation => animation.cancel());
+    releaseAnimations = [];
+  }
+
   function stop() {
-    cancelAnimationFrame(frame);
     drag = undefined;
+    const { sheet } = nodes();
+    if (sheet && releaseAnimations.length) {
+      const y = new DOMMatrix(getComputedStyle(sheet).transform).m42;
+      cancelRelease();
+      paint(y);
+    } else cancelRelease();
   }
 
   function reset() {
-    stop();
+    drag = undefined;
+    cancelRelease();
     paint(0);
   }
 
@@ -52,19 +65,26 @@ export function createAddEntrySwipe(
       if (dismiss) close(false);
       return;
     }
-    const start = performance.now();
+    const { sheet, backdrop } = nodes();
+    if (!sheet || !backdrop) return;
     const duration = dismiss ? 300 : 190;
     // Ease the release from the finger's speed, limiting the slope to avoid overshoot.
     const slope = Math.min(3, Math.max(0, velocity * duration / (to - from)));
-    function step(now: number) {
-      const progress = Math.min(1, Math.max(0, (now - start) / duration));
-      const eased = dismiss ? progress ** 2 * (3 - 2 * progress) + slope * progress * (1 - progress) ** 2
-        : 1 - (1 - progress) ** 3;
-      paint(from + (to - from) * eased);
-      if (progress < 1) frame = requestAnimationFrame(step);
-      else if (dismiss) close(false);
-    }
-    frame = requestAnimationFrame(step);
+    // Keeping the x coordinates at thirds makes progress linear in time,
+    // preserving the drag release curve and its zero end velocity.
+    const easing = `cubic-bezier(${1 / 3}, ${dismiss ? slope / 3 : 1}, ${2 / 3}, 1)`;
+    const options: KeyframeAnimationOptions = { duration, easing, fill: 'both' };
+    const animations = [
+      sheet.animate({ transform: [`translateY(${from}px)`, `translateY(${to}px)`] }, options),
+      backdrop.animate({ opacity: [opacityAt(from), opacityAt(to)] }, options),
+    ];
+    releaseAnimations = animations;
+    void Promise.allSettled(animations.map(animation => animation.finished)).then(() => {
+      if (releaseAnimations !== animations) return;
+      paint(to);
+      cancelRelease();
+      if (dismiss) close(false);
+    });
   }
 
   function start(event: PointerEvent) {
@@ -73,10 +93,11 @@ export function createAddEntrySwipe(
       (event.target as Element).closest('button, input, a, select, textarea, [contenteditable], [role="button"]')) return;
     event.preventDefault();
     (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
-    cancelAnimationFrame(frame);
-    height = sheet.getBoundingClientRect().height || 1;
     // A pull can take over the CSS entrance at its painted position.
-    paint(new DOMMatrix(getComputedStyle(sheet).transform).m42);
+    const y = new DOMMatrix(getComputedStyle(sheet).transform).m42;
+    cancelRelease();
+    height = sheet.getBoundingClientRect().height || 1;
+    paint(y);
     drag = {
       id: event.pointerId, x: event.clientX, y: event.clientY, origin: position,
       vertical: false, samples: [{ y: event.clientY, time: event.timeStamp }],
@@ -124,5 +145,5 @@ export function createAddEntrySwipe(
     settle();
   }
 
-  return { start, move, release, cancel, stop, reset };
+  return { start, move, release, cancel, stop, reset, dispose: cancelRelease };
 }

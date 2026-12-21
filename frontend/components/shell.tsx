@@ -16,11 +16,13 @@ import { ShellProvider, useShell } from "../lib/shell-contract";
 import { legacyRouteHref } from "../lib/routing.mjs";
 import { storageKey } from "../lib/storage-key";
 import { pressFeedback } from "../lib/pressFeedback";
+import { captureSheetExit } from "../lib/sheet-exit";
 import { FeatureWiring } from "./feature-wiring";
 import { AddEntryButton, CommandMenuButton } from "../features/transactions";
 import { SyncStatus } from "./sync-status";
 import { HelpButton, useCharacterShortcuts } from "../features/shortcuts";
 import "./settings.css";
+import { useDesktopLayout } from "../lib/use-desktop-layout";
 
 type Preference = "system" | "light" | "dark";
 
@@ -29,6 +31,8 @@ const pressControls =
 
 function SettingsPanel() {
   const returnFocus = useRef<HTMLElement | null>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  const overlay = useRef<HTMLDivElement>(null);
   const { setExternalOverlay, registerCommands } = useShell();
   const env = useConnectionEnvironment();
   const financial = useFinancial();
@@ -99,6 +103,7 @@ function SettingsPanel() {
         key = secret.trim();
       await new RealAdapter(() => null).validateConnection(url, key);
       env?.connections.setConnection({ gasUrl: url, apiSecret: key });
+      if (pointer.current && !gate) captureSheetExit(panel.current, overlay.current);
       setMotion(pointer.current);
       setOpen(false);
       setExternalOverlay(null);
@@ -129,6 +134,7 @@ function SettingsPanel() {
       open={gate || open}
       onOpenChange={(open) => {
         if (gate && !open) return;
+        if (!open && pointer.current) captureSheetExit(panel.current, overlay.current);
         setMotion(pointer.current);
         setOpen(open);
         setExternalOverlay(open ? "settings" : null);
@@ -152,10 +158,12 @@ function SettingsPanel() {
       </Dialog.Trigger>
       <Dialog.Portal>
         <Dialog.Overlay
+          ref={overlay}
           className={`overlay ${gate ? "settings-gate-overlay" : "overlay--sheet settings-sheet-overlay"}`}
           data-settings-motion={motion && !gate ? "" : undefined}
         />
         <Dialog.Content
+          ref={panel}
           className={`settings-panel ${gate ? "settings-gate" : "sheet-surface settings-sheet"}`}
           data-settings-motion={motion && !gate ? "" : undefined}
           onClickCapture={(event) => { pointer.current = event.detail > 0; }}
@@ -427,7 +435,7 @@ function HeaderContext({
   const loading = !store?.hasSnapshot || store.loading;
   if (pathname.startsWith("/entries")) {
     return (
-      <div id="entries-week-slot">
+      <div id="entries-week-slot" className="mobile-week-slot">
         {!store?.hasSnapshot && !coldError && (
           <span className="entries-week-placeholder" aria-hidden="true">
             <span className="home-context-placeholder" />
@@ -493,8 +501,39 @@ function ScrollToTop({ pathname }: { pathname: string }) {
     </button>
   );
 }
+function MainNavigation({
+  pathname,
+  addSlotRef,
+}: {
+  pathname: string;
+  addSlotRef?: (node: HTMLDivElement | null) => void;
+}) {
+  return (
+    <div className="dock-position">
+      <span className="desktop-wordmark">I/O Money</span>
+      {addSlotRef && <div className="desktop-add-slot" ref={addSlotRef} />}
+      <nav className="dock" aria-label="Main navigation">
+        {[
+          { href: "/", label: "Home", icon: House, active: pathname === "/" },
+          { href: "/entries/", label: "Entries", icon: AlignLeft, active: pathname.startsWith("/entries") },
+          { href: "/summary/", label: "Summary", icon: ChartNoAxesColumn, active: pathname.startsWith("/summary") },
+        ].map(({ href, label, icon, active }) => (
+          <Link key={href} href={href} aria-current={active ? "page" : undefined}>
+            <span className="dock-icon" aria-hidden="true">
+              <Icon glyph={icon} size="prominent" />
+            </span>
+            <span className="dock-label">{label}</span>
+          </Link>
+        ))}
+      </nav>
+    </div>
+  );
+}
+
 export function Shell({ children }: { children: React.ReactNode }) {
   const [month, setMonth] = useState("");
+  const [addSlot, setAddSlot] = useState<HTMLDivElement | null>(null);
+  const desktop = useDesktopLayout();
   const pathname = usePathname();
   const router = useRouter();
 
@@ -520,6 +559,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
         <MockBanner />
         <div className="app">
           <SyncStatus />
+          {desktop && <MainNavigation pathname={pathname} addSlotRef={setAddSlot} />}
           <header className="topbar flex items-center justify-between">
             <div className="brand text-muted-foreground">
               <HeaderContext pathname={pathname} month={month} />
@@ -532,42 +572,8 @@ export function Shell({ children }: { children: React.ReactNode }) {
           </header>
           <main>{children}</main>
           <ScrollToTop pathname={pathname} />
-          <AddEntryButton />
-          <div className="dock-position">
-            <nav className="dock" aria-label="Main navigation">
-              <Link
-                href="/"
-                aria-current={pathname === "/" ? "page" : undefined}
-              >
-                <span className="dock-icon" aria-hidden="true">
-                  <Icon glyph={House} size="prominent" />
-                </span>
-                <span className="dock-label">Home</span>
-              </Link>
-              <Link
-                href="/entries/"
-                aria-current={
-                  pathname.startsWith("/entries") ? "page" : undefined
-                }
-              >
-                <span className="dock-icon" aria-hidden="true">
-                  <Icon glyph={AlignLeft} size="prominent" />
-                </span>
-                <span className="dock-label">Entries</span>
-              </Link>
-              <Link
-                href="/summary/"
-                aria-current={
-                  pathname.startsWith("/summary") ? "page" : undefined
-                }
-              >
-                <span className="dock-icon" aria-hidden="true">
-                  <Icon glyph={ChartNoAxesColumn} size="prominent" />
-                </span>
-                <span className="dock-label">Summary</span>
-              </Link>
-            </nav>
-          </div>
+          <AddEntryButton desktopSlot={desktop ? addSlot : null} />
+          {!desktop && <MainNavigation pathname={pathname} />}
         </div>
       </ShellProvider>
     </FinancialProvider>

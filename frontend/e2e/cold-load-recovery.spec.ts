@@ -57,7 +57,7 @@ test("Entries recovers a cold load and offers Add Entry for a confirmed empty we
   const loading = main.getByRole("status", {
     name: "Loading your money sheet",
   });
-  const add = main.getByRole("button", { name: /add entry/i });
+  const add = page.getByRole("button", { name: "Add entry", exact: true });
   try {
     await expect(loading).toBeVisible();
     expect(

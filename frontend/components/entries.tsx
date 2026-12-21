@@ -8,16 +8,20 @@ import {
   compareEntriesForDisplay,
   splitRunPositions,
   groupEntriesByDate,
+  type SplitPosition,
 } from "../lib/groupEntries";
 import { CATEGORIES, CATEGORY_ORDER } from "../lib/theme";
 import { today } from "../lib/format";
 import { useFinancial } from "../lib/financial";
 import { eligibleBulkEntryIds, type BulkDeleteProposal } from "../lib/bulk-selection";
 import { EntryRow } from "./entry-row";
+import { EntriesLedger } from "./entries-ledger";
 import { EntriesLoading, LoadError } from "./financial-load-state";
 import { useShell } from "../lib/shell-contract";
 import { normalizeWeek } from "../lib/routing.mjs";
 import { WeekPicker } from "./week-picker";
+import { useDesktopLayout } from "../lib/use-desktop-layout";
+import "./entries-ledger.css";
 
 const ENTRY_BATCH = 100;
 const entryCount = new Intl.NumberFormat("en-PH");
@@ -25,6 +29,7 @@ const weekScrollPositions = new Map<string, { top: number; limit?: number }>();
 const entriesPath = `${process.env.NEXT_PUBLIC_PAGES_BASE_PATH ?? ""}/entries`;
 
 export function Entries() {
+  const desktop = useDesktopLayout();
   const selectButton = useRef<HTMLButtonElement>(null);
   const desktopCancelButton = useRef<HTMLButtonElement>(null);
   const mobileCancelButton = useRef<HTMLButtonElement>(null);
@@ -84,14 +89,20 @@ export function Entries() {
     window.addEventListener("popstate", read);
     return () => window.removeEventListener("popstate", read);
   }, []);
-  const entries = (store?.entries ?? [])
-    .filter(
-      (e) =>
-        weekStartOf(e.date) === week &&
-        (direction === "all" || e.direction === direction) &&
-        (!category || e.mainCategory === category),
-    )
+  const weekEntries = (store?.entries ?? [])
+    .filter((entry) => weekStartOf(entry.date) === week)
     .sort(compareEntriesForDisplay);
+  const entries = weekEntries.filter((entry) =>
+    (direction === "all" || entry.direction === direction) &&
+    (!category || entry.mainCategory === category),
+  );
+  const ledgerSplitPositions = new Map<number, SplitPosition>();
+  if (desktop) {
+    for (const group of groupEntriesByDate(weekEntries)) {
+      const positions = splitRunPositions(group);
+      group.forEach((entry, index) => ledgerSplitPositions.set(entry.id, positions[index]));
+    }
+  }
   const changeWeek = (value: string) => {
     const selected = normalizeWeek(value, weekStartOf(today()));
     if (selected === week) return;
@@ -150,6 +161,16 @@ export function Entries() {
       else next.add(id);
       return next;
     });
+  const activateEntry = (entry: (typeof entries)[number], event: MouseEvent<HTMLElement>) => {
+    if (!eligibleIds.has(entry.id)) return;
+    if (selectMode) toggle(entry.id);
+    else shell.openOverlay(
+      "edit-entry",
+      { entry, pointer: event.detail > 0 },
+      event.currentTarget,
+      selectButton.current,
+    );
+  };
   const showMore = () => {
     const nextId = entries[limit]?.id;
     const nextLimit = limit + ENTRY_BATCH;
@@ -178,11 +199,13 @@ export function Entries() {
       )
         return;
       const target = event.target as HTMLElement;
+      if (desktop && target !== document.body && !view.current?.contains(target))
+        return;
       if (target.closest("input, textarea, select, [contenteditable=true]"))
         return;
       if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
       const rows = Array.from(
-        document.querySelectorAll<HTMLElement>("[data-entry-row]"),
+        view.current?.querySelectorAll<HTMLElement>("[data-entry-row]") ?? [],
       );
       if (!rows.length) return;
       event.preventDefault();
@@ -285,35 +308,47 @@ export function Entries() {
       />
     );
   }
+  const weekPicker = (
+    <WeekPicker
+      week={week}
+      currentWeek={currentWeek}
+      pastWeeks={weeks.filter((key) => key !== currentWeek)}
+      open={weekPickerOpen}
+      setOpen={setWeekPickerOpen}
+      onSelect={changeWeek}
+      onShift={shiftWeek}
+    />
+  );
+  const hasCategories = Object.keys(store.categories).length > 0;
+  const directionPicker = (
+    <div className="entries-direction">
+      <select
+        aria-label="Direction"
+        value={direction}
+        onChange={(event) => {
+          setDirection(event.target.value as typeof direction);
+          setCategory("");
+        }}
+      >
+        <option value="all">All</option>
+        <option value="O">Outgoing</option>
+        <option value="I">Incoming</option>
+      </select>
+      <Icon glyph={ChevronDown} size="inline" />
+    </div>
+  );
+  const moreEntries = entries.length > limit && (
+    <button type="button" className="entries-more" onClick={showMore}>
+      Show more entries
+    </button>
+  );
   return (
     <div className="entries-view" ref={view}>
-      {weekSlot &&
+      {!desktop && weekSlot &&
         createPortal(
           <>
-            <WeekPicker
-              week={week}
-              currentWeek={currentWeek}
-              pastWeeks={weeks.filter((key) => key !== currentWeek)}
-              open={weekPickerOpen}
-              setOpen={setWeekPickerOpen}
-              onSelect={changeWeek}
-              onShift={shiftWeek}
-            />
-            <div className="entries-direction">
-              <select
-                aria-label="Direction"
-                value={direction}
-                onChange={(event) => {
-                  setDirection(event.target.value as typeof direction);
-                  setCategory("");
-                }}
-              >
-                <option value="all">All</option>
-                <option value="O">Outgoing</option>
-                <option value="I">Incoming</option>
-              </select>
-              <Icon glyph={ChevronDown} size="inline" />
-            </div>
+            {weekPicker}
+            {directionPicker}
           </>,
           weekSlot,
         )}
@@ -402,48 +437,69 @@ export function Entries() {
         </div>
       )}
       <div className="entries-body">
-        {Object.keys(store.categories).length > 0 && (
+        {(desktop || hasCategories) && (
           <div className="entries-filter-panel">
-            <div className="entries-filters">
-              <div
-                className="entries-categories"
-                role="group"
-                aria-label="Category"
-              >
-                <button aria-pressed={!category} onClick={() => setCategory("")}>
-                  All <span>{entryCount.format(directionEntries.length)}</span>
-                </button>
-                {CATEGORY_ORDER.filter((key) =>
-                  Object.hasOwn(store.categories, key) &&
-                  directionEntries.some((entry) => entry.mainCategory === key),
-                ).map((key) => (
-                  <button
-                    key={key}
-                    aria-pressed={category === key}
-                    onClick={() => setCategory(category === key ? "" : key)}
-                    style={{
-                      "--category-dot": CATEGORIES[key].dot,
-                      "--category-dark-dot": CATEGORIES[key].darkDot,
-                      "--category-color": CATEGORIES[key].color,
-                      "--category-dark-color": CATEGORIES[key].darkColor,
-                    } as React.CSSProperties}
-                  >
-                    <span className="entries-category-dot" aria-hidden="true" />
-                    {CATEGORIES[key].label}{" "}
-                    <span>
-                      {
-                        entryCount.format(directionEntries.filter(
-                          (entry) => entry.mainCategory === key,
-                        ).length)
-                      }
-                    </span>
+            <div className="entries-filters" role={desktop ? "group" : undefined} aria-label={desktop ? "Ledger filters" : undefined}>
+              {desktop && <div id="desktop-week-slot">{weekPicker}</div>}
+              {desktop && directionPicker}
+              {hasCategories && (
+                <div
+                  className="entries-categories"
+                  role="group"
+                  aria-label="Category"
+                >
+                  <button aria-pressed={!category} onClick={() => setCategory("")}>
+                    All <span>{entryCount.format(directionEntries.length)}</span>
                   </button>
-                ))}
-              </div>
+                  {CATEGORY_ORDER.filter((key) =>
+                    Object.hasOwn(store.categories, key) &&
+                    directionEntries.some((entry) => entry.mainCategory === key),
+                  ).map((key) => (
+                    <button
+                      key={key}
+                      aria-pressed={category === key}
+                      onClick={() => setCategory(category === key ? "" : key)}
+                      style={{
+                        "--category-dot": CATEGORIES[key].dot,
+                        "--category-dark-dot": CATEGORIES[key].darkDot,
+                        "--category-color": CATEGORIES[key].color,
+                        "--category-dark-color": CATEGORIES[key].darkColor,
+                      } as React.CSSProperties}
+                    >
+                      <span className="entries-category-dot" aria-hidden="true" />
+                      {CATEGORIES[key].label}{" "}
+                      <span>
+                        {
+                          entryCount.format(directionEntries.filter(
+                            (entry) => entry.mainCategory === key,
+                          ).length)
+                        }
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
         )}
-        <div className="entries-list">
+        {desktop ? (
+          <div className="entries-list">
+            <EntriesLedger
+              groups={visibleGroups}
+              currency={store.config.currency}
+              splitPositions={ledgerSplitPositions}
+              eligibleIds={eligibleIds}
+              selectedIds={selected}
+              syncingIds={new Set([...store.localIds, ...store.busyIds])}
+              selectMode={selectMode}
+              emptyMessage={direction !== "all" || category
+                ? "No Entries match these filters."
+                : "No Entries this week."}
+              onEntry={activateEntry}
+            />
+            {moreEntries}
+          </div>
+        ) : <div className="entries-list">
           <div className="entries-date-groups">
             {week && entries.length === 0 && (
               <p className="entries-empty">
@@ -471,17 +527,7 @@ export function Entries() {
                         aria-checked={selectMode ? checked : undefined}
                         tabIndex={0}
                         aria-disabled={!eligible}
-                        onClick={(e) => {
-                          if (eligible)
-                            selectMode
-                              ? toggle(entry.id)
-                              : shell.openOverlay(
-                                  "edit-entry",
-                                  { entry, pointer: e.detail > 0 },
-                                  e.currentTarget,
-                                  selectButton.current,
-                                );
-                        }}
+                        onClick={(event) => activateEntry(entry, event)}
                         onKeyDown={(e) => {
                           if (
                             (e.key === "Enter" ||
@@ -511,11 +557,7 @@ export function Entries() {
                 </div>
               );
             })}
-            {entries.length > limit && (
-              <button type="button" className="entries-more" onClick={showMore}>
-                Show more entries
-              </button>
-            )}
+            {moreEntries}
             {week && !selectMode && (
               <button
                 className={
@@ -531,7 +573,7 @@ export function Entries() {
               </button>
             )}
           </div>
-        </div>
+        </div>}
       </div>
     </div>
   );
