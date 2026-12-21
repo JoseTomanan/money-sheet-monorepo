@@ -1,0 +1,51 @@
+import { expect, test } from "@playwright/test";
+
+for (const kind of ["settings", "bulk"]) {
+  test(`${kind === "settings" ? "Settings" : "Bulk delete"} reverses from the displayed sheet and backdrop`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.goto(kind === "settings" ? "/" : "/entries/?week=2026-11-29");
+    const selector = kind === "settings" ? ".settings-sheet" : ".bulk-confirm";
+    const backdrop = kind === "settings" ? ".settings-sheet-overlay" : ".bulk-confirm-overlay";
+    await page.evaluate((surfaces) => {
+      document.addEventListener("animationstart", (event) => {
+        const panel = event.target;
+        if (!(panel instanceof HTMLElement) || !panel.matches(surfaces)) return;
+        for (const animation of panel.getAnimations()) {
+          animation.pause();
+          animation.currentTime = event.animationName.endsWith("in") ? 40 : 0;
+        }
+        panel.dataset.animationChecked = event.animationName;
+      });
+    }, `${selector}, ${backdrop}`);
+    if (kind === "settings") {
+      await page.getByRole("button", { name: "Settings", exact: true }).click();
+    } else {
+      await page.getByRole("button", { name: "Enter bulk-select mode" }).click();
+      await page.getByRole("checkbox").first().click();
+      await page.getByRole("button", { name: "Delete", exact: true }).click();
+    }
+    await page.locator(selector + '[data-animation-checked$="-in"]').waitFor();
+    await page.locator(backdrop + '[data-animation-checked$="-in"]').waitFor();
+    const panel = page.locator(selector);
+    const overlay = page.locator(backdrop);
+    const entered = await panel.evaluate((node) => new DOMMatrix(getComputedStyle(node).transform).m42);
+    const enteredOpacity = await overlay.evaluate((node) => Number(getComputedStyle(node).opacity));
+    expect(entered).toBeGreaterThan(0);
+    expect(enteredOpacity).toBeGreaterThan(0);
+    expect(enteredOpacity).toBeLessThan(1);
+    await panel.getByRole("button", { name: kind === "settings" ? "Close settings" : "Cancel" }).click();
+    await page.locator(selector + '[data-animation-checked$="-out"]').waitFor({ state: "attached" });
+    await page.locator(backdrop + '[data-animation-checked$="-out"]').waitFor({ state: "attached" });
+    const exit = await panel.evaluate((node) => new DOMMatrix(getComputedStyle(node).transform).m42);
+    const exitOpacity = await overlay.evaluate((node) => Number(getComputedStyle(node).opacity));
+    expect(exit).toBeCloseTo(entered);
+    expect(exitOpacity).toBeCloseTo(enteredOpacity);
+    await page.locator(`${selector}, ${backdrop}`).evaluateAll((surfaces) => {
+      for (const surface of surfaces) {
+        for (const animation of surface.getAnimations()) animation.finish();
+      }
+    });
+    await expect(panel).not.toBeAttached();
+  });
+}
