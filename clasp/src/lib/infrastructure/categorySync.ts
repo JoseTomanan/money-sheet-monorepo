@@ -8,6 +8,7 @@
  * decisions and recovery. categorySyncGas.ts supplies the GAS services.
  */
 
+import type { CategoryRow } from "./categories";
 import { isSeparatorRow, type IoRow, type IoRepository } from "./entryRepository";
 import { columnIndexWithinRange, SHEET_LAYOUT } from "./sheetLayout";
 import {
@@ -20,9 +21,8 @@ import {
   categoryNameCollision,
 } from "../application/categorySync";
 
-// 1-based column of the Categories sheet's Subcategory field. Renames/deletes
-// are only ever detected on this column — col C (parent Category) edits are a
-// documented no-op, since col D's VLOOKUP re-resolves automatically.
+// Sync handles single-cell Subcategory edits in column C. The entry sheet's
+// Main Category formula handles changes to the parent Category in column B.
 export interface CategoryEditInput {
   isCategoriesSheet: boolean;
   column: number;
@@ -42,15 +42,9 @@ export function classifyCategoryEdit(input: CategoryEditInput): CategoryEditClas
   return classifyCategoryChange({ ...input, isSubcategoryCell: isSubcategoryCell(input) });
 }
 
-// catData rows: [Subcategory, Category]. catData[i] maps from
-// SHEET_LAYOUT.categories.rows.dataFirst. Mirrors getCategories()'s own slice
-// (categories.ts) so callers can read the Categories sheet once and reuse
-// it for both collision-checking and parent-lookup.
-export type CategoryRow = [string, string];
-
 /**
  * Resolves the parent Category for `row` (1-based sheet row) by walking
- * catData and tracking the last non-blank col C — the same merged-cell walk
+ * catData and tracking the last non-blank col B — the same merged-cell walk
  * getCategories() does, scoped to a single row instead of the whole map.
  */
 export function parentCategoryForRow(catData: CategoryRow[], row: number): string | null {
@@ -63,7 +57,7 @@ export function parentCategoryForRow(catData: CategoryRow[], row: number): strin
     const categoryCell = String(
       catData[i][columnIndexWithinRange(
         SHEET_LAYOUT.categories.columns.category,
-        SHEET_LAYOUT.categories.columns.subcategory,
+        SHEET_LAYOUT.categories.columns.category,
       )] ?? "",
     ).trim();
     if (categoryCell !== "") currentCategory = categoryCell;
@@ -165,13 +159,13 @@ function categoryCatalog(catData: CategoryRow[], row: number): CategorySyncCatal
   const otherSubcategories: CategorySyncCatalog["otherSubcategories"] = [];
   catData.forEach((cells, index) => {
     const category = String(cells[columnIndexWithinRange(
-      SHEET_LAYOUT.categories.columns.category, SHEET_LAYOUT.categories.columns.subcategory,
+      SHEET_LAYOUT.categories.columns.category, SHEET_LAYOUT.categories.columns.category,
     )] ?? "").trim();
     if (category) parent = category;
     if (parent) categories.add(parent);
     if (index !== row - SHEET_LAYOUT.categories.rows.dataFirst) {
       otherSubcategories.push({ name: String(cells[columnIndexWithinRange(
-        SHEET_LAYOUT.categories.columns.subcategory, SHEET_LAYOUT.categories.columns.subcategory,
+        SHEET_LAYOUT.categories.columns.subcategory, SHEET_LAYOUT.categories.columns.category,
       )] ?? "").trim(), parent });
     }
   });

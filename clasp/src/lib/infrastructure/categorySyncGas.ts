@@ -13,30 +13,14 @@ import {
   encodePendingSync,
   retryCategorySyncSheet,
   runCategorySyncSheet,
-  type CategoryRow,
 } from "./categorySync";
 import type { CategoryEditEventData } from "../application/categorySync";
-import { liveIoRepository, getCategoriesSheet } from "./sheets";
+import { readCategoryRows } from "./categories";
+import { liveIoRepository } from "./sheets";
 import { runExclusive } from "./locking";
-import { rangeWidth, SHEET_LAYOUT } from "./sheetLayout";
+import { SHEET_LAYOUT } from "./sheetLayout";
 
 const PENDING_CATEGORY_SYNC_KEY = "PENDING_CATEGORY_SYNC";
-
-// Same [Subcategory, Category] slice getCategories() reads (categories.ts),
-// reused here so the collision check and parent-lookup share one read.
-function getCategoryData(): CategoryRow[] {
-  const sh = getCategoriesSheet();
-  const lastRow = sh.getLastRow();
-  const firstRow = SHEET_LAYOUT.categories.rows.dataFirst;
-  const firstColumn = SHEET_LAYOUT.categories.columns.subcategory;
-  if (lastRow < firstRow) return [];
-  return sh.getRange(
-    firstRow,
-    firstColumn,
-    lastRow - firstRow + 1,
-    rangeWidth(firstColumn, SHEET_LAYOUT.categories.columns.category),
-  ).getValues() as CategoryRow[];
-}
 
 function withDocumentLock<T>(fn: () => T): T {
   return runExclusive(LockService.getDocumentLock(), 10_000, fn);
@@ -60,7 +44,7 @@ export function applyCategorySyncEdit(edit: CategoryEditEventData): void {
       oldValue: edit.oldValue,
       value: edit.value,
     },
-    getCatData: getCategoryData,
+    getCatData: readCategoryRows,
     repo: liveIoRepository(),
     ui: SpreadsheetApp.getUi(),
     withLock: withDocumentLock,

@@ -15,17 +15,17 @@ import {
  * classifyCategoryEdit(input)
  *
  * Pure classifier for a Categories-sheet onEdit event. Only a single-cell
- * edit to col B (Subcategory), at or below row 2, is ever a rename or
+ * edit to col C (Subcategory), at or below row 2, is ever a rename or
  * delete — everything else (wrong column, header row, multi-cell edits) is
  * "ignore".
  */
 
 describe("classifyCategoryEdit", () => {
   // ── Cycle 1 — rename shape ────────────────────────────────────────────
-  it("classifies a non-empty -> different non-empty col B edit as a rename", () => {
+  it("classifies a non-empty -> different non-empty col C edit as a rename", () => {
     const result = classifyCategoryEdit({
       isCategoriesSheet: true,
-      column: 2,
+      column: 3,
       row: 5,
       numRows: 1,
       numCols: 1,
@@ -37,10 +37,10 @@ describe("classifyCategoryEdit", () => {
   });
 
   // ── Cycle 2 — delete shape ────────────────────────────────────────────
-  it("classifies a non-empty -> empty col B edit as a delete", () => {
+  it("classifies a non-empty -> empty col C edit as a delete", () => {
     const result = classifyCategoryEdit({
       isCategoriesSheet: true,
-      column: 2,
+      column: 3,
       row: 5,
       numRows: 1,
       numCols: 1,
@@ -55,7 +55,7 @@ describe("classifyCategoryEdit", () => {
   it("ignores an edit outside the Categories sheet", () => {
     const result = classifyCategoryEdit({
       isCategoriesSheet: false,
-      column: 2,
+      column: 3,
       row: 5,
       numRows: 1,
       numCols: 1,
@@ -66,10 +66,10 @@ describe("classifyCategoryEdit", () => {
     expect(result).toEqual({ kind: "ignore" });
   });
 
-  it("ignores an edit outside col B (Subcategory)", () => {
+  it("ignores an edit outside col C (Subcategory)", () => {
     const result = classifyCategoryEdit({
       isCategoriesSheet: true,
-      column: 3,
+      column: 2,
       row: 5,
       numRows: 1,
       numCols: 1,
@@ -83,7 +83,7 @@ describe("classifyCategoryEdit", () => {
   it("ignores an edit to the header row (row 1)", () => {
     const result = classifyCategoryEdit({
       isCategoriesSheet: true,
-      column: 2,
+      column: 3,
       row: 1,
       numRows: 1,
       numCols: 1,
@@ -97,7 +97,7 @@ describe("classifyCategoryEdit", () => {
   it("ignores a multi-cell edit (paste across rows or columns)", () => {
     const multiRow = classifyCategoryEdit({
       isCategoriesSheet: true,
-      column: 2,
+      column: 3,
       row: 5,
       numRows: 2,
       numCols: 1,
@@ -106,7 +106,7 @@ describe("classifyCategoryEdit", () => {
     });
     const multiCol = classifyCategoryEdit({
       isCategoriesSheet: true,
-      column: 2,
+      column: 3,
       row: 5,
       numRows: 1,
       numCols: 2,
@@ -121,7 +121,7 @@ describe("classifyCategoryEdit", () => {
   it("ignores a fresh fill-in (empty -> non-empty) and a no-op retype (same value)", () => {
     const freshFill = classifyCategoryEdit({
       isCategoriesSheet: true,
-      column: 2,
+      column: 3,
       row: 5,
       numRows: 1,
       numCols: 1,
@@ -130,7 +130,7 @@ describe("classifyCategoryEdit", () => {
     });
     const noOp = classifyCategoryEdit({
       isCategoriesSheet: true,
-      column: 2,
+      column: 3,
       row: 5,
       numRows: 1,
       numCols: 1,
@@ -146,24 +146,24 @@ describe("classifyCategoryEdit", () => {
 /**
  * parentCategoryForRow(catData, row)
  *
- * catData is the [Subcategory, Category] rows read from the Categories sheet
- * starting at row 2 (catData[0] -> sheet row 2, etc). Column C (Category) is
+ * catData is the [Category, Subcategory] rows read from the Categories sheet
+ * starting at row 2 (catData[0] -> sheet row 2, etc). Column B (Category) is
  * a merged cell spanning all subcategories of that Category, so getValues()
  * only returns a value in the first row of each merge block — this walks
  * catData tracking the last-seen non-blank Category to resolve the parent
  * for any row in the block.
  */
 describe("parentCategoryForRow", () => {
-  it("resolves the merged parent Category for a row mid-block (blank col C)", () => {
+  it("resolves the merged parent Category for a row mid-block (blank col B)", () => {
     const catData = [
-      ["Dining", "FOOD"],
-      ["Groceries", ""],
-      ["Snacks", ""],
+      ["FOOD", "Dining"],
+      ["", "Groceries"],
+      ["", "Snacks"],
     ];
 
-    // catData[1] -> sheet row 3 ("Groceries", blank col C)
+    // catData[1] -> sheet row 3 (blank col B, "Groceries")
     expect(parentCategoryForRow(catData, 3)).toBe("FOOD");
-    // catData[2] -> sheet row 4 ("Snacks", blank col C)
+    // catData[2] -> sheet row 4 (blank col B, "Snacks")
     expect(parentCategoryForRow(catData, 4)).toBe("FOOD");
   });
 });
@@ -229,18 +229,12 @@ describe("retagOutgoingRows", () => {
  * and the 7 top-level Category names.
  */
 describe("findNameCollision", () => {
-  const catData: [string, string][] = [
-    ["Dining", "FOOD"],
-    ["Groceries", ""],
-    ["Rent", "HOUSING"],
-  ];
-
   it("blocks a rename that collides with an existing Subcategory under another Category", () => {
     // row 4 ("Rent") renamed to "Dining" -> catData[2] now reads "Dining"
     const collidingCatData: [string, string][] = [
-      ["Dining", "FOOD"],
-      ["Groceries", ""],
-      ["Dining", "HOUSING"],
+      ["FOOD", "Dining"],
+      ["", "Groceries"],
+      ["HOUSING", "Dining"],
     ];
 
     const result = findNameCollision("Dining", collidingCatData, 4);
@@ -251,8 +245,8 @@ describe("findNameCollision", () => {
   it("blocks a rename that collides with a top-level Category name", () => {
     const collidingCatData: [string, string][] = [
       ["FOOD", "FOOD"],
-      ["Groceries", ""],
-      ["Rent", "HOUSING"],
+      ["", "Groceries"],
+      ["HOUSING", "Rent"],
     ];
 
     const result = findNameCollision("FOOD", collidingCatData, 2);
@@ -263,9 +257,9 @@ describe("findNameCollision", () => {
   it("excludes the edited row itself and returns null when the new name is unique", () => {
     // row 3 ("Groceries") renamed to "Snacks" -> catData[1] now reads "Snacks"
     const renamedCatData: [string, string][] = [
-      ["Dining", "FOOD"],
-      ["Snacks", ""],
-      ["Rent", "HOUSING"],
+      ["FOOD", "Dining"],
+      ["", "Snacks"],
+      ["HOUSING", "Rent"],
     ];
 
     expect(findNameCollision("Snacks", renamedCatData, 3)).toBeNull();
@@ -309,7 +303,7 @@ describe("runCategorySync", () => {
 
   const renameEdit = {
     isCategoriesSheet: true,
-    column: 2,
+    column: 3,
     row: 3,
     numRows: 1,
     numCols: 1,
@@ -334,7 +328,7 @@ describe("runCategorySync", () => {
 
     runCategorySync({
       edit: renameEdit,
-      getCatData: () => [["Dining", "FOOD"]],
+      getCatData: () => [["FOOD", "Groceries"], ["", "Dining Out"]],
       repo,
       ui,
       withLock,
@@ -359,10 +353,10 @@ describe("runCategorySync", () => {
     const ui = { alert, Button, ButtonSet };
     const withLock = vi.fn((fn: () => unknown) => fn());
     const stash = vi.fn();
-    const getCatData = vi.fn(() => [["Dining", "FOOD"]] as [string, string][]);
+    const getCatData = vi.fn(() => [["FOOD", "Groceries"], ["", "Dining Out"]] as [string, string][]);
 
     runCategorySync({
-      edit: { ...renameEdit, column: 3 }, // col C, not col B — ignore
+      edit: { ...renameEdit, column: 2 }, // parent Category column B
       getCatData,
       repo,
       ui,
@@ -385,7 +379,7 @@ describe("runCategorySync", () => {
 
     runCategorySync({
       edit: renameEdit,
-      getCatData: () => [["Dining", "FOOD"]],
+      getCatData: () => [["FOOD", "Groceries"], ["", "Dining Out"]],
       repo,
       ui,
       withLock,
@@ -396,7 +390,7 @@ describe("runCategorySync", () => {
     expect(withLock).not.toHaveBeenCalled();
   });
 
-  it("on a delete, confirms naming the parent Category, then retags to it under the lock on YES", () => {
+  it("retags a deleted Subcategory to the parent from the first row of its merged block", () => {
     const deleteEdit = { ...renameEdit, oldValue: "Dining", value: "" };
     const writeEntryFields = vi.fn();
     const repo = { readRows: () => makeRows(), writeEntryFields };
@@ -407,7 +401,7 @@ describe("runCategorySync", () => {
 
     runCategorySync({
       edit: deleteEdit,
-      getCatData: () => [["Dining", "FOOD"]],
+      getCatData: () => [["FOOD", "Groceries"], ["", ""]],
       repo,
       ui,
       withLock,
@@ -429,7 +423,7 @@ describe("runCategorySync", () => {
 
     runCategorySync({
       edit: renameEdit, // renaming "Dining" -> "Dining Out"
-      getCatData: () => [["Dining Out", "FOOD"], ["Groceries", ""]], // "Dining Out" already exists
+      getCatData: () => [["FOOD", "Dining Out"], ["", "Dining Out"]], // Post-edit sheet contains both matches
       repo,
       ui,
       withLock,
@@ -454,7 +448,7 @@ describe("runCategorySync", () => {
 
     runCategorySync({
       edit: renameEdit,
-      getCatData: () => [["Dining", "FOOD"]],
+      getCatData: () => [["FOOD", "Groceries"], ["", "Dining Out"]],
       repo,
       ui,
       withLock,
@@ -559,9 +553,9 @@ it.each(["edit", "retry"] as const)("%s explains interrupted writes and retains 
   };
   if (source === "edit") {
     runCategorySync({ ...deps, stash,
-      edit: { isCategoriesSheet: true, column: 2, row: 2, numRows: 1, numCols: 1,
+      edit: { isCategoriesSheet: true, column: 3, row: 2, numRows: 1, numCols: 1,
         oldValue: "Dining", value: "Dining Out" },
-      getCatData: () => [["Dining Out", "FOOD"]],
+      getCatData: () => [["FOOD", "Dining Out"]],
     });
   } else {
     retryCategorySync({ ...deps, pending, restash: stash, clearStash });
