@@ -227,12 +227,14 @@ entriesTest('Split Entry legs display as one grouped run', async ({ page }) => {
   await chooseTag(dialog, 'Split tag 2', 'FOOD', 'Groceries');
   await dialog.getByLabel('Split amount 2').fill('25');
   await dialog.getByRole('button', { name: 'Save', exact: true }).click();
-  const ledger = page.getByRole('table', { name: 'Weekly Entries' });
-  const first = ledger.getByRole('row', { name: /Group meal/ });
-  const second = ledger.getByRole('row', { name: /\^\^/ });
-  await expect(first.getByText('Split', { exact: true })).toBeVisible();
-  await expect(second.getByText('Split leg', { exact: true })).toBeVisible();
-  await expect(first.locator('xpath=following-sibling::tr[1]')).toContainText('Split leg');
+  const list = page.getByRole('region', { name: 'Weekly Entries' });
+  const first = list.getByRole('button', { name: /Group meal/ });
+  const second = list.getByRole('button', { name: /\^\^/ });
+  await expect(first.locator('.entry')).toHaveAttribute('data-first', 'true');
+  await expect(second.locator('.entry')).toHaveAttribute('data-last', 'true');
+  await expect(first.locator('.entry-stripe')).toHaveCSS('margin-bottom', '-12px');
+  await expect(second.locator('.entry-stripe')).toHaveCSS('margin-top', '-12px');
+  await expect(first.locator('xpath=following-sibling::*[1]')).toHaveAccessibleDescription(/Split leg/);
 });
 
 

@@ -46,11 +46,10 @@ for (const operation of ["Edit", "Delete"] as const) {
 
       try {
         await page.goto("/entries/?week=2026-11-29");
-        const row = page.getByRole("table", { name: "Weekly Entries" }).getByRole("row", { name: /Lunch to change/ });
-        const action = row.getByRole("button", { name: /Lunch to change/ });
-        const amountCell = row.getByRole("cell").last();
-        await expect(amountCell).toHaveText("$50.00");
-        await action.click();
+        const row = page.getByRole("region", { name: "Weekly Entries" }).getByRole("button", { name: /Lunch to change/ });
+        const displayedAmount = row.locator(".entry-amount");
+        await expect(displayedAmount).toHaveText("$50.00");
+        await row.click();
         const edit = page.getByRole("dialog", { name: "Edit entry" });
         if (operation === "Edit") {
           const amount = edit.getByLabel("Amount", { exact: true });
@@ -65,9 +64,9 @@ for (const operation of ["Edit", "Delete"] as const) {
         await expect(page.getByRole("dialog")).toHaveCount(0);
         await expect.poll(() => attempts).toBe(1);
         if (operation === "Edit") {
-          await expect(amountCell).toHaveText("$999.00");
-          await expect(action).toBeDisabled();
-          await expect(action).toContainText("Pending sync");
+          await expect(displayedAmount).toHaveText("$999.00");
+          await expect(row).toBeDisabled();
+          await expect(row).toHaveAccessibleDescription(/Pending sync/);
         } else {
           await expect(row).toHaveCount(0);
         }
@@ -76,15 +75,15 @@ for (const operation of ["Edit", "Delete"] as const) {
         delivery.resolve();
 
         if (outcome === "rejected") {
-          await expect(amountCell).toHaveText("$50.00");
-          await expect(action).toBeEnabled();
+          await expect(displayedAmount).toHaveText("$50.00");
+          await expect(row).toBeEnabled();
           await expect(page.getByRole("alert").filter({ hasText: "The change was rejected" })).toBeVisible();
           expect(attempts).toBe(1);
           return;
         }
         if (outcome === "queued") {
           const sync = page.getByRole("button", { name: "Sync status: waiting" });
-          if (operation === "Edit") await expect(action).toContainText("Pending sync");
+          if (operation === "Edit") await expect(row).toHaveAccessibleDescription(/Pending sync/);
           await sync.press("Enter");
           const dialog = page.getByRole("dialog", { name: "Sync status" });
           await dialog.getByRole("button", { name: "Sync now" }).click();
@@ -94,16 +93,16 @@ for (const operation of ["Edit", "Delete"] as const) {
         }
         await expect.poll(() => requests.filter(({ action }) => action === "getEntries").length).toBe(2);
         if (operation === "Edit") {
-          await expect(amountCell).toHaveText("$998.00");
-          await expect(action).toBeEnabled();
-          await expect(action).not.toContainText("Pending sync");
-          await action.press("Enter");
+          await expect(displayedAmount).toHaveText("$998.00");
+          await expect(row).toBeEnabled();
+          await expect(row).not.toHaveAccessibleDescription(/Pending sync/);
+          await row.press("Enter");
           await expect(edit.getByLabel("Amount", { exact: true })).toHaveValue("1000-1");
           await page.keyboard.press("Escape");
         }
         reconciliation.resolve();
         await expect(page.getByRole("button", { name: "Sync status: ready" })).toBeVisible();
-        if (operation === "Edit") await expect(amountCell).toHaveText("$998.00");
+        if (operation === "Edit") await expect(displayedAmount).toHaveText("$998.00");
         else await expect(row).toHaveCount(0);
       } finally {
         delivery.resolve();
