@@ -6,24 +6,11 @@
 }
 
 .sheet-surface.entry-form-sheet,
-.entry-add-dialog {
+.modal-dialog.entry-form-sheet {
   display: flex;
   flex-direction: column;
   overflow: hidden;
   padding-bottom: 0;
-}
-
-.entry-add-dialog {
-  position: fixed;
-  z-index: 201;
-  inset: 0;
-  width: min(calc(100% - 48px), 720px);
-  height: fit-content;
-  max-height: calc(100dvh - 48px);
-  margin: auto;
-  border-radius: var(--radius-xl);
-  background: var(--modal-surface, var(--sheet-surface));
-  box-shadow: var(--shadow-card);
 }
 
 [data-edit-entry-motion] {
@@ -86,6 +73,7 @@
 
 .entry-form-sheet .entry-drag-handle span { background: var(--sheet-handle); }
 .redistribution-sheet .form-sheet-handle span { background: var(--modal-divider, var(--border)); }
+.modal-dialog.redistribution-sheet .form-sheet-handle { display: none; }
 
 .form-sheet-header {
   display: flex;
@@ -101,7 +89,7 @@
   gap: 8px;
 }
 
-.entry-add-dialog .form-sheet-header { padding-top: 16px; }
+.modal-dialog .form-sheet-header { padding-top: 16px; }
 
 .form-sheet-header h2 {
   margin: 0;
@@ -360,6 +348,7 @@
   overflow: hidden;
   pointer-events: none;
 }
+.modal-dialog .form-delete-wrap,
 .entry-edit.expanded .form-delete-wrap {
   max-height: 80px;
   pointer-events: auto;
@@ -534,10 +523,10 @@
   .settings.entry-delete-confirmation { top: 0; height: fit-content; margin-block: auto; }
 }
 
-@media (min-width: 1024px) {
-  .settings.entry-delete-confirmation { width: min(100%, 960px); }
+.modal-dialog.entry-delete-confirmation,
+.standalone-entry-delete {
+  --dialog-max-width: 480px;
+  padding-top: 12px;
 }
 
-@media (min-width: 1280px) {
-  .settings.entry-delete-confirmation { width: min(100%, 1120px); }
-}
+.standalone-entry-delete { padding: 22px; }

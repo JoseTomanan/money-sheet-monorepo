@@ -174,7 +174,7 @@ function SettingsPanel({
         />
         <Dialog.Content
           ref={panel}
-          className={`settings-panel ${gate ? "settings-gate" : "sheet-surface settings-sheet"}`}
+          className={`settings-panel ${gate ? "settings-gate" : `settings-sheet ${desktop ? "modal-dialog" : "sheet-surface"}`}`}
           data-settings-motion={motion && !gate ? "" : undefined}
           onClickCapture={(event) => { pointer.current = event.detail > 0; }}
           onPointerDownOutside={() => { pointer.current = true; }}
@@ -230,7 +230,7 @@ function SettingsPanel({
             </div>
           ) : (
             <>
-              <div className="settings-handle" aria-hidden="true"><span /></div>
+              {!desktop && <div className="settings-handle" aria-hidden="true"><span /></div>}
               <div className="settings-heading">
                 <Dialog.Title>Settings</Dialog.Title>
                 <Dialog.Close asChild>

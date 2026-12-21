@@ -3,6 +3,7 @@ import { interceptGas, seedConnection } from "./gas-fixture";
 
 for (const reducedMotion of ["no-preference", "reduce"] as const) {
   test(`pointer opens and closes Redistribution with ${reducedMotion} motion`, async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 720 });
     await page.emulateMedia({ reducedMotion });
     await page.goto("/entries/");
     const trigger = page.getByRole("button", { name: "Redistribute", exact: true });
@@ -18,19 +19,23 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
       });
       return events;
     });
-    const property = reducedMotion === "reduce" ? "opacity" : "transform";
+    const properties = reducedMotion === "reduce" ? ["opacity"] : ["opacity", "transform"];
 
     await trigger.click();
     await expect.poll(() => transitions.jsonValue()).toEqual(
-      expect.arrayContaining([`enter sheet-content ${property}`, "enter sheet-overlay opacity"]),
+      expect.arrayContaining([...properties.map((property) => `enter sheet-content ${property}`), "enter sheet-overlay opacity"]),
     );
+    const bounds = (await dialog.boundingBox())!;
+    expect(bounds.x + bounds.width / 2).toBeCloseTo(640, 0);
+    expect(bounds.y + bounds.height / 2).toBeCloseTo(360, 0);
+    await expect(dialog.locator(".form-sheet-handle")).toBeHidden();
     await dialog.getByRole("button", { name: "Cancel" }).click();
     await expect(dialog).toBeHidden();
     await expect(trigger).toBeFocused();
     const events = await transitions.jsonValue();
     expect(events.sort()).toEqual([
-      `enter sheet-content ${property}`, "enter sheet-overlay opacity",
-      `exit sheet-content ${property}`, "exit sheet-overlay opacity",
+      ...properties.flatMap((property) => [`enter sheet-content ${property}`, `exit sheet-content ${property}`]),
+      "enter sheet-overlay opacity", "exit sheet-overlay opacity",
     ].sort());
   });
 }

@@ -149,7 +149,7 @@ test("Settings follows keyboard activation and dismissal immediately", async ({ 
   await expect(launcher).toBeFocused();
 
   await launcher.click();
-  await expect(settings).toHaveCSS("animation-name", "settings-slide-in");
+  await expect(settings).toHaveCSS("animation-name", "modal-dialog-in");
   await page.keyboard.press("Escape");
   expect(await settings.evaluateAll((dialogs) =>
     dialogs.every((dialog) => getComputedStyle(dialog).animationName === "none"),

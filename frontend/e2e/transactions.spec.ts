@@ -137,13 +137,23 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
   });
 }
 
-entriesTest('confirms and deletes an existing entry', async ({ page }) => {
+entriesTest('opens a centered desktop Edit Entry dialog and deletes the entry', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
   await page.goto('/entries/?week=2026-11-29');
   const row = page.locator('[data-entry-row]').filter({ hasText: 'bon app' });
   await row.click();
-  await page.getByRole('dialog', { name: 'Edit entry' }).getByRole('button', { name: 'Delete entry' }).press('Enter');
+  const dialog = page.getByRole('dialog', { name: 'Edit entry' });
+  await expect(dialog).toHaveCSS('scale', 'none');
+  await expect(dialog.getByLabel('Drag to resize or dismiss')).toHaveCount(0);
+  const { x, y, width, height } = (await dialog.boundingBox())!;
+  expect(x + width / 2).toBeCloseTo(640, 0);
+  expect(y + height / 2).toBeCloseTo(360, 0);
+  await dialog.getByRole('button', { name: 'Delete entry' }).click();
   const confirmation = page.getByRole('alertdialog', { name: 'Delete entry' });
   await expect(confirmation).toBeVisible();
+  const bounds = (await confirmation.boundingBox())!;
+  expect(bounds.x + bounds.width / 2).toBeCloseTo(640, 0);
+  expect(bounds.y + bounds.height / 2).toBeCloseTo(360, 0);
   await confirmation.getByRole('button', { name: 'Delete', exact: true }).click();
   await expect(confirmation).toBeHidden();
   await expect(row).toHaveCount(0);

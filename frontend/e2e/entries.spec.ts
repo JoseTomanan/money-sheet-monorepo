@@ -364,7 +364,7 @@ test("bulk selection supports keyboard select all and Escape", async ({
   await expect(deleteAction).toBeFocused();
 
   await deleteAction.click();
-  await expect(confirmation).toHaveCSS("animation-name", "bulk-confirm-slide-in");
+  await expect(confirmation).toHaveCSS("animation-name", "modal-dialog-in");
   await page.keyboard.press("Escape");
   expect(await confirmation.evaluateAll((dialogs) =>
     dialogs.every((dialog) => getComputedStyle(dialog).animationName === "none"),

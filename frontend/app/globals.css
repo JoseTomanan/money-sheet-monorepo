@@ -542,7 +542,7 @@ input:focus-visible,
 .overlay--nested {
   z-index: 202;
 }
-.settings.overlay-content--nested {
+.overlay-content--nested:is(.settings, .modal-dialog) {
   z-index: 203;
 }
 .sheet-surface {
@@ -563,6 +563,33 @@ input:focus-visible,
   background: var(--sheet-surface);
   box-shadow: var(--shadow-sheet);
 }
+.modal-dialog {
+  position: fixed;
+  z-index: 201;
+  inset: 0;
+  width: min(calc(100% - 48px), var(--dialog-max-width, 720px));
+  height: fit-content;
+  max-height: calc(100dvh - 48px);
+  margin: auto;
+  overflow: auto;
+  overscroll-behavior-y: contain;
+  border-radius: var(--radius-xl);
+  background: var(--modal-surface, var(--sheet-surface));
+  box-shadow: var(--shadow-card);
+}
+
+@keyframes modal-dialog-in {
+  from { opacity: 0; transform: scale(.97); }
+}
+
+@keyframes modal-dialog-out {
+  from {
+    opacity: var(--sheet-exit-opacity, 1);
+    transform: var(--sheet-exit-transform, none);
+  }
+  to { opacity: 0; transform: scale(.97); }
+}
+
 .settings {
   position: fixed;
   z-index: 11;
@@ -835,7 +862,8 @@ main { padding-bottom: calc(120px + env(safe-area-inset-bottom)); }
 [role="option"] p { margin: 4px 0 0; font-size: 0.875rem; }
 
 /* Entry and redistribution form controls */
-.entry-sheet, .redistribution-sheet { width: min(100%, 600px); }
+.entry-sheet:where(:not(.modal-dialog)),
+.redistribution-sheet:where(:not(.modal-dialog)) { width: min(100%, 600px); }
 .entry-sheet .direction-segments { margin: 12px 0; display: flex; gap: 4px; padding: 4px; border-radius: 12px; background: var(--muted); }
 .direction-segments legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .direction-segments button { flex: 1; min-height: 44px; border: 0; border-radius: 9px; background: transparent; color: var(--muted-foreground); }
