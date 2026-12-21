@@ -26,7 +26,7 @@ test("cold startup, ten successful writes, reload, and force refresh bound metad
     }
     return true;
   });
-  const ready = page.getByRole("button", { name: "Sync status: ready" });
+  const ready = page.getByRole("button", { name: "Sync status: Up to date" });
   const expectReads = (financial: number, metadata: number) => {
     const reads = requests.filter(({ action }) => action.startsWith("get")).map(({ action }) => action);
     expect(reads.sort()).toEqual([

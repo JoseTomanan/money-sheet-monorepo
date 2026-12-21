@@ -239,8 +239,16 @@
   animation: bulk-confirm-slide-in 250ms var(--ease-out) both;
 }
 
+.bulk-confirm.bulk-confirm-motion:where(.modal-dialog)[data-state="open"] {
+  animation-name: modal-dialog-in;
+}
+
 .bulk-confirm.bulk-confirm-motion[data-state="closed"] {
   animation: bulk-confirm-slide-out 250ms var(--ease-out) both;
+}
+
+.bulk-confirm.bulk-confirm-motion:where(.modal-dialog)[data-state="closed"] {
+  animation-name: modal-dialog-out;
 }
 
 :is(.bulk-confirm, .bulk-confirm-overlay)[data-state="closed"] {

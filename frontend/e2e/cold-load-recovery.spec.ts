@@ -66,7 +66,7 @@ test("Entries recovers a cold load and offers Add Entry for a confirmed empty we
       ),
     ).toBeGreaterThan(0);
     await expect(
-      page.getByRole("button", { name: "Sync status: busy" }),
+      page.getByRole("button", { name: "Sync status: Syncing" }),
     ).toBeVisible();
     await expect(add).toHaveCount(0);
   } finally {
@@ -165,7 +165,7 @@ test("a failed refresh keeps confirmed balances and offers the workflow's Retry"
   const balance = page.getByText("₱7,654.00");
   await expect(balance).toBeVisible();
   const sync = page.getByRole("button", { name: /^Sync status/ });
-  await expect(sync).toHaveAccessibleName("Sync status: ready");
+  await expect(sync).toHaveAccessibleName("Sync status: Up to date");
 
   response = "failure";
   await sync.click();
@@ -173,7 +173,7 @@ test("a failed refresh keeps confirmed balances and offers the workflow's Retry"
   await dialog.getByRole("button", { name: "Refresh data" }).click();
   await expect(dialog).toContainText("Balances are temporarily unavailable.");
   await dialog.getByRole("button", { name: "Close sync status" }).click();
-  await expect(sync).toHaveAccessibleName("Sync status: waiting");
+  await expect(sync).toHaveAccessibleName("Sync status: Waiting to sync");
   await expect(balance).toBeVisible();
 
   const notice = page
@@ -184,5 +184,38 @@ test("a failed refresh keeps confirmed balances and offers the workflow's Retry"
   await notice.getByRole("button", { name: "Retry" }).click();
   await expect(page.getByText("₱8,765.00")).toBeVisible();
   await expect(notice).toHaveCount(0);
-  await expect(sync).toHaveAccessibleName("Sync status: ready");
+  await expect(sync).toHaveAccessibleName("Sync status: Up to date");
+});
+
+test("the short desktop sidebar exposes cold-load recovery and keeps report navigation local", async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 320 });
+  const reads = await holdColdReads(page, async () => {});
+  await page.goto("/summary/statistics/");
+  await reads.started;
+  const sync = page.locator(".sidebar-footer").getByRole("button", { name: /^Sync status:/ });
+  try {
+    await expect(sync).toHaveText("Syncing");
+  } finally {
+    reads.fail();
+  }
+
+  const error = page.getByRole("main").getByRole("alert");
+  await expect(error).toContainText("HTTP 503");
+  await expect(page.locator(".topbar").getByRole("link", { name: "Back to Summary" })).toBeVisible();
+  await expect(sync).toHaveText("Waiting to sync");
+  await expect(sync).toBeInViewport({ ratio: 1 });
+  await sync.click();
+  const dialog = page.getByRole("dialog", { name: "Sync status" });
+  await expect(dialog).toHaveAttribute("data-sync-motion", "pointer");
+  await expect(dialog).toContainText("HTTP 503");
+  await page.keyboard.press("Control+k");
+  await expect(page.getByRole("dialog", { name: "Command menu" })).toHaveCount(0);
+
+  reads.recover();
+  await dialog.getByRole("button", { name: "Refresh data" }).click();
+  await expect(dialog.getByRole("heading", { name: "Up to date" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(sync).toHaveText("Up to date");
+  await expect(sync).toBeFocused();
+  await expect(error).toHaveCount(0);
 });

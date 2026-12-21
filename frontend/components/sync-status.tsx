@@ -2,12 +2,13 @@
 import { X } from "lucide-react";
 import { Icon } from "./ui/icon";
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import * as Dialog from "@radix-ui/react-dialog";
 import { useFinancial } from "../lib/financial";
 import { useShell } from "../lib/shell-contract";
 import "./sync-status.css";
 
-export function SyncStatus() {
+export function SyncStatus({ desktop, desktopSlot }: { desktop: boolean; desktopSlot: HTMLDivElement | null }) {
   const workflow = useFinancial();
   const { setExternalOverlay } = useShell();
   const status = workflow?.syncStatus;
@@ -65,22 +66,26 @@ export function SyncStatus() {
     waiting: "Waiting to sync",
     inactive: "Sync inactive",
   }[status.phase];
+  const trigger = (
+    <Dialog.Trigger asChild>
+      <button
+        onClick={(event) => {
+          interaction.current = event.detail > 0 ? "pointer" : "keyboard";
+        }}
+        className={desktop ? "sync-trigger sidebar-sync" : "sync-trigger"}
+        aria-label={`Sync status: ${desktop ? phaseLabel : status.phase}`}
+        aria-description={status.detail}
+        title={status.detail}
+        data-sync-phase={status.phase}
+      >
+        <span className={`sync-dot ${status.phase}`} data-sync-dot aria-hidden="true" />
+        {desktop && <span>{phaseLabel}</span>}
+      </button>
+    </Dialog.Trigger>
+  );
   return (
     <Dialog.Root open={open} onOpenChange={changeOpen}>
-      <Dialog.Trigger asChild>
-        <button
-          onClick={(event) => {
-            interaction.current = event.detail > 0 ? "pointer" : "keyboard";
-          }}
-          className="sync-trigger"
-          aria-label={`Sync status: ${status.phase}`}
-          aria-description={status.detail}
-          title={status.detail}
-          data-sync-phase={status.phase}
-        >
-          <span className={`sync-dot ${status.phase}`} data-sync-dot aria-hidden="true" />
-        </button>
-      </Dialog.Trigger>
+      {desktop ? desktopSlot && createPortal(trigger, desktopSlot) : trigger}
       <Dialog.Portal>
         <Dialog.Overlay
           ref={overlay}

@@ -104,7 +104,7 @@ function HelpContent({ context }: { context?: "Entry" | "Settings" }) {
           <dt>Enter / Space</dt><dd>Activate the focused choice; Subcategory is optional on Outgoing</dd>
         </>}
         {page && <>
-          <dt>{modifier}+K</dt><dd>Open command menu, or use its header button; available outside editable fields and popups</dd>
+          <dt>{modifier}+K</dt><dd>Open the command menu when outside editable fields and popups</dd>
           {current !== "bulk" && <><dt>Shift+N</dt><dd>Add Entry when available; focus Amount</dd></>}
           <dt>G then H / E / S</dt><dd>Home / Entries / Summary within one second</dd>
         </>}

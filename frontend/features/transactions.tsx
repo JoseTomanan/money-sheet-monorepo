@@ -59,7 +59,7 @@ function EntryForm({
       : undefined;
   const entry = editOrigin?.entry;
   const desktop = useDesktopLayout();
-  const addDialog = desktop && !entry && !preview;
+  const desktopDialog = desktop && !preview;
   const [editMotion, setEditMotion] = useState(editOrigin?.pointer ?? false);
   const addOrigin =
     !entry && payload && typeof payload === "object"
@@ -83,7 +83,7 @@ function EntryForm({
   );
   const closing = useRef<Promise<unknown> | null>(null);
   const openingFrames = useRef<number[]>([]);
-  const previousAddDialog = useRef(addDialog);
+  const previousDesktopDialog = useRef(desktopDialog);
   function stopOpening() {
     openingFrames.current.forEach(cancelAnimationFrame);
     openingFrames.current = [];
@@ -107,13 +107,13 @@ function EntryForm({
     swipe.current?.stop();
     sheet.current.style.pointerEvents = "none";
     const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const duration = reduced ? 80 : addDialog ? 180 : 250;
+    const duration = reduced ? 80 : desktopDialog ? 180 : 250;
     const fade = `opacity ${duration}ms var(--ease-out)`;
     const transform = `transform ${duration}ms var(--ease-out)`;
-    sheet.current.style.transition = reduced ? fade : addDialog ? `${fade}, ${transform}` : transform;
+    sheet.current.style.transition = reduced ? fade : desktopDialog ? `${fade}, ${transform}` : transform;
     backdrop.current.style.transition = fade;
-    if (reduced || addDialog) sheet.current.style.opacity = "0";
-    if (!reduced) sheet.current.style.transform = addDialog ? "scale(.97)" : "translateY(100%)";
+    if (reduced || desktopDialog) sheet.current.style.opacity = "0";
+    if (!reduced) sheet.current.style.transform = desktopDialog ? "scale(.97)" : "translateY(100%)";
     backdrop.current.style.opacity = "0";
     // Keep Radix modal and shell focus ownership until both surfaces finish.
     const transitions = [sheet.current, backdrop.current].flatMap((surface) => surface.getAnimations());
@@ -137,15 +137,15 @@ function EntryForm({
       overlay = backdrop.current;
     const height = node.offsetHeight || 1;
     const pull =
-      !addDialog && addOrigin.source === "pull"
+      !desktopDialog && addOrigin.source === "pull"
         ? Math.min(height, addOrigin.initialPull ?? 0)
         : 0;
     const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
     node.style.transition = "none";
     overlay.style.transition = "none";
-    if (reduced || addDialog) node.style.opacity = "0";
+    if (reduced || desktopDialog) node.style.opacity = "0";
     if (!reduced) {
-      node.style.transform = addDialog
+      node.style.transform = desktopDialog
         ? "scale(.97)"
         : `translateY(${window.innerHeight - pull - node.getBoundingClientRect().top}px)`;
     }
@@ -155,12 +155,12 @@ function EntryForm({
       second = requestAnimationFrame(() => {
         const duration = reduced
           ? 80
-          : addDialog ? 200 : addOrigin.source === "pull"
+          : desktopDialog ? 200 : addOrigin.source === "pull"
             ? Math.max(120, Math.min(250, (height - pull) / Math.max(0.4, addOrigin.velocity ?? 0)))
             : 250;
         const fade = `opacity ${duration}ms var(--ease-out)`;
         const transform = `transform ${duration}ms var(--ease-out)`;
-        node.style.transition = reduced ? fade : addDialog ? `${fade}, ${transform}` : transform;
+        node.style.transition = reduced ? fade : desktopDialog ? `${fade}, ${transform}` : transform;
         overlay.style.transition = fade;
         node.style.transform = "";
         node.style.opacity = "1";
@@ -180,13 +180,14 @@ function EntryForm({
     );
   useEffect(() => () => swipe.current?.dispose(), []);
   useLayoutEffect(() => {
-    if (previousAddDialog.current === addDialog) return;
-    previousAddDialog.current = addDialog;
+    if (previousDesktopDialog.current === desktopDialog) return;
+    previousDesktopDialog.current = desktopDialog;
     if (closing.current !== null) return;
     stopOpening();
+    editDrag.current = null;
     swipe.current?.reset();
     if (sheet.current) sheet.current.style.opacity = "";
-  }, [addDialog]);
+  }, [desktopDialog]);
   function editStart(event: React.PointerEvent<HTMLDivElement>) {
     if (
       !event.isPrimary ||
@@ -382,9 +383,9 @@ function EntryForm({
   const fields = (
     <>
       <div
-        className={addDialog ? undefined : "entry-drag-area"}
+        className={desktopDialog ? undefined : "entry-drag-area"}
         onPointerDown={(event) => {
-          if (addDialog || (event.target as Element).closest("button")) return;
+          if (desktopDialog || (event.target as Element).closest("button")) return;
           if (entry) {
             editStart(event);
           } else {
@@ -405,7 +406,7 @@ function EntryForm({
           swipe.current?.cancel(event as unknown as PointerEvent)
         }
       >
-        {!addDialog && (
+        {!desktopDialog && (
           <div
             className="entry-drag-handle"
             aria-label={entry ? "Drag to resize or dismiss" : "Drag to dismiss"}
@@ -735,6 +736,7 @@ function EntryForm({
                 className="form-delete"
                 type="button"
                 onFocus={(event) => {
+                  if (desktopDialog) return;
                   setSnap("expanded");
                   const target = event.currentTarget;
                   requestAnimationFrame(() =>
@@ -779,7 +781,7 @@ function EntryForm({
               finishClose();
             }
           }}
-          className={`${addDialog ? "entry-add-dialog" : "sheet-surface"} entry-sheet entry-form-sheet ${entry ? `entry-edit ${snap}` : ""}`}
+          className={`${desktopDialog ? "modal-dialog" : "sheet-surface"} entry-sheet entry-form-sheet ${entry && !desktopDialog ? `entry-edit ${snap}` : ""}`}
           style={amountKeyboard ? { bottom: amountKeyboard.bottom, maxHeight: amountKeyboard.height } : undefined}
           data-amount-keyboard={keyboardOpen || undefined}
           data-confirming-delete={confirmDelete || undefined}
@@ -826,7 +828,7 @@ function EntryForm({
     >
       {formDialog}
       <AlertDialogContent
-        className={`settings overlay-content--nested entry-sheet entry-delete-confirmation ${snap}`}
+        className={`overlay-content--nested entry-delete-confirmation ${desktopDialog ? "modal-dialog" : `settings entry-sheet ${snap}`}`}
         overlayClassName="overlay--nested"
         onEscapeKeyDown={guardEscape}
         onKeyDown={(event) => {
@@ -869,6 +871,7 @@ function DeleteEntries({
   payload: unknown;
 }) {
   const store = useFinancial();
+  const desktop = useDesktopLayout();
   const { ids, lifetime, onAccepted, pointer } = payload as BulkDeleteProposal;
   const [open, setOpen] = useState(true);
   const [motion, setMotion] = useState(pointer);
@@ -917,7 +920,7 @@ function DeleteEntries({
       <AlertDialogContent
         ref={panel}
         overlayRef={overlay}
-        className={`sheet-surface bulk-confirm${motionClass}`}
+        className={`${desktop ? "modal-dialog" : "sheet-surface"} bulk-confirm${motionClass}`}
         overlayClassName={`overlay--sheet bulk-confirm-overlay${motionClass}`}
         onClickCapture={(event) => { pointerDismissal.current = event.detail > 0; }}
         onEscapeKeyDown={(event) => {
@@ -931,7 +934,7 @@ function DeleteEntries({
           if (accepted.current) onAccepted();
         }}
       >
-        <div className="bulk-confirm-handle" aria-hidden="true"><span /></div>
+        {!desktop && <div className="bulk-confirm-handle" aria-hidden="true"><span /></div>}
         <div className="delete-confirm-header">
           <AlertDialogTitle aria-label="Delete entries">
             {`Delete ${entryCountLabel(ids.length)}?`}
@@ -986,6 +989,7 @@ function DeleteEntry({
   const store = useFinancial();
   const [error, setError] = useState("");
   const entry = payload as Entry;
+  const desktop = useDesktopLayout();
   return (
     <Dialog.Root
       open
@@ -994,9 +998,9 @@ function DeleteEntry({
       }}
     >
       <Dialog.Portal>
-        <Dialog.Overlay className="overlay" />
+        <Dialog.Overlay className={desktop ? "overlay overlay--sheet" : "overlay"} />
         <Dialog.Content
-          className="settings"
+          className={desktop ? "modal-dialog standalone-entry-delete" : "settings"}
           onCloseAutoFocus={(event) => event.preventDefault()}
         >
           <Dialog.Title>Delete entry</Dialog.Title>
@@ -1021,16 +1025,18 @@ function DeleteEntry({
   );
 }
 
-export function CommandMenuButton() {
+export function CommandMenuButton({ desktop = false }: { desktop?: boolean }) {
   const { activeOverlay, openOverlay } = useShell();
   return (
     <button
-      className="icon-button"
-      aria-label="Command menu"
+      className={desktop ? "sidebar-command" : "icon-button"}
+      aria-label={desktop ? undefined : "Command menu"}
+      data-command-launcher
       disabled={!!activeOverlay}
-      onClick={() => openOverlay("command-menu")}
+      onClick={(event) => openOverlay("command-menu", undefined, event.currentTarget)}
     >
       <Icon glyph={Search} />
+      {desktop && <span>Commands</span>}
     </button>
   );
 }
@@ -1386,7 +1392,7 @@ export function TransactionsFeature() {
         const focused = document.activeElement;
         const opener = focused instanceof HTMLElement && focused !== document.body && focused !== document.documentElement
           ? focused
-          : document.querySelector<HTMLElement>('button[aria-label="Command menu"]');
+          : document.querySelector<HTMLElement>('button[data-command-launcher]');
         openOverlay("command-menu", undefined, opener);
         return;
       }

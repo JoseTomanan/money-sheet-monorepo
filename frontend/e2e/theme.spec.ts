@@ -29,7 +29,7 @@ for (const width of [390, 1280]) {
       }, preference);
       await page.goto("/");
 
-      const palette = await page.evaluate((bases) => {
+      const { palette, selectedSidebar } = await page.evaluate((bases) => {
         const sample = document.createElement("span");
         document.body.append(sample);
         const color = (value: string) => {
@@ -47,8 +47,9 @@ for (const width of [390, 1280]) {
             incoming: color(`color-mix(in srgb, ${ink} 15%, transparent)`),
           }];
         }));
+        const selectedSidebar = color("color-mix(in oklab, var(--accent) 12%, var(--card))");
         sample.remove();
-        return result;
+        return { palette: result, selectedSidebar };
       }, approvedDarkBases);
       for (const [category, { ink, marker }] of Object.entries(palette)) {
         const label = category[0] + category.slice(1).toLowerCase();
@@ -68,7 +69,7 @@ for (const width of [390, 1280]) {
       await expect(page.locator(".latest-card .entry").first()).toHaveCSS("background-color", card);
       const nav = page.getByRole("navigation", { name: "Main navigation" });
       const home = nav.getByRole("link", { name: "Home" });
-      await expect(home).toHaveCSS("background-color", selected);
+      await expect(home).toHaveCSS("background-color", width < 1024 ? selected : selectedSidebar);
       const settingsButton = page.getByRole("button", { name: "Settings" });
       await page.keyboard.press("Tab");
       await settingsButton.focus();
@@ -110,7 +111,7 @@ for (const width of [390, 1280]) {
       }
       await page.keyboard.press("Escape");
 
-      await page.getByRole("button", { name: "Command menu" }).click();
+      await page.getByRole("button", { name: width < 1024 ? "Command menu" : "Commands" }).click();
       const menu = page.getByRole("dialog", { name: "Command menu" });
       await expect(menu).toHaveCSS("background-color", elevated);
       await expect(menu.getByRole("combobox")).toHaveCSS("background-color", field);
@@ -132,9 +133,12 @@ for (const width of [390, 1280]) {
         await expect(stripe).toHaveCSS("background-color", palette.FOOD.marker);
         await expect(stripe).toHaveCSS("opacity", "0.8");
       } else {
-        const lunch = page.getByRole("table").getByRole("row", { name: /bon app/ });
-        await expect(lunch.locator(".entries-category-dot")).toHaveCSS("background-color", palette.FOOD.marker);
-        await expect(page.locator(".entries-ledger")).toHaveCSS("background-color", card);
+        const lunch = page.getByRole("region", { name: "Weekly Entries" }).getByRole("button", { name: /bon app/ });
+        await expect(lunch.locator(".entry-stripe")).toHaveCSS("background-color", palette.FOOD.marker);
+        await expect(lunch.locator(".entry")).toHaveCSS("background-color", card);
+        const amount = lunch.locator(".entry-amount");
+        await expect(amount).toHaveCSS("color", await lunch.evaluate((row) => getComputedStyle(row).color));
+        await expect(amount).toHaveCSS("font-weight", "500");
       }
       await page.getByRole("button", { name: /Choose week/ }).click();
       const weeks = page.getByRole("dialog", { name: "Available weeks" });
@@ -150,9 +154,19 @@ for (const width of [390, 1280]) {
         await expect(dateGroup).toHaveCSS("background-color", background);
         await expect(dateGroup).toHaveCSS("row-gap", "2px");
       } else {
-        const housing = page.getByRole("table").getByRole("row", { name: /payment from mysterious benefactor/ }).first();
-        await expect(housing.locator(".entries-category-dot")).toHaveCSS("background-color", palette.HOUSING.marker);
-        await expect(housing.getByRole("cell", { name: "Incoming", exact: true })).toBeVisible();
+        const housing = page.getByRole("region", { name: "Weekly Entries" }).getByRole("button", { name: /payment from mysterious benefactor/ }).first();
+        await expect(housing.locator(".entry-description-band")).toHaveCSS("background-color", palette.HOUSING.incoming);
+        const amount = housing.locator(".entry-amount");
+        await expect(amount).toHaveClass(/positive/);
+        await expect(amount).toHaveCSS("font-weight", "600");
+        await expect(amount).toHaveCSS("color", await amount.evaluate((value) => {
+          const reference = document.createElement("span");
+          reference.style.color = "var(--positive)";
+          value.append(reference);
+          const color = getComputedStyle(reference).color;
+          reference.remove();
+          return color;
+        }));
       }
 
       await nav.getByRole("link", { name: "Summary" }).click();

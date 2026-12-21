@@ -520,8 +520,16 @@ body:has(.settings-gate) .app {
   animation: settings-slide-in 250ms var(--ease-out) both;
 }
 
+.settings-sheet[data-settings-motion]:where(.modal-dialog)[data-state="open"] {
+  animation-name: modal-dialog-in;
+}
+
 .settings-sheet[data-settings-motion][data-state="closed"] {
   animation: settings-slide-out 250ms var(--ease-out) both;
+}
+
+.settings-sheet[data-settings-motion]:where(.modal-dialog)[data-state="closed"] {
+  animation-name: modal-dialog-out;
 }
 
 .settings-sheet-overlay[data-settings-motion][data-state="open"] {

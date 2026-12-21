@@ -28,6 +28,24 @@
   }
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  .modal-dialog[data-slot="sheet-content"]:is([data-sheet-opening], [data-sheet-closing]) {
+    transition: opacity 250ms var(--ease-out), transform 250ms var(--ease-out);
+  }
+
+  .modal-dialog[data-slot="sheet-content"][data-sheet-closing] {
+    opacity: 0;
+    transform: scale(.97);
+  }
+
+  @starting-style {
+    .modal-dialog[data-slot="sheet-content"][data-sheet-opening] {
+      opacity: 0;
+      transform: scale(.97);
+    }
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   :is([data-slot="sheet-content"], [data-slot="sheet-overlay"]):is([data-sheet-opening], [data-sheet-closing]) {
     transition-duration: 80ms;

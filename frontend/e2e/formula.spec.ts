@@ -44,7 +44,7 @@ for (const [raw, result] of blurCases) {
       await draft.getByRole("button", { name: "Save", exact: true }).click();
       await expect(draft).toBeHidden();
       const saved = page.getByRole("button", { name: /Blurred formula/ });
-      await expect(page.getByRole("row").filter({ has: saved })).toContainText("₱15.00");
+      await expect(saved).toContainText("₱15.00");
       await saved.click();
       const edit = page.getByRole("dialog", { name: "Edit entry" });
       await expect(edit.getByLabel("Amount", { exact: true })).toHaveValue(raw);
@@ -56,7 +56,7 @@ for (const [raw, result] of blurCases) {
       await editAmount.fill("17.25");
       await editAmount.press("Control+Enter");
       const replaced = page.getByRole("button", { name: /Edited formula/ });
-      await expect(page.getByRole("row").filter({ has: replaced })).toContainText("₱17.25");
+      await expect(replaced).toContainText("₱17.25");
       await replaced.click();
       await expect(editAmount).toHaveValue("17.25");
     }
@@ -74,7 +74,7 @@ for (const [raw, result] of [["100-30", "70.00"], ["=SUM(10,5)", "15.00"]]) {
     await expect(amount).toBeFocused();
     await page.keyboard.press("Control+Enter");
     await expect(draft).toBeHidden();
-    await expect(page.getByRole("row", { name: /Unblurred expression/ })).toContainText(`₱${result}`);
+    await expect(page.getByRole("button", { name: /Unblurred expression/ })).toContainText(`₱${result}`);
   });
 }
 
@@ -130,16 +130,15 @@ test("a final split leg can unlink and restore the original leg in Edit", async 
   await total.press("Control+Enter");
   await expect(draft).toBeHidden();
 
-  const row = page.getByRole("row").filter({ hasText: "₱40.00" });
-  await row.getByRole("button").click();
+  const row = page.getByRole("button", { name: /\^\^ ₱40\.00$/ });
+  await row.click();
   const edit = page.getByRole("dialog", { name: "Edit entry" });
   const link = edit.getByRole("checkbox", { name: /FOOD/ });
   await expect(edit.getByLabel("Transaction total")).toHaveValue("50");
   await expect(link).toBeChecked();
   await link.uncheck();
   await edit.getByRole("button", { name: "Save", exact: true }).click();
-  const unlinked = page.getByRole("row").filter({ hasText: "^^" }).filter({ hasText: "₱50.00" });
-  await unlinked.getByRole("button").click();
+  await page.getByRole("button", { name: /\^\^ ₱50\.00$/ }).click();
   await expect(link).not.toBeChecked();
   await link.check();
   await edit.getByRole("button", { name: "Save", exact: true }).click();

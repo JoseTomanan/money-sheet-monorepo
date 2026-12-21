@@ -13,7 +13,7 @@ test("dock links have visible labels and decorative icons", async ({ page }) => 
     await expect(icon).toHaveAttribute("stroke-width", "2");
   }
 
-  const commandIcon = page.getByRole("button", { name: "Command menu" }).locator("svg");
+  const commandIcon = page.getByRole("button", { name: "Commands" }).locator("svg");
   await expect(commandIcon).toHaveCSS("width", "16px");
   await expect(commandIcon).toHaveAttribute("stroke-width", "2");
   const entriesIcon = page.getByRole("link", { name: "All entries", exact: true }).locator("svg");
@@ -108,6 +108,95 @@ for (const width of [390, 1280])
       ).toBe(width < 1024 ? "column" : "row");
     });
   }
+
+test("Shell actions move between the desktop sidebar and mobile placements at 1024px", async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 700 });
+  await page.goto("/entries/");
+
+  const settings = page.getByRole("button", { name: "Settings", exact: true });
+  const headerSettings = page.locator(".header-actions").getByRole("button", { name: "Settings", exact: true });
+  const sidebarSettings = page.locator(".dock-position").getByRole("button", { name: "Settings", exact: true });
+  const dialog = page.getByRole("dialog", { name: "Settings" });
+  const sidebar = page.locator(".dock-position");
+  const topbar = page.locator(".topbar");
+  const commands = sidebar.getByRole("button", { name: "Commands" });
+  const headerCommands = topbar.getByRole("button", { name: "Command menu" });
+  const help = page.getByRole("button", { name: "Keyboard shortcuts" });
+  const helpDialog = page.getByRole("dialog", { name: "Keyboard shortcuts" });
+  const sync = page.getByRole("button", { name: /^Sync status:/ });
+
+  await expect(commands).toHaveText("Commands");
+  await expect(headerCommands).toHaveCount(0);
+  await expect(sidebar.getByRole("button", { name: /^Sync status:/ })).toHaveCount(1);
+  await expect(sync).toHaveCount(1);
+  await expect(sidebar.getByRole("button", { name: "Keyboard shortcuts" })).toBeVisible();
+  await help.click();
+  await expect(helpDialog).toHaveAccessibleDescription("Entries");
+  await helpDialog.getByRole("button", { name: "Close keyboard shortcuts" }).click();
+  await expect(help).toBeFocused();
+
+  await expect(sidebarSettings).toBeVisible();
+  await expect(settings).toHaveCount(1);
+  await sidebarSettings.press("Enter");
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(sidebarSettings).toBeFocused();
+
+  await page.setViewportSize({ width: 1023, height: 700 });
+  await expect(sidebarSettings).toHaveCount(0);
+  await expect(headerSettings).toBeVisible();
+  await expect(settings).toHaveCount(1);
+  await expect(commands).toHaveCount(0);
+  await expect(headerCommands).toBeVisible();
+  await expect(help).toHaveCount(0);
+  await expect(sync).toHaveCount(1);
+  await expect(sync).toHaveAccessibleName("Sync status: inactive");
+  await expect(sync).toHaveCSS("position", "fixed");
+  await headerSettings.click();
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole("button", { name: "Keyboard shortcuts" }).click();
+  await expect(helpDialog).toHaveAccessibleDescription("Settings");
+});
+
+test("Keyboard navigation can scroll the desktop sidebar without moving its footer", async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 320 });
+  await page.goto("/");
+  const sidebar = page.locator(".dock-position");
+  const add = sidebar.getByRole("button", { name: "Add entry" });
+  const commands = sidebar.getByRole("button", { name: "Commands" });
+  const navigation = sidebar.getByRole("navigation", { name: "Main navigation" });
+  const upper = sidebar.locator(".sidebar-navigation");
+  const sync = sidebar.getByRole("button", { name: /^Sync status:/ });
+  const settings = sidebar.getByRole("button", { name: "Settings" });
+  const help = sidebar.getByRole("button", { name: "Keyboard shortcuts" });
+
+  await expect(add).toBeInViewport({ ratio: 1 });
+  await expect(commands).toBeInViewport({ ratio: 1 });
+  for (const label of ["Home", "Entries", "Summary"]) {
+    await expect(navigation.getByRole("link", { name: label, exact: true })).toBeInViewport({ ratio: 1 });
+  }
+  expect(await upper.evaluate((region) => region.scrollTop)).toBe(0);
+
+  await page.setViewportSize({ width: 1024, height: 260 });
+  await add.focus();
+  await page.keyboard.press("Tab");
+  await expect(commands).toBeFocused();
+  const initialFooter = await Promise.all([sync.boundingBox(), settings.boundingBox(), help.boundingBox()]);
+  for (const label of ["Home", "Entries", "Summary"]) {
+    await page.keyboard.press("Tab");
+    const link = navigation.getByRole("link", { name: label, exact: true });
+    await expect(link).toBeFocused();
+    await expect(link).toBeInViewport({ ratio: 1 });
+  }
+  expect(await upper.evaluate((region) => region.scrollTop)).toBeGreaterThan(0);
+  for (const control of [sync, settings, help]) {
+    await page.keyboard.press("Tab");
+    await expect(control).toBeFocused();
+    await expect(control).toBeInViewport({ ratio: 1 });
+    await expect(control).toHaveCSS("outline-style", "solid");
+  }
+  expect(await Promise.all([sync.boundingBox(), settings.boundingBox(), help.boundingBox()])).toEqual(initialFooter);
+});
 
 test.describe("touch controls", () => {
   test.use({ viewport: { width: 390, height: 700 }, hasTouch: true, isMobile: true });

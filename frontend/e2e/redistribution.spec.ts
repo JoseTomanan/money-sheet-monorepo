@@ -3,6 +3,7 @@ import { interceptGas, seedConnection } from "./gas-fixture";
 
 for (const reducedMotion of ["no-preference", "reduce"] as const) {
   test(`pointer opens and closes Redistribution with ${reducedMotion} motion`, async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 720 });
     await page.emulateMedia({ reducedMotion });
     await page.goto("/entries/");
     const trigger = page.getByRole("button", { name: "Redistribute", exact: true });
@@ -18,19 +19,23 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
       });
       return events;
     });
-    const property = reducedMotion === "reduce" ? "opacity" : "transform";
+    const properties = reducedMotion === "reduce" ? ["opacity"] : ["opacity", "transform"];
 
     await trigger.click();
     await expect.poll(() => transitions.jsonValue()).toEqual(
-      expect.arrayContaining([`enter sheet-content ${property}`, "enter sheet-overlay opacity"]),
+      expect.arrayContaining([...properties.map((property) => `enter sheet-content ${property}`), "enter sheet-overlay opacity"]),
     );
+    const bounds = (await dialog.boundingBox())!;
+    expect(bounds.x + bounds.width / 2).toBeCloseTo(640, 0);
+    expect(bounds.y + bounds.height / 2).toBeCloseTo(360, 0);
+    await expect(dialog.locator(".form-sheet-handle")).toBeHidden();
     await dialog.getByRole("button", { name: "Cancel" }).click();
     await expect(dialog).toBeHidden();
     await expect(trigger).toBeFocused();
     const events = await transitions.jsonValue();
     expect(events.sort()).toEqual([
-      `enter sheet-content ${property}`, "enter sheet-overlay opacity",
-      `exit sheet-content ${property}`, "exit sheet-overlay opacity",
+      ...properties.flatMap((property) => [`enter sheet-content ${property}`, `exit sheet-content ${property}`]),
+      "enter sheet-overlay opacity", "exit sheet-overlay opacity",
     ].sort());
   });
 }
@@ -50,7 +55,7 @@ test("keyboard opens and dismisses Redistribution immediately", async ({ page })
 test("Command Menu waits for a click and hands off pointer activation to Redistribution", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.goto("/entries/");
-  const launcher = page.getByRole("button", { name: "Command menu" });
+  const launcher = page.getByRole("button", { name: "Commands" });
   await launcher.click();
   const menu = page.getByRole("dialog", { name: "Command menu" });
   const action = menu.getByRole("option", { name: "Fund Redistribution" });
@@ -170,14 +175,14 @@ test("command availability follows Entries and keyboard submits a rounded ordere
   });
   await seedConnection(page);
   await page.goto("/");
-  await page.getByRole("button", { name: "Command menu" }).click();
+  await page.getByRole("button", { name: "Commands" }).click();
   await page.getByLabel("Search commands").fill("redistribution");
   await expect(
     page.getByRole("option", { name: /Fund Redistribution/ }),
   ).toBeDisabled();
   await page.keyboard.press("Escape");
   await page.getByRole("link", { name: "Entries", exact: true }).click();
-  await page.getByRole("button", { name: "Command menu" }).click();
+  await page.getByRole("button", { name: "Commands" }).click();
   await page.getByLabel("Search commands").fill("redistribution");
   await expect(
     page.getByRole("option", { name: /Fund Redistribution/ }),
@@ -187,9 +192,9 @@ test("command availability follows Entries and keyboard submits a rounded ordere
   await expect(dialog).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(
-    page.getByRole("button", { name: "Command menu" }),
+    page.getByRole("button", { name: "Commands" }),
   ).toBeFocused();
-  await page.getByRole("button", { name: "Command menu" }).click();
+  await page.getByRole("button", { name: "Commands" }).click();
   await page.getByLabel("Search commands").fill("redistribution");
   await page.keyboard.press("Enter");
   await expect(dialog).toBeVisible();

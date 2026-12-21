@@ -14,6 +14,31 @@
   cursor: pointer;
 }
 
+.sync-trigger.sidebar-sync {
+  position: static;
+  justify-content: flex-start;
+  gap: 10px;
+  width: 100%;
+  height: auto;
+  min-height: 36px;
+  padding: 4px 12px;
+  color: var(--muted-foreground);
+  text-align: start;
+  font: 500 13px/1.25 var(--font-display);
+}
+
+.sidebar-sync[aria-expanded="true"] {
+  background: var(--muted);
+  color: var(--foreground);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .sidebar-sync:hover {
+    background: var(--muted);
+    color: var(--foreground);
+  }
+}
+
 .sync-dot {
   flex: none;
   width: 7px;

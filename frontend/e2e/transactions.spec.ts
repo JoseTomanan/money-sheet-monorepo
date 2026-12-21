@@ -137,13 +137,23 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
   });
 }
 
-entriesTest('confirms and deletes an existing entry', async ({ page }) => {
+entriesTest('opens a centered desktop Edit Entry dialog and deletes the entry', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
   await page.goto('/entries/?week=2026-11-29');
   const row = page.locator('[data-entry-row]').filter({ hasText: 'bon app' });
   await row.click();
-  await page.getByRole('dialog', { name: 'Edit entry' }).getByRole('button', { name: 'Delete entry' }).press('Enter');
+  const dialog = page.getByRole('dialog', { name: 'Edit entry' });
+  await expect(dialog).toHaveCSS('scale', 'none');
+  await expect(dialog.getByLabel('Drag to resize or dismiss')).toHaveCount(0);
+  const { x, y, width, height } = (await dialog.boundingBox())!;
+  expect(x + width / 2).toBeCloseTo(640, 0);
+  expect(y + height / 2).toBeCloseTo(360, 0);
+  await dialog.getByRole('button', { name: 'Delete entry' }).click();
   const confirmation = page.getByRole('alertdialog', { name: 'Delete entry' });
   await expect(confirmation).toBeVisible();
+  const bounds = (await confirmation.boundingBox())!;
+  expect(bounds.x + bounds.width / 2).toBeCloseTo(640, 0);
+  expect(bounds.y + bounds.height / 2).toBeCloseTo(360, 0);
   await confirmation.getByRole('button', { name: 'Delete', exact: true }).click();
   await expect(confirmation).toBeHidden();
   await expect(row).toHaveCount(0);
@@ -163,7 +173,7 @@ entriesTest('bulk deletes selected entries after confirmation', async ({ page })
 
 test('visible launchers open Command Menu and Add entry', async ({ page }) => {
   await page.goto('/');
-  const command = page.getByRole('button', { name: 'Command menu' });
+  const command = page.getByRole('button', { name: 'Commands' });
   await command.click();
   await expect(page.getByRole('dialog', { name: 'Command menu' })).toBeVisible();
   await page.keyboard.press('Escape');
@@ -227,12 +237,14 @@ entriesTest('Split Entry legs display as one grouped run', async ({ page }) => {
   await chooseTag(dialog, 'Split tag 2', 'FOOD', 'Groceries');
   await dialog.getByLabel('Split amount 2').fill('25');
   await dialog.getByRole('button', { name: 'Save', exact: true }).click();
-  const ledger = page.getByRole('table', { name: 'Weekly Entries' });
-  const first = ledger.getByRole('row', { name: /Group meal/ });
-  const second = ledger.getByRole('row', { name: /\^\^/ });
-  await expect(first.getByText('Split', { exact: true })).toBeVisible();
-  await expect(second.getByText('Split leg', { exact: true })).toBeVisible();
-  await expect(first.locator('xpath=following-sibling::tr[1]')).toContainText('Split leg');
+  const list = page.getByRole('region', { name: 'Weekly Entries' });
+  const first = list.getByRole('button', { name: /Group meal/ });
+  const second = list.getByRole('button', { name: /\^\^/ });
+  await expect(first.locator('.entry')).toHaveAttribute('data-first', 'true');
+  await expect(second.locator('.entry')).toHaveAttribute('data-last', 'true');
+  await expect(first.locator('.entry-stripe')).toHaveCSS('margin-bottom', '-12px');
+  await expect(second.locator('.entry-stripe')).toHaveCSS('margin-top', '-12px');
+  await expect(first.locator('xpath=following-sibling::*[1]')).toHaveAccessibleDescription(/Split leg/);
 });
 
 
