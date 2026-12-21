@@ -10,8 +10,8 @@ retry convergence without rollback.
 
 ## Context
 
-Subcategories are defined only in the Categories sheet (col B = Subcategory,
-col C = merged parent Category). Users add, rename, or delete rows there by
+Subcategories are defined only in the Categories sheet (col B = merged parent Category,
+col C = Subcategory). Users add, rename, or delete rows there by
 hand — no GAS code is involved, and nothing validates or propagates the edit.
 
 Per #123, an Outgoing entry whose Tag no longer matches any known Subcategory
@@ -24,7 +24,7 @@ valid on Outgoing, giving a human a recovery path — one entry at a time.
 That still leaves every *existing* entry silently orphaned the moment a
 Subcategory is renamed or deleted in the sheet, with no bulk path back. This
 ADR adds that path: an installable `onEdit` trigger on the Categories sheet
-that detects a single-cell rename or delete of col B and bulk-rewrites the
+that detects a single-cell rename or delete of col C and bulk-rewrites the
 matching Outgoing Tags in INCOMING/OUTGOING, reusing #123's bare-Category
 mechanism for deletes rather than inventing an "Uncategorized" bucket.
 
@@ -39,12 +39,12 @@ dependency. The GAS-facing binding — `onEditCategorySync`,
 `clasp/src/6_category_sync.ts` and is not locally testable.
 
 **Detection is single-cell-edit only.** `classifyCategoryEdit` only classifies
-a `numRows === 1 && numCols === 1` edit to col B, at or below row 2, using
+a `numRows === 1 && numCols === 1` edit to col C, at or below row 2, using
 `e.oldValue`/`e.value`. GAS's `onEdit` event does not supply `oldValue`/`value`
 for multi-cell edits (paste, fill-down) or structural edits (row delete) — those
 are documented as unsupported, not silently mishandled, per the issue's scope.
-Reparenting a Subcategory (editing col C) is a deliberate no-op: col D's
-VLOOKUP already re-resolves automatically.
+The trigger ignores edits to the parent Category in col B. The Main Category
+formula in INCOMING/OUTGOING recalculates after those edits.
 
 **Confirm-then-propagate, sharing the one document lock.** Before mutating
 anything, `runCategorySync` counts affected Outgoing rows

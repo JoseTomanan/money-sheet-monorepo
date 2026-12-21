@@ -31,7 +31,7 @@ describe("SHEET_LAYOUT", () => {
       categories: {
         name: "Categories",
         rows: { header: 1, dataFirst: 2 },
-        columns: { subcategory: 2, category: 3 },
+        columns: { subcategory: 3, category: 2 },
       },
       config: {
         name: "Config",

@@ -5,7 +5,7 @@ it("translates a Sheets edit event into application-facing values", () => {
   const apply = vi.fn();
   const range = {
     getSheet: () => ({ getName: () => "Categories" }),
-    getColumn: () => 2,
+    getColumn: () => 3,
     getRow: () => 7,
     getNumRows: () => 1,
     getNumColumns: () => 1,
@@ -15,7 +15,7 @@ it("translates a Sheets edit event into application-facing values", () => {
 
   expect(apply).toHaveBeenCalledWith({
     sheetName: "Categories",
-    column: 2,
+    column: 3,
     row: 7,
     numRows: 1,
     numCols: 1,

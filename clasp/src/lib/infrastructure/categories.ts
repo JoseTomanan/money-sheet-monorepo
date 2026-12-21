@@ -2,24 +2,30 @@ import type { CategoryMap } from "../domain/category";
 import { columnIndexWithinRange, rangeWidth, SHEET_LAYOUT } from "./sheetLayout";
 import { getCategoriesSheet } from "./sheets";
 
-export function getCategories(): CategoryMap {
+// Physical B:C order. Merged Category cells are blank below the first row.
+export type CategoryRow = [category: string, subcategory: string];
+
+export function readCategoryRows(): CategoryRow[] {
   const sh = getCategoriesSheet();
   const lastRow = sh.getLastRow();
   const firstRow = SHEET_LAYOUT.categories.rows.dataFirst;
-  const firstColumn = SHEET_LAYOUT.categories.columns.subcategory;
-  if (lastRow < firstRow) return {};
+  const { category, subcategory } = SHEET_LAYOUT.categories.columns;
+  if (lastRow < firstRow) return [];
 
-  // B = Subcategory, C = Category (merged cell — getValues() returns value only in first cell of merge)
-  const data = sh.getRange(
+  return sh.getRange(
     firstRow,
-    firstColumn,
+    category,
     lastRow - firstRow + 1,
-    rangeWidth(firstColumn, SHEET_LAYOUT.categories.columns.category),
-  ).getValues();
+    rangeWidth(category, subcategory),
+  ).getValues() as CategoryRow[];
+}
+
+export function getCategories(): CategoryMap {
+  const firstColumn = SHEET_LAYOUT.categories.columns.category;
   const map: CategoryMap = {};
   let currentCategory = "";
 
-  for (const row of data) {
+  for (const row of readCategoryRows()) {
     const subcategory = String(row[
       columnIndexWithinRange(SHEET_LAYOUT.categories.columns.subcategory, firstColumn)
     ]).trim();

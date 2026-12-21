@@ -37,7 +37,7 @@ Read `CONTEXT.md` for canonical term definitions before touching any code. Key r
 |---|---|
 | INCOMING/OUTGOING | All entries. `B=DATE \| C=TAG \| D=[VLOOKUP] MAIN CATEGORY \| E=DESCRIPTION \| F=I/O \| G=AMOUNT \| H=ENTRY ID \| I=MUTATION ID` |
 | MASTER | Single formula row: ON HAND + per-Category Budget. Read-only for GAS. |
-| Categories | Subcategory→Category mapping. Adding a row here auto-updates VLOOKUP in col D. |
+| Categories | `B=Category` (merged parent cell), `C=Subcategory`. The INCOMING/OUTGOING formula in D2 resolves each Tag to its Main Category. |
 
 ## clasp/
 

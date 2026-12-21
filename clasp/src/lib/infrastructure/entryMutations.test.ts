@@ -54,7 +54,11 @@ function liveCaller() {
   const categories = { FOOD: ["Dining"] };
   vi.stubGlobal("SpreadsheetApp", {
     getActiveSpreadsheet: () => ({ getSheetByName: (name: string) => name === "Categories" ? {
-      getLastRow: () => 2, getRange: () => ({ getValues: () => [["Dining", "FOOD"]] }),
+      getLastRow: () => 3,
+      getRange: (row: number, column: number, height: number, width: number) => {
+        expect([row, column, height, width]).toEqual([2, 2, 2, 2]);
+        return { getValues: () => [["FOOD", "Groceries"], ["", "Dining"]] };
+      },
     } : sheet }), flush: () => {},
   });
   vi.stubGlobal("Utilities", { formatDate: (date: unknown) => String(date) });
