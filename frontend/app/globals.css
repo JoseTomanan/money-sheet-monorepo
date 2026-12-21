@@ -981,7 +981,6 @@ main { padding-bottom: calc(120px + env(safe-area-inset-bottom)); }
   font-weight: 500;
   line-height: 16px;
   white-space: nowrap;
-  transition: background .15s, color .15s;
 }
 @media (hover: hover) and (pointer: fine) {
   .entries-categories button:hover { background: var(--muted); }
@@ -1197,7 +1196,6 @@ main { padding-bottom: calc(120px + env(safe-area-inset-bottom)); }
   font-weight: 400;
   line-height: 16px;
   text-align: left;
-  transition: background .1s, color .1s;
 }
 .week-options button[data-week-key][aria-current] {
   background: var(--segment-selected, transparent);

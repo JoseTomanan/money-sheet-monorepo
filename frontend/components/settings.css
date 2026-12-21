@@ -537,6 +537,7 @@ body:has(.settings-gate) .app {
 }
 
 @keyframes settings-slide-out {
+  from { transform: var(--sheet-exit-transform, none); }
   to { transform: translateY(100%); }
 }
 
@@ -545,6 +546,7 @@ body:has(.settings-gate) .app {
 }
 
 @keyframes settings-fade-out {
+  from { opacity: var(--sheet-exit-opacity, 1); }
   to { opacity: 0; }
 }
 

@@ -16,6 +16,7 @@ import { ShellProvider, useShell } from "../lib/shell-contract";
 import { legacyRouteHref } from "../lib/routing.mjs";
 import { storageKey } from "../lib/storage-key";
 import { pressFeedback } from "../lib/pressFeedback";
+import { captureSheetExit } from "../lib/sheet-exit";
 import { FeatureWiring } from "./feature-wiring";
 import { AddEntryButton, CommandMenuButton } from "../features/transactions";
 import { SyncStatus } from "./sync-status";
@@ -30,6 +31,8 @@ const pressControls =
 
 function SettingsPanel() {
   const returnFocus = useRef<HTMLElement | null>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  const overlay = useRef<HTMLDivElement>(null);
   const { setExternalOverlay, registerCommands } = useShell();
   const env = useConnectionEnvironment();
   const financial = useFinancial();
@@ -100,6 +103,7 @@ function SettingsPanel() {
         key = secret.trim();
       await new RealAdapter(() => null).validateConnection(url, key);
       env?.connections.setConnection({ gasUrl: url, apiSecret: key });
+      if (pointer.current && !gate) captureSheetExit(panel.current, overlay.current);
       setMotion(pointer.current);
       setOpen(false);
       setExternalOverlay(null);
@@ -130,6 +134,7 @@ function SettingsPanel() {
       open={gate || open}
       onOpenChange={(open) => {
         if (gate && !open) return;
+        if (!open && pointer.current) captureSheetExit(panel.current, overlay.current);
         setMotion(pointer.current);
         setOpen(open);
         setExternalOverlay(open ? "settings" : null);
@@ -153,10 +158,12 @@ function SettingsPanel() {
       </Dialog.Trigger>
       <Dialog.Portal>
         <Dialog.Overlay
+          ref={overlay}
           className={`overlay ${gate ? "settings-gate-overlay" : "overlay--sheet settings-sheet-overlay"}`}
           data-settings-motion={motion && !gate ? "" : undefined}
         />
         <Dialog.Content
+          ref={panel}
           className={`settings-panel ${gate ? "settings-gate" : "sheet-surface settings-sheet"}`}
           data-settings-motion={motion && !gate ? "" : undefined}
           onClickCapture={(event) => { pointer.current = event.detail > 0; }}

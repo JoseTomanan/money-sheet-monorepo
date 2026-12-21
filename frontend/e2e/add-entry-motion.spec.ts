@@ -75,6 +75,31 @@ test("Escape closes pointer-opened Add Entry without a slide", async ({ page }) 
   await expect(add).toBeFocused();
 });
 
+test("Add Entry retains modal focus while its backdrop is still exiting", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/");
+  const add = page.getByRole("button", { name: "Add entry", exact: true });
+  await add.press("Enter");
+  const dialog = page.getByRole("dialog", { name: "Add entry" });
+  await expect(dialog).toBeVisible();
+
+  await dialog.evaluate(async (sheet) => {
+    const overlay = document.querySelector('.overlay--sheet[data-state="open"]')!;
+    const cancel = [...sheet.querySelectorAll("button")].find((button) => button.textContent === "Cancel")!;
+    cancel.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 }));
+    const [backdropExit] = overlay.getAnimations();
+    const [sheetExit] = sheet.getAnimations();
+    backdropExit.pause();
+    await sheetExit.finished;
+  });
+  await expect(dialog).toBeAttached();
+  expect(await dialog.evaluate((sheet) => sheet.contains(document.activeElement))).toBe(true);
+
+  await page.keyboard.press("Tab");
+  await expect(dialog).not.toBeAttached();
+  await expect(add).toBeFocused();
+});
+
 test("pointer Cancel takes over when a short Add Entry pull is settling", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.goto("/");
@@ -104,6 +129,55 @@ test("pointer Cancel takes over when a short Add Entry pull is settling", async 
   await page.mouse.up();
 
   expect(await recovery.evaluate(({ exitTransform }) => exitTransform)).toBe("translateY(100%)");
+  await expect(dialog).toBeHidden();
+  await expect(add).toBeFocused();
+});
+
+test("re-grabbing a swipe takes over at the painted position and can reverse dismissal", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/");
+  const add = page.getByRole("button", { name: "Add entry", exact: true });
+  await add.tap();
+  const dialog = page.getByRole("dialog", { name: "Add entry" });
+  const handle = dialog.locator(".entry-drag-handle");
+  const offset = () => dialog.evaluate((sheet) => new DOMMatrix(getComputedStyle(sheet).transform).m42);
+  await expect(dialog).toHaveCSS("transform", "none");
+  const start = (await handle.boundingBox())!;
+  await dialog.evaluate((sheet) => {
+    document.addEventListener("pointerup", () => {
+      for (const node of [sheet, document.querySelector('.overlay--sheet[data-state="open"]')!]) {
+        for (const animation of node.getAnimations()) {
+          animation.pause();
+          animation.currentTime = 60;
+        }
+      }
+    }, { once: true });
+  });
+  const x = start.x + start.width / 2;
+  const y = start.y + start.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x, y + 150);
+  await page.mouse.up();
+
+  const pausedOffset = await offset();
+  expect(pausedOffset).toBeGreaterThan(150);
+  const paused = (await handle.boundingBox())!;
+  const grabY = paused.y + paused.height / 2;
+  await page.mouse.move(x, grabY);
+  await page.mouse.down();
+  expect(await offset()).toBeCloseTo(pausedOffset, 0);
+  await page.mouse.move(x, grabY - 100);
+  expect(await offset()).toBeCloseTo(pausedOffset - 100, 0);
+  await page.mouse.up();
+  await expect(dialog).toHaveCSS("transform", "none");
+
+  const settled = (await handle.boundingBox())!;
+  const settledY = settled.y + settled.height / 2;
+  await page.mouse.move(x, settledY);
+  await page.mouse.down();
+  await page.mouse.move(x, settledY + 150);
+  await page.mouse.up();
   await expect(dialog).toBeHidden();
   await expect(add).toBeFocused();
 });

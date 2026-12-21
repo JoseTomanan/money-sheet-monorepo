@@ -34,6 +34,7 @@ import type {
   CategoryMap,
 } from "../lib/types";
 import { createAddEntrySwipe } from "../lib/addEntrySwipe";
+import { captureSheetExit } from "../lib/sheet-exit";
 import {
   startDrag,
   moveDrag,
@@ -80,12 +81,16 @@ function EntryForm({
   const interaction = useRef<"pointer" | "keyboard">(
     addOrigin?.source ? "pointer" : "keyboard",
   );
-  const closing = useRef<number | null>(null);
+  const closing = useRef<Promise<unknown> | null>(null);
   const openingFrames = useRef<number[]>([]);
   const previousAddDialog = useRef(addDialog);
   function stopOpening() {
     openingFrames.current.forEach(cancelAnimationFrame);
     openingFrames.current = [];
+  }
+  function finishClose() {
+    closing.current = null;
+    close();
   }
   function requestClose() {
     if (
@@ -94,11 +99,7 @@ function EntryForm({
       !sheet.current ||
       !backdrop.current
     ) {
-      if (closing.current !== null) {
-        clearTimeout(closing.current);
-        closing.current = null;
-      }
-      close();
+      finishClose();
       return;
     }
     if (closing.current !== null) return;
@@ -114,12 +115,18 @@ function EntryForm({
     if (reduced || addDialog) sheet.current.style.opacity = "0";
     if (!reduced) sheet.current.style.transform = addDialog ? "scale(.97)" : "translateY(100%)";
     backdrop.current.style.opacity = "0";
-    closing.current = window.setTimeout(close, duration);
+    // Keep Radix modal and shell focus ownership until both surfaces finish.
+    const transitions = [sheet.current, backdrop.current].flatMap((surface) => surface.getAnimations());
+    const finished = Promise.allSettled(transitions.map((transition) => transition.finished));
+    closing.current = finished;
+    void finished.then(() => {
+      if (closing.current === finished) finishClose();
+    });
   }
   useEffect(
     () => () => {
       stopOpening();
-      if (closing.current !== null) clearTimeout(closing.current);
+      closing.current = null;
     },
     [],
   );
@@ -171,7 +178,7 @@ function EntryForm({
         else close();
       },
     );
-  useEffect(() => () => swipe.current?.stop(), []);
+  useEffect(() => () => swipe.current?.dispose(), []);
   useLayoutEffect(() => {
     if (previousAddDialog.current === addDialog) return;
     previousAddDialog.current = addDialog;
@@ -351,7 +358,7 @@ function EntryForm({
   const [deleteError, setDeleteError] = useState("");
   const saveAccepted = useRef(false);
   function save() {
-    if (!store || saveAccepted.current) return;
+    if (!store || saveAccepted.current || closing.current) return;
     setError("");
     if (problem) {
       if (problem.field === "date") dateInput.current?.focus();
@@ -764,7 +771,14 @@ function EntryForm({
           data-entry-motion={addOrigin?.source}
           data-edit-entry-motion={editMotion ? "" : undefined}
           onPointerDownCapture={() => { interaction.current = 'pointer'; }}
-          onKeyDownCapture={() => { interaction.current = 'keyboard'; if (closing.current !== null) { clearTimeout(closing.current); closing.current = null; close(); } }}
+          onKeyDownCapture={(event) => {
+            interaction.current = "keyboard";
+            if (closing.current) {
+              event.preventDefault();
+              event.stopPropagation();
+              finishClose();
+            }
+          }}
           className={`${addDialog ? "entry-add-dialog" : "sheet-surface"} entry-sheet entry-form-sheet ${entry ? `entry-edit ${snap}` : ""}`}
           style={amountKeyboard ? { bottom: amountKeyboard.bottom, maxHeight: amountKeyboard.height } : undefined}
           data-amount-keyboard={keyboardOpen || undefined}
@@ -859,6 +873,8 @@ function DeleteEntries({
   const [open, setOpen] = useState(true);
   const [motion, setMotion] = useState(pointer);
   const pointerDismissal = useRef(false);
+  const panel = useRef<HTMLDivElement>(null);
+  const overlay = useRef<HTMLDivElement>(null);
   const [error, setError] = useState("");
   const accepted = useRef(false);
   const invalidated = useRef(false);
@@ -892,12 +908,15 @@ function DeleteEntries({
   const entryNoun = ids.length === 1 ? "entry" : "entries";
   const motionClass = motion ? " bulk-confirm-motion" : "";
   function changeOpen(next: boolean) {
+    if (!next && pointerDismissal.current) captureSheetExit(panel.current, overlay.current);
     setMotion(pointerDismissal.current);
     setOpen(next);
   }
   return (
     <AlertDialog open={open} onOpenChange={changeOpen}>
       <AlertDialogContent
+        ref={panel}
+        overlayRef={overlay}
         className={`sheet-surface bulk-confirm${motionClass}`}
         overlayClassName={`overlay--sheet bulk-confirm-overlay${motionClass}`}
         onClickCapture={(event) => { pointerDismissal.current = event.detail > 0; }}
