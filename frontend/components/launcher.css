@@ -369,7 +369,7 @@
     flex: none;
     gap: 4px;
   }
-  .desktop-add-slot:not(:has(.add-launcher:enabled)) { display: none; }
+  .desktop-add-slot:not(:has(.add-launcher:not([data-unavailable]))) { display: none; }
   .desktop-wordmark {
     display: block;
     flex: none;
@@ -470,7 +470,6 @@
     box-shadow: var(--shadow-fab);
     touch-action: manipulation;
   }
-  .add-launcher:disabled { display: none; }
   .add-launcher:focus-visible { outline-color: var(--accent); }
 
   .home-screen .page-heading { padding: 4px 24px 12px; }
