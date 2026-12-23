@@ -48,13 +48,50 @@
   box-shadow: 0 1px 2px 0 rgb(0 0 0 / 5%);
 }
 
-:is(.sync-dot, .sync-phase).ready { color: var(--sync-ready); }
-:is(.sync-dot, .sync-phase).busy { color: var(--sync-busy); }
-:is(.sync-dot, .sync-phase).waiting { color: var(--sync-waiting); }
+:is(.sync-dot, .sync-badge, .sync-phase).ready { color: var(--sync-ready); }
+:is(.sync-dot, .sync-badge, .sync-phase).busy { color: var(--sync-busy); }
+:is(.sync-dot, .sync-badge, .sync-phase).waiting { color: var(--sync-waiting); }
 :is(.sync-dot, .sync-phase).inactive { color: var(--muted-foreground); }
+
+.sync-badge {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-sm);
+  --sync-badge-surface: color-mix(in srgb, var(--popover) 80%, hsl(from currentColor h calc(s * 0.5) l));
+  background-color: var(--popover);
+}
+
+@supports (color: hsl(from red h calc(s * 0.5) l)) {
+  .sync-badge { background-color: var(--sync-badge-surface); }
+
+  @supports (backdrop-filter: blur(8px)) or (-webkit-backdrop-filter: blur(8px)) {
+    .sync-badge {
+      background-color: color-mix(in srgb, var(--sync-badge-surface) 50%, transparent);
+      -webkit-backdrop-filter: blur(8px);
+      backdrop-filter: blur(8px);
+    }
+
+    @media (prefers-reduced-transparency: reduce) {
+      .sync-badge {
+        background-color: var(--sync-badge-surface);
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+      }
+    }
+  }
+}
 
 @media (prefers-reduced-motion: no-preference) {
   .sync-dot.busy { animation: shimmer 1s ease-in-out infinite; }
+  .sync-badge.busy .ui-icon { animation: sync-rotate 1s linear infinite; }
+  .sync-badge { transition: transform 140ms var(--ease-out); }
+  .sync-trigger[data-pressed] .sync-badge { transform: scale(.97); }
+}
+
+@keyframes sync-rotate {
+  to { transform: rotate(1turn); }
 }
 
 .sync-overlay {
