@@ -186,7 +186,7 @@ test("Shell actions move between the desktop sidebar and mobile placements at 10
   await expect(headerCommands).toBeVisible();
   await expect(help).toHaveCount(0);
   await expect(sync).toHaveCount(1);
-  await expect(sync).toHaveAccessibleName("Sync status: inactive");
+  await expect(sync).toHaveAccessibleName("Sync status: Sync inactive");
   await expect(sync).toHaveCSS("position", "fixed");
   await headerSettings.click();
   await expect(dialog).toBeVisible();

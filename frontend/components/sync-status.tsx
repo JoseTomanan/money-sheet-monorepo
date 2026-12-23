@@ -1,5 +1,5 @@
 ﻿"use client";
-import { X } from "lucide-react";
+import { CircleCheckBig, RefreshCw, RefreshCwOff, X } from "lucide-react";
 import { Icon } from "./ui/icon";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -7,6 +7,13 @@ import * as Dialog from "@radix-ui/react-dialog";
 import { useFinancial } from "../lib/financial";
 import { useShell } from "../lib/shell-contract";
 import "./sync-status.css";
+
+const phaseGlyphs = {
+  ready: CircleCheckBig,
+  busy: RefreshCw,
+  waiting: RefreshCwOff,
+  inactive: null,
+};
 
 export function SyncStatus({ desktop, desktopSlot }: { desktop: boolean; desktopSlot: HTMLDivElement | null }) {
   const workflow = useFinancial();
@@ -66,6 +73,7 @@ export function SyncStatus({ desktop, desktopSlot }: { desktop: boolean; desktop
     waiting: "Waiting to sync",
     inactive: "Sync inactive",
   }[status.phase];
+  const glyph = phaseGlyphs[status.phase];
   const trigger = (
     <Dialog.Trigger asChild>
       <button
@@ -73,12 +81,18 @@ export function SyncStatus({ desktop, desktopSlot }: { desktop: boolean; desktop
           interaction.current = event.detail > 0 ? "pointer" : "keyboard";
         }}
         className={desktop ? "sync-trigger sidebar-sync" : "sync-trigger"}
-        aria-label={`Sync status: ${desktop ? phaseLabel : status.phase}`}
+        aria-label={`Sync status: ${phaseLabel}`}
         aria-description={status.detail}
         title={status.detail}
         data-sync-phase={status.phase}
       >
-        <span className={`sync-dot ${status.phase}`} data-sync-dot aria-hidden="true" />
+        {desktop || !glyph ? (
+          <span className={`sync-dot ${status.phase}`} data-sync-dot aria-hidden="true" />
+        ) : (
+          <span className={`sync-badge ${status.phase}`}>
+            <Icon glyph={glyph} size="prominent" />
+          </span>
+        )}
         {desktop && <span>{phaseLabel}</span>}
       </button>
     </Dialog.Trigger>
