@@ -148,6 +148,34 @@ test("a final split leg can unlink and restore the original leg in Edit", async 
 test.describe("mobile Amount symbols", () => {
   test.use({ isMobile: true, hasTouch: true, viewport: { width: 390, height: 844 } });
 
+  test("keeps Remainder in the strip for the last split amount without losing focus", async ({ page }) => {
+    const draft = page.getByRole("dialog", { name: "Add entry" });
+    const strip = draft.getByRole("group", { name: "Amount symbols" });
+    const remainder = strip.getByRole("button", { name: "Remainder" });
+    const first = draft.getByLabel("Amount", { exact: true });
+    await first.fill("40");
+    await page.setViewportSize({ width: 390, height: 534 });
+    await expect(strip).toBeVisible();
+    await draft.getByRole("button", { name: "Add split" }).tap();
+    await expect(remainder).toHaveAttribute("aria-pressed", "false");
+    await expect(draft.getByRole("button", { name: "Remainder" })).toHaveCount(1);
+    await remainder.tap();
+    const total = draft.getByLabel("Transaction total");
+    await expect(total).toBeFocused();
+    await expect(remainder).toHaveAttribute("aria-pressed", "true");
+    await total.fill("100");
+    await remainder.tap();
+    const second = draft.getByLabel("Split amount 2");
+    await expect(second).toBeFocused();
+    await expect(second).toHaveValue("60");
+    await first.focus();
+    await expect(strip).toBeVisible();
+    await expect(draft.getByRole("button", { name: "Remainder" })).toHaveCount(0);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(strip).toBeHidden();
+    await expect(draft.getByRole("button", { name: "Remainder" })).toBeVisible();
+  });
+
   test("waits for keyboard geometry before showing the docked strip", async ({ page }) => {
     const now = new Date("2026-12-03T12:00:00+08:00");
     await page.clock.install({ time: now });

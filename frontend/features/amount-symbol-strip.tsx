@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { isEditable } from "../lib/keyboard";
 
 const keys = [
-  ["=", "Equals"], ["+", "Plus"], ["-", "Minus"], ["/", "Divide"], ["*", "Multiply"],
-  [".", "Decimal point"], [",", "Comma"], ["(", "Open parenthesis"], [")", "Close parenthesis"], ["SUM", "SUM"],
+  ["=", "Equals"], ["+", "Plus"], ["-", "Minus", "−"], ["*", "Multiply", "×"], ["/", "Divide", "÷"], [".", "Decimal point"],
+  ["(", "Open parenthesis"], [")", "Close parenthesis"], [",", "Comma"], ["SUM", "SUM"],
 ] as const;
 
 type AmountKeyboard = { bottom: number; height: number } | null;
@@ -98,32 +98,52 @@ export function useAmountKeyboard(enabled: boolean, focused: boolean) {
   return { keyboard: enabled && focused ? keyboard : null, prepareForAmount };
 }
 
-export function AmountSymbolStrip({ active, insert }: { active: boolean; insert: (symbol: string) => void }) {
-  const pressed = useRef<{ pointerId: number; symbol: string } | null>(null);
+type StripProps = {
+  insert: (symbol: string) => void;
+  remainder?: { pressed: boolean; toggle: () => void };
+};
+
+function StripKey({ label, children, onPress, toggled }: {
+  label?: string;
+  children: string;
+  onPress: () => void;
+  toggled?: boolean;
+}) {
+  const pressed = useRef<number | null>(null);
   return (
-    <div className="amount-symbol-strip" data-active={active} role="group" aria-label="Amount symbols">
-      {keys.map(([symbol, label]) => (
-        <button type="button" key={symbol} aria-label={label}
-          onPointerDown={(event) => {
-            if (event.button !== 0 || !event.isPrimary) return;
-            event.preventDefault();
-            pressed.current = { pointerId: event.pointerId, symbol };
-          }}
-          onPointerCancel={() => { pressed.current = null; }}
-          onPointerUp={(event) => {
-            const press = pressed.current;
-            pressed.current = null;
-            if (press?.pointerId !== event.pointerId || press.symbol !== symbol) return;
-            const bounds = event.currentTarget.getBoundingClientRect();
-            if (event.clientX >= bounds.left && event.clientX <= bounds.right
-              && event.clientY >= bounds.top && event.clientY <= bounds.bottom) insert(symbol);
-          }}
-          onMouseDown={(event) => event.preventDefault()}
-          onClick={(event) => { if (event.detail === 0) insert(symbol); }}
-        >
-          {symbol}
-        </button>
+    <button type="button" aria-label={label} aria-pressed={toggled}
+      className={children.length > 1 ? "amount-word-key" : undefined}
+      onPointerDown={(event) => {
+        if (event.button !== 0 || !event.isPrimary) return;
+        event.preventDefault();
+        pressed.current = event.pointerId;
+      }}
+      onPointerCancel={() => { pressed.current = null; }}
+      onPointerUp={(event) => {
+        const press = pressed.current;
+        pressed.current = null;
+        if (press !== event.pointerId) return;
+        const bounds = event.currentTarget.getBoundingClientRect();
+        if (event.clientX >= bounds.left && event.clientX <= bounds.right
+          && event.clientY >= bounds.top && event.clientY <= bounds.bottom) onPress();
+      }}
+      onMouseDown={(event) => event.preventDefault()}
+      onClick={(event) => { if (event.detail === 0) onPress(); }}
+    >
+      {children}
+    </button>
+  );
+}
+
+export function AmountSymbolStrip({ insert, remainder }: StripProps) {
+  return (
+    <div className="amount-symbol-strip" role="group" aria-label="Amount symbols">
+      {keys.map(([symbol, label, glyph]) => (
+        <StripKey key={symbol} label={label} onPress={() => insert(symbol)}>{glyph ?? symbol}</StripKey>
       ))}
+      {remainder && (
+        <StripKey toggled={remainder.pressed} onPress={remainder.toggle}>Remainder</StripKey>
+      )}
     </div>
   );
 }

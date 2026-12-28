@@ -266,6 +266,20 @@ function EntryForm({
   const [activeAmount, setActiveAmount] = useState<number | null>(null);
   const { keyboard: amountKeyboard, prepareForAmount } = useAmountKeyboard(!preview, activeAmount !== null);
   const keyboardOpen = amountKeyboard !== null;
+  function canToggleRemainder(index: number) {
+    return entry ? !!entry.remainder : index > 0 && index === form.split.legs.length - 1;
+  }
+  function toggleRemainder(index: number) {
+    const leg = form.split.legs[index];
+    update(() => form.updateLeg(index, {
+      amount: leg.remainder ? String(form.previewAmount(index) ?? entry?.amount ?? leg.amount)
+        : entry?.remainder ? String(entry.remainder.total) : "",
+      remainder: leg.remainder ? undefined : entry?.remainder
+        ? { linkedIds: entry.remainder.linkedIds.filter((id) => form.originalSplitLegs.some((item) => item.id === id)) }
+        : {},
+      error: undefined,
+    }));
+  }
   const keyboardBottom = amountKeyboard?.bottom;
   const keyboardHeight = amountKeyboard?.height;
   useEffect(() => {
@@ -504,7 +518,6 @@ function EntryForm({
             >
               {form.split.legs.map((leg, index) => {
                 const amountPreview = form.previewAmount(index);
-                const canToggleRemainder = entry ? !!entry.remainder : multipleLegs && index === form.split.legs.length - 1;
                 return (
                 <section
                   className={`leg-panel ${splitStyles.panel}`}
@@ -578,16 +591,9 @@ function EntryForm({
                   {amountPreview !== undefined && (
                     <output className="entry-amount-preview">= {amountPreview.toLocaleString()}</output>
                   )}
-                  {canToggleRemainder && (
+                  {!keyboardOpen && canToggleRemainder(index) && (
                     <button type="button" className="entry-remainder-toggle" aria-pressed={!!leg.remainder}
-                      onClick={() => update(() => form.updateLeg(index, {
-                        amount: leg.remainder ? String(amountPreview ?? entry?.amount ?? leg.amount)
-                          : entry?.remainder ? String(entry.remainder.total) : "",
-                        remainder: leg.remainder ? undefined : entry?.remainder
-                          ? { linkedIds: entry.remainder.linkedIds.filter((id) => form.originalSplitLegs.some((item) => item.id === id)) }
-                          : {},
-                        error: undefined,
-                      }))}
+                      onClick={() => toggleRemainder(index)}
                     >
                       Remainder
                     </button>
@@ -807,7 +813,15 @@ function EntryForm({
           }}
         >
           {fields}
-          {keyboardOpen && <AmountSymbolStrip active={activeAmount !== null} insert={insertAmountSymbol} />}
+          {keyboardOpen && activeAmount !== null && (
+            <AmountSymbolStrip
+              insert={insertAmountSymbol}
+              remainder={canToggleRemainder(activeAmount) ? {
+                pressed: !!form.split.legs[activeAmount].remainder,
+                toggle: () => toggleRemainder(activeAmount),
+              } : undefined}
+            />
+          )}
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>
