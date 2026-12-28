@@ -136,7 +136,15 @@ test("a final split leg can unlink and restore the original leg in Edit", async 
   const link = edit.getByRole("checkbox", { name: /FOOD/ });
   await expect(edit.getByLabel("Transaction total")).toHaveValue("50");
   await expect(link).toBeChecked();
+  await edit.getByLabel("Transaction total").fill("50+1");
+  await expect(edit.getByRole("button", { name: "Save", exact: true })).toBeDisabled();
+  await edit.getByLabel("Transaction total").fill("50");
   await link.uncheck();
+  const remainder = edit.getByRole("button", { name: "Remainder" });
+  await remainder.click();
+  await expect(edit.getByLabel("Amount", { exact: true })).toHaveValue("50");
+  await remainder.click();
+  await expect(link).not.toBeChecked();
   await edit.getByRole("button", { name: "Save", exact: true }).click();
   await page.getByRole("button", { name: /\^\^ ₱50\.00$/ }).click();
   await expect(link).not.toBeChecked();
@@ -148,32 +156,89 @@ test("a final split leg can unlink and restore the original leg in Edit", async 
 test.describe("mobile Amount symbols", () => {
   test.use({ isMobile: true, hasTouch: true, viewport: { width: 390, height: 844 } });
 
-  test("keeps Remainder in the strip for the last split amount without losing focus", async ({ page }) => {
+  const allKeys = ["+", "−", "×", "÷", "(", ")", "=", ".", ",", "SUM"];
+  const totalKeys = ["+", "−", "."];
+
+  test("scrolls one row of touch targets to SUM without inserting on swipe", async ({ page }) => {
     const draft = page.getByRole("dialog", { name: "Add entry" });
     const strip = draft.getByRole("group", { name: "Amount symbols" });
-    const remainder = strip.getByRole("button", { name: "Remainder" });
+    const amount = draft.getByLabel("Amount", { exact: true });
+    await amount.fill("100-");
+    await page.setViewportSize({ width: 390, height: 534 });
+    const buttons = strip.getByRole("button");
+    await expect(buttons).toHaveText(allKeys);
+    // Wait for the opening motion before sending raw touch coordinates.
+    await buttons.first().tap({ trial: true });
+    const boxes = await buttons.evaluateAll((keys) => keys.map((key) => key.getBoundingClientRect().toJSON()));
+    for (const box of boxes) {
+      expect(box.y).toBe(boxes[0].y);
+      expect(box.width).toBeGreaterThanOrEqual(44);
+      expect(box.height).toBeGreaterThanOrEqual(44);
+    }
+    expect(boxes.some(({ left, right }) => left < 390 && right > 390)).toBe(true);
+
+    const touch = await page.context().newCDPSession(page);
+    const y = boxes[5].y + 22;
+    const swipe = (type: "touchStart" | "touchMove" | "touchEnd", x: number) =>
+      touch.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y }] });
+    await swipe("touchStart", boxes[5].x + 22);
+    await swipe("touchMove", 180);
+    await swipe("touchMove", 30);
+    await swipe("touchEnd", 30);
+    const sum = strip.getByRole("button", { name: "SUM" });
+    await expect(sum).toBeInViewport({ ratio: 1 });
+    await expect(amount).toHaveValue("100-");
+    await expect(amount).toBeFocused();
+    await sum.tap();
+    await expect(amount).toHaveValue("100-SUM(");
+    await expect(amount).toBeFocused();
+    expect(await amount.evaluate((input: HTMLInputElement) => input.selectionStart)).toBe(8);
+    await draft.getByRole("button", { name: "Add split" }).tap();
+    await expect.poll(() => strip.evaluate((row) => row.scrollLeft)).toBe(0);
+    await expect(strip.getByRole("button", { name: "Plus" })).toBeInViewport({ ratio: 1 });
+  });
+
+  test("keeps Remainder beside the field and restores the draft until a valid total", async ({ page }) => {
+    const draft = page.getByRole("dialog", { name: "Add entry" });
+    const strip = draft.getByRole("group", { name: "Amount symbols" });
+    const remainder = draft.getByRole("button", { name: "Remainder" });
     const first = draft.getByLabel("Amount", { exact: true });
     await first.fill("40");
     await page.setViewportSize({ width: 390, height: 534 });
     await expect(strip).toBeVisible();
+    await expect(remainder).toHaveCount(0);
     await draft.getByRole("button", { name: "Add split" }).tap();
+    const second = draft.getByLabel("Split amount 2");
+    await second.fill("120+35");
+    await expect(draft.getByRole("region", { name: "Leg 2" }).getByRole("button", { name: "Remainder" })).toBeVisible();
     await expect(remainder).toHaveAttribute("aria-pressed", "false");
-    await expect(draft.getByRole("button", { name: "Remainder" })).toHaveCount(1);
     await remainder.tap();
     const total = draft.getByLabel("Transaction total");
     await expect(total).toBeFocused();
+    await expect(total).toHaveValue("");
     await expect(remainder).toHaveAttribute("aria-pressed", "true");
-    await total.fill("100");
+    await expect(strip.getByRole("button")).toHaveText(totalKeys);
     await remainder.tap();
-    const second = draft.getByLabel("Split amount 2");
+    await expect(second).toBeFocused();
+    await expect(second).toHaveValue("120+35");
+    await expect(strip.getByRole("button")).toHaveText(allKeys);
+    await remainder.tap();
+    await total.fill("100+5");
+    await expect(draft.locator(".entry-amount-preview")).toHaveCount(0);
+    await remainder.tap();
+    await expect(second).toHaveValue("120+35");
+    await remainder.tap();
+    await total.fill("100");
+    await expect(draft.getByText("= 60", { exact: true })).toBeVisible();
+    await remainder.tap();
     await expect(second).toBeFocused();
     await expect(second).toHaveValue("60");
     await first.focus();
-    await expect(strip).toBeVisible();
-    await expect(draft.getByRole("button", { name: "Remainder" })).toHaveCount(0);
+    await expect(strip.getByRole("button")).toHaveText(allKeys);
+    await expect(remainder).toHaveCount(1);
     await page.setViewportSize({ width: 390, height: 844 });
     await expect(strip).toBeHidden();
-    await expect(draft.getByRole("button", { name: "Remainder" })).toBeVisible();
+    await expect(remainder).toBeVisible();
   });
 
   test("waits for keyboard geometry before showing the docked strip", async ({ page }) => {
@@ -238,7 +303,8 @@ test.describe("mobile Amount symbols", () => {
     await expectDockedAmount(amount, strip, 534);
     await amount.evaluate((input: HTMLInputElement) => input.select());
     await strip.getByRole("button", { name: "SUM", exact: true }).tap();
-    await expect(amount).toHaveValue("SUM(");
+    await expect(amount).toHaveValue("=SUM(");
+    expect(await amount.evaluate((input: HTMLInputElement) => input.selectionStart)).toBe(5);
     await expect(amount).toBeFocused();
   });
 
@@ -274,6 +340,12 @@ test.describe("mobile Amount symbols", () => {
     await expect(second).toHaveValue("=SUM(");
     await expect(second).toBeFocused();
     await expect(first).toHaveValue("120-35");
+    await page.setViewportSize({ width: 844, height: 390 });
+    await resize(160);
+    await expectDockedAmount(second, strip, 230);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await resize(270, 45);
+    await expectDockedAmount(second, strip, 619, 45);
     await resize(844);
     await expectDockedAmount(second, strip, 619, 45);
     // A single full-height sample can also arrive while the keyboard stays open.
@@ -285,14 +357,16 @@ test.describe("mobile Amount symbols", () => {
     await expect(strip).toBeHidden();
     await expect(second).toBeFocused();
     await expect(draft).toHaveCSS("bottom", "0px");
-    await second.tap();
-    await expect(strip).toHaveCount(0);
+    // Reopening may only emit a viewport event on the still-focused field.
     await resize(270, 45);
     await expectDockedAmount(second, strip, 619, 45);
     await second.evaluate((input: HTMLInputElement) => input.setSelectionRange(input.value.length, input.value.length));
     await strip.getByRole("button", { name: "Close parenthesis", exact: true }).tap();
     await expect(second).toHaveValue("=SUM()");
+    await second.fill("120+35");
     await draft.getByLabel("Description").focus();
+    await expect(second).toHaveValue("120+35");
+    await expect(draft.getByText("= 155", { exact: true })).toBeVisible();
     await expect(strip).toBeHidden();
     await expect(draft).toHaveCSS("bottom", "0px");
   });

@@ -2,8 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import { isEditable } from "../lib/keyboard";
 
 const keys = [
-  ["=", "Equals"], ["+", "Plus"], ["-", "Minus", "−"], ["*", "Multiply", "×"], ["/", "Divide", "÷"], [".", "Decimal point"],
-  ["(", "Open parenthesis"], [")", "Close parenthesis"], [",", "Comma"], ["SUM", "SUM"],
+  ["+", "Plus"], ["-", "Minus", "−"], ["*", "Multiply", "×"], ["/", "Divide", "÷"],
+  ["(", "Open parenthesis"], [")", "Close parenthesis"], ["=", "Equals"],
+  [".", "Decimal point"], [",", "Comma"], ["SUM", "SUM"],
 ] as const;
 
 type AmountKeyboard = { bottom: number; height: number } | null;
@@ -51,24 +52,23 @@ export function useAmountKeyboard(enabled: boolean, focused: boolean) {
       }
       const editing = session.current;
       if (!editing) return;
-      if (widthChanged) editing.measured = false;
 
       // With resizes-content both viewports shrink. Compare with the layout
       // before editing, but derive placement from the current visual viewport.
       const layoutShrinkage = restingHeight - innerHeight;
-      if (scale === 1 && !widthChanged && (visualShrinkage > visualKeyboardThreshold || layoutShrinkage > layoutKeyboardThreshold)) {
+      if (scale === 1 && (visualShrinkage > visualKeyboardThreshold || layoutShrinkage > layoutKeyboardThreshold)) {
         editing.measured = true;
         setKeyboard({ bottom: Math.max(0, visualShrinkage - offsetTop), height });
         return;
       }
 
-      if (scale === 1 && !widthChanged && editing.measured && offsetTop <= 1
-        && Math.abs(layoutShrinkage) <= visualKeyboardThreshold) {
+      if (scale === 1 && editing.measured) {
         // A full-height sample can arrive mid-animation. Keep the last
         // placement until the restored viewport has had time to settle.
         dismissalTimer = window.setTimeout(() => {
           if (session.current !== editing) return;
-          session.current = null;
+          editing.measured = false;
+          restingHeight = innerHeight;
           setKeyboard(null);
         }, dismissalDelay);
         return;
@@ -100,18 +100,17 @@ export function useAmountKeyboard(enabled: boolean, focused: boolean) {
 
 type StripProps = {
   insert: (symbol: string) => void;
-  remainder?: { pressed: boolean; toggle: () => void };
+  total: boolean;
 };
 
-function StripKey({ label, children, onPress, toggled }: {
-  label?: string;
+function StripKey({ label, children, onPress }: {
+  label: string;
   children: string;
   onPress: () => void;
-  toggled?: boolean;
 }) {
   const pressed = useRef<number | null>(null);
   return (
-    <button type="button" aria-label={label} aria-pressed={toggled}
+    <button type="button" aria-label={label}
       className={children.length > 1 ? "amount-word-key" : undefined}
       onPointerDown={(event) => {
         if (event.button !== 0 || !event.isPrimary) return;
@@ -135,15 +134,13 @@ function StripKey({ label, children, onPress, toggled }: {
   );
 }
 
-export function AmountSymbolStrip({ insert, remainder }: StripProps) {
+export function AmountSymbolStrip({ insert, total }: StripProps) {
+  const symbols = total ? keys.filter(([symbol]) => ["+", "-", "."].includes(symbol)) : keys;
   return (
     <div className="amount-symbol-strip" role="group" aria-label="Amount symbols">
-      {keys.map(([symbol, label, glyph]) => (
+      {symbols.map(([symbol, label, glyph]) => (
         <StripKey key={symbol} label={label} onPress={() => insert(symbol)}>{glyph ?? symbol}</StripKey>
       ))}
-      {remainder && (
-        <StripKey toggled={remainder.pressed} onPress={remainder.toggle}>Remainder</StripKey>
-      )}
     </div>
   );
 }

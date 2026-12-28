@@ -143,8 +143,7 @@
 .entry-form-sheet[data-amount-keyboard] .form-sheet-body { padding-bottom: 12px; }
 
 .amount-symbol-strip {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(44px, 1fr));
+  display: flex;
   flex: none;
   gap: 6px;
   overflow-x: auto;
@@ -156,6 +155,8 @@
 }
 
 .amount-symbol-strip button {
+  /* Leave part of the next symbol visible on phone widths. */
+  flex: 1 0 max(44px, calc(100% / 7.5 - 6px));
   min-height: 44px;
   padding-inline: 2px;
   border: 0;
@@ -172,14 +173,9 @@
 }
 
 .amount-symbol-strip .amount-word-key {
+  flex-basis: 60px;
   font-size: .875rem;
   font-weight: 600;
-}
-.amount-symbol-strip .amount-word-key:last-child { grid-column: span 3; }
-.amount-symbol-strip .amount-word-key[aria-pressed] { grid-column: span 2; }
-.amount-symbol-strip button[aria-pressed="true"] {
-  background: var(--accent-fill);
-  color: var(--accent-foreground);
 }
 .amount-symbol-strip button:active { filter: brightness(.82); }
 
