@@ -264,8 +264,7 @@ function EntryForm({
   const rail = useRef<HTMLDivElement>(null);
   const legAmounts = useRef<(HTMLInputElement | null)[]>([]);
   const [activeAmount, setActiveAmount] = useState<number | null>(null);
-  const { keyboard: keyboardViewport, prepareForAmount } = useAmountKeyboard(!preview, activeAmount !== null);
-  const amountKeyboard = keyboardViewport === "unmeasured" ? null : keyboardViewport;
+  const { keyboard: amountKeyboard, prepareForAmount } = useAmountKeyboard(!preview, activeAmount !== null);
   const keyboardOpen = amountKeyboard !== null;
   const keyboardBottom = amountKeyboard?.bottom;
   const keyboardHeight = amountKeyboard?.height;
@@ -516,9 +515,6 @@ function EntryForm({
                     <div className={splitStyles.legHeading}>
                       Leg {index + 1} of {form.split.legs.length}
                     </div>
-                  )}
-                  {keyboardViewport === "unmeasured" && activeAmount === index && (
-                    <AmountSymbolStrip active insert={insertAmountSymbol} />
                   )}
                   <div className="amount-value">
                     <span aria-hidden="true">
