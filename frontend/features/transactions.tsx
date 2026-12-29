@@ -10,7 +10,14 @@ import "./bulk-selection.css";
 import { CommandMenu } from "./command-menu";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { characterShortcutsEnabled, HelpButton, ShortcutHelp, useCharacterShortcuts } from "./shortcuts";
-import * as Dialog from "@radix-ui/react-dialog";
+import {
+  Sheet,
+  SheetDescription,
+  SheetOverlay,
+  SheetPanel,
+  SheetPortal,
+  SheetTitle,
+} from "../components/ui/sheet";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -18,7 +25,6 @@ import {
   AlertDialogContent,
   AlertDialogDescription,
   AlertDialogTitle,
-  AlertDialogTrigger,
 } from "../components/ui/alert-dialog";
 import { useShell } from "../lib/shell-contract";
 import { useDesktopLayout } from "../lib/use-desktop-layout";
@@ -373,6 +379,7 @@ function EntryForm({
     ? "entry-save-reason"
     : `entry-amount-error-${legKeys[inlineProblemIndex]}`;
   const [error, setError] = useState("");
+  const deleteTrigger = useRef<HTMLButtonElement>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleteError, setDeleteError] = useState("");
   const saveAccepted = useRef(false);
@@ -442,9 +449,9 @@ function EntryForm({
           {preview ? (
             <h2>{form.title}</h2>
           ) : (
-            <Dialog.Title aria-label={entry ? "Edit entry" : "Add entry"}>
+            <SheetTitle aria-label={entry ? "Edit entry" : "Add entry"}>
               {form.title}
-            </Dialog.Title>
+            </SheetTitle>
           )}
           <button
             type="button"
@@ -460,9 +467,9 @@ function EntryForm({
         </div>
       </div>
       {!preview && (
-        <Dialog.Description className="form-sheet-description">
+        <SheetDescription className="form-sheet-description">
           Record a transaction.
-        </Dialog.Description>
+        </SheetDescription>
       )}
       <div className="form-sheet-body">
         <div className="form-sheet-help">
@@ -741,22 +748,27 @@ function EntryForm({
         </div>
         {entry && (
           <div className="form-delete-wrap">
-            <AlertDialogTrigger asChild>
-              <button
-                className="form-delete"
-                type="button"
-                onFocus={(event) => {
-                  if (desktopDialog) return;
-                  setSnap("expanded");
-                  const target = event.currentTarget;
-                  requestAnimationFrame(() =>
-                    target.scrollIntoView({ block: "nearest" }),
-                  );
-                }}
-              >
-                Delete entry
-              </button>
-            </AlertDialogTrigger>
+            <button
+              ref={deleteTrigger}
+              className="form-delete"
+              aria-haspopup="dialog"
+              aria-expanded={confirmDelete}
+              onClick={() => {
+                setDeleteError("");
+                setConfirmDelete(true);
+              }}
+              type="button"
+              onFocus={(event) => {
+                if (desktopDialog) return;
+                setSnap("expanded");
+                const target = event.currentTarget;
+                requestAnimationFrame(() =>
+                  target.scrollIntoView({ block: "nearest" }),
+                );
+              }}
+            >
+              Delete entry
+            </button>
           </div>
         )}
       </div>
@@ -765,20 +777,20 @@ function EntryForm({
   if (preview) return fields;
 
   const formDialog = (
-    <Dialog.Root
+    <Sheet
       open
       onOpenChange={(open) => {
         if (!open && !confirmDelete) requestClose();
       }}
     >
-      <Dialog.Portal>
-        <Dialog.Overlay
+      <SheetPortal>
+        <SheetOverlay
           ref={backdrop}
           className="overlay overlay--sheet"
           data-confirming-delete={confirmDelete || undefined}
           data-edit-entry-motion={editMotion ? "" : undefined}
         />
-        <Dialog.Content
+        <SheetPanel
           ref={sheet}
           data-entry-motion={addOrigin?.source}
           data-edit-entry-motion={editMotion ? "" : undefined}
@@ -828,54 +840,54 @@ function EntryForm({
               total={!!form.split.legs[activeAmount].remainder}
             />
           )}
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog.Root>
+        </SheetPanel>
+      </SheetPortal>
+    </Sheet>
   );
   if (!entry) return formDialog;
 
   return (
-    <AlertDialog
-      open={confirmDelete}
-      onOpenChange={(open) => {
-        if (open) setDeleteError("");
-        setConfirmDelete(open);
-      }}
-    >
+    <>
       {formDialog}
-      <AlertDialogContent
-        className={`overlay-content--nested entry-delete-confirmation ${desktopDialog ? "modal-dialog" : `settings entry-sheet ${snap}`}`}
-        overlayClassName="overlay--nested"
-        onEscapeKeyDown={guardEscape}
-        onKeyDown={(event) => {
-          if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
+      <AlertDialog open={confirmDelete} onOpenChange={setConfirmDelete}>
+        <AlertDialogContent
+          className={`overlay-content--nested entry-delete-confirmation ${desktopDialog ? "modal-dialog" : `settings entry-sheet ${snap}`}`}
+          overlayClassName="overlay--nested"
+          onCloseAutoFocus={(event) => {
             event.preventDefault();
-          }
-        }}
-      >
-        <div className="delete-confirm-header">
-          <AlertDialogTitle>Delete entry</AlertDialogTitle>
-        </div>
-        <div className="delete-confirm-body">
-          <AlertDialogDescription>Delete this entry?</AlertDialogDescription>
-          {deleteError && <p role="alert">{deleteError}</p>}
-        </div>
-        <div className="delete-confirm-actions">
-          <AlertDialogCancel>Cancel</AlertDialogCancel>
-          <AlertDialogAction
-            onClick={(event) => {
-              // Dismiss only after the workflow accepts local admission.
+            deleteTrigger.current?.focus();
+          }}
+          onEscapeKeyDown={guardEscape}
+          onKeyDown={(event) => {
+            if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
               event.preventDefault();
-              const result = store?.submitDeleteEntry(entry.id);
-              if (result?.accepted) close();
-              else setDeleteError(result?.error ?? "Could not delete this entry.");
-            }}
-          >
-            Delete
-          </AlertDialogAction>
-        </div>
-      </AlertDialogContent>
-    </AlertDialog>
+            }
+          }}
+        >
+          <div className="delete-confirm-header">
+            <AlertDialogTitle>Delete entry</AlertDialogTitle>
+          </div>
+          <div className="delete-confirm-body">
+            <AlertDialogDescription>Delete this entry?</AlertDialogDescription>
+            {deleteError && <p role="alert">{deleteError}</p>}
+          </div>
+          <div className="delete-confirm-actions">
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={(event) => {
+                // Dismiss only after the workflow accepts local admission.
+                event.preventDefault();
+                const result = store?.submitDeleteEntry(entry.id);
+                if (result?.accepted) close();
+                else setDeleteError(result?.error ?? "Could not delete this entry.");
+              }}
+            >
+              Delete
+            </AlertDialogAction>
+          </div>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
   );
 }
 
@@ -1007,20 +1019,20 @@ function DeleteEntry({
   const entry = payload as Entry;
   const desktop = useDesktopLayout();
   return (
-    <Dialog.Root
+    <Sheet
       open
       onOpenChange={(open) => {
         if (!open) close();
       }}
     >
-      <Dialog.Portal>
-        <Dialog.Overlay className={desktop ? "overlay overlay--sheet" : "overlay"} />
-        <Dialog.Content
+      <SheetPortal>
+        <SheetOverlay className={desktop ? "overlay overlay--sheet" : "overlay"} />
+        <SheetPanel
           className={desktop ? "modal-dialog standalone-entry-delete" : "settings"}
           onCloseAutoFocus={(event) => event.preventDefault()}
         >
-          <Dialog.Title>Delete entry</Dialog.Title>
-          <Dialog.Description>Delete this entry?</Dialog.Description>
+          <SheetTitle>Delete entry</SheetTitle>
+          <SheetDescription>Delete this entry?</SheetDescription>
           {error && <p role="alert">{error}</p>}
           <button type="button" onClick={close}>
             Cancel
@@ -1035,9 +1047,9 @@ function DeleteEntry({
           >
             Delete
           </button>
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog.Root>
+        </SheetPanel>
+      </SheetPortal>
+    </Sheet>
   );
 }
 

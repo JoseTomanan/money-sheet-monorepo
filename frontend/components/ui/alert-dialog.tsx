@@ -1,38 +1,59 @@
 "use client";
 
 import type { ComponentProps } from "react";
-import * as AlertDialogPrimitive from "@radix-ui/react-alert-dialog";
+import {
+  Sheet,
+  SheetClose,
+  SheetDescription,
+  SheetOverlay,
+  SheetPanel,
+  SheetPortal,
+  SheetTitle,
+} from "./sheet";
 
-export const AlertDialog = AlertDialogPrimitive.Root;
-export const AlertDialogTrigger = AlertDialogPrimitive.Trigger;
-export const AlertDialogTitle = AlertDialogPrimitive.Title;
-export const AlertDialogDescription = AlertDialogPrimitive.Description;
+export const AlertDialog = Sheet;
+export const AlertDialogTitle = SheetTitle;
+export const AlertDialogDescription = SheetDescription;
 
-// The shadcn/ui Alert Dialog anatomy with Money Sheet's overlay styles.
+// Confirmation sheets require an explicit choice or Escape and focus Cancel first.
 export function AlertDialogContent({
   overlayClassName = "",
   overlayRef,
+  onOpenAutoFocus,
   ...props
-}: ComponentProps<typeof AlertDialogPrimitive.Content> & {
+}: ComponentProps<typeof SheetPanel> & {
   overlayClassName?: string;
-  overlayRef?: ComponentProps<typeof AlertDialogPrimitive.Overlay>["ref"];
+  overlayRef?: ComponentProps<typeof SheetOverlay>["ref"];
 }) {
   return (
-    <AlertDialogPrimitive.Portal>
-      <AlertDialogPrimitive.Overlay
+    <SheetPortal>
+      <SheetOverlay
         ref={overlayRef}
         data-slot="alert-dialog-overlay"
         className={`overlay ${overlayClassName}`}
       />
-      <AlertDialogPrimitive.Content {...props} data-slot="alert-dialog-content" />
-    </AlertDialogPrimitive.Portal>
+      <SheetPanel
+        {...props}
+        role="alertdialog"
+        data-slot="alert-dialog-content"
+        onPointerDownOutside={(event) => event.preventDefault()}
+        onOpenAutoFocus={(event) => {
+          onOpenAutoFocus?.(event);
+          if (event.defaultPrevented) return;
+          event.preventDefault();
+          const panel = event.currentTarget as HTMLElement;
+          const cancel = panel.querySelector<HTMLButtonElement>('[data-slot="alert-dialog-cancel"]');
+          cancel?.focus({ preventScroll: true });
+        }}
+      />
+    </SheetPortal>
   );
 }
 
-export function AlertDialogCancel(props: ComponentProps<typeof AlertDialogPrimitive.Cancel>) {
-  return <AlertDialogPrimitive.Cancel {...props} data-slot="alert-dialog-cancel" />;
+export function AlertDialogCancel(props: ComponentProps<typeof SheetClose>) {
+  return <SheetClose {...props} data-slot="alert-dialog-cancel" />;
 }
 
-export function AlertDialogAction(props: ComponentProps<typeof AlertDialogPrimitive.Action>) {
-  return <AlertDialogPrimitive.Action {...props} data-slot="alert-dialog-action" />;
+export function AlertDialogAction(props: ComponentProps<typeof SheetClose>) {
+  return <SheetClose {...props} data-slot="alert-dialog-action" />;
 }

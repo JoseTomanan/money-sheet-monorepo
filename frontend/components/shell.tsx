@@ -3,7 +3,16 @@ import { AlignLeft, ChartNoAxesColumn, ChevronLeft, ChevronUp, Eye, EyeOff, Hous
 import { Icon } from "./ui/icon";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import * as Dialog from "@radix-ui/react-dialog";
+import {
+  Sheet,
+  SheetDescription,
+  SheetOverlay,
+  SheetPanel,
+  SheetPortal,
+  SheetTitle,
+  SheetClose,
+  SheetTrigger,
+} from "./ui/sheet";
 import "./launcher.css";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -137,7 +146,7 @@ function SettingsPanel({
     }
   }
   const trigger = (
-    <Dialog.Trigger asChild>
+    <SheetTrigger asChild>
       <button
         className={desktop ? "sidebar-settings" : "icon-button header-settings"}
         aria-label="Settings"
@@ -146,10 +155,10 @@ function SettingsPanel({
         <Icon glyph={SettingsIcon} />
         <span>Settings</span>
       </button>
-    </Dialog.Trigger>
+    </SheetTrigger>
   );
   return (
-    <Dialog.Root
+    <Sheet
       open={gate || open}
       onOpenChange={(open) => {
         if (gate && !open) return;
@@ -166,13 +175,13 @@ function SettingsPanel({
       }}
     >
       {desktop ? desktopSlot && createPortal(trigger, desktopSlot) : trigger}
-      <Dialog.Portal>
-        <Dialog.Overlay
+      <SheetPortal>
+        <SheetOverlay
           ref={overlay}
           className={`overlay ${gate ? "settings-gate-overlay" : "overlay--sheet settings-sheet-overlay"}`}
           data-settings-motion={motion && !gate ? "" : undefined}
         />
-        <Dialog.Content
+        <SheetPanel
           ref={panel}
           className={`settings-panel ${gate ? "settings-gate" : `settings-sheet ${desktop ? "modal-dialog" : "sheet-surface"}`}`}
           data-settings-motion={motion && !gate ? "" : undefined}
@@ -200,12 +209,12 @@ function SettingsPanel({
                 <span aria-hidden="true">🌻</span>
                 <span>I/O money</span>
               </div>
-              <Dialog.Title asChild>
+              <SheetTitle asChild>
                 <h1>Connect your spreadsheet</h1>
-              </Dialog.Title>
-              <Dialog.Description className="settings-gate-intro">
+              </SheetTitle>
+              <SheetDescription className="settings-gate-intro">
                 Follow these steps to get started:
-              </Dialog.Description>
+              </SheetDescription>
               <ol className="settings-steps" role="list">
                 <li>
                   <span aria-hidden="true">1.</span>
@@ -232,16 +241,16 @@ function SettingsPanel({
             <>
               {!desktop && <div className="settings-handle" aria-hidden="true"><span /></div>}
               <div className="settings-heading">
-                <Dialog.Title>Settings</Dialog.Title>
-                <Dialog.Close asChild>
+                <SheetTitle>Settings</SheetTitle>
+                <SheetClose asChild>
                   <button type="button" className="settings-dismiss" aria-label="Close settings">
                     Done
                   </button>
-                </Dialog.Close>
+                </SheetClose>
               </div>
-              <Dialog.Description className="settings-description">
+              <SheetDescription className="settings-description">
                 Manage your Connection and preferences on this device.
-              </Dialog.Description>
+              </SheetDescription>
             </>
           )}
           <div className="settings-layout">
@@ -406,9 +415,9 @@ function SettingsPanel({
               </section>
             </div>
           </div>
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog.Root>
+        </SheetPanel>
+      </SheetPortal>
+    </Sheet>
   );
 }
 function MockBanner() {
