@@ -267,7 +267,9 @@ function EntryForm({
   const { keyboard: amountKeyboard, prepareForAmount } = useAmountKeyboard(!preview, activeAmount !== null);
   const keyboardOpen = amountKeyboard !== null;
   function canToggleRemainder(index: number) {
-    return entry ? !!entry.remainder : index > 0 && index === form.split.legs.length - 1;
+    if (entry) return !!entry.remainder;
+    const lastSplit = index > 0 && index === form.split.legs.length - 1;
+    return lastSplit && (!desktop || !!form.split.legs[index].remainder);
   }
   const amountBeforeRemainder = useRef("");
   const savedLinks = useRef(form.split.legs[0].remainder?.linkedIds);

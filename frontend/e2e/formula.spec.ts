@@ -116,7 +116,26 @@ test("an invalid formula preserves the raw Amount and disables Save until correc
   await expect(save).toBeEnabled();
 });
 
+test("desktop hides Remainder for new splits and keeps an active mobile total reversible", async ({ page }) => {
+  const draft = page.getByRole("dialog", { name: "Add entry" });
+  const remainder = draft.getByRole("button", { name: "Remainder" });
+  await draft.getByLabel("Amount", { exact: true }).fill("10");
+  await draft.getByRole("button", { name: "Add split" }).click();
+  const second = draft.getByLabel("Split amount 2");
+  await expect(second).toBeFocused();
+  await expect(remainder).toHaveCount(0);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await remainder.click();
+  await draft.getByLabel("Transaction total").fill("50");
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect(draft).toHaveClass(/modal-dialog/);
+  await remainder.click();
+  await expect(second).toHaveValue("40");
+  await expect(remainder).toHaveCount(0);
+});
+
 test("a final split leg can unlink and restore the original leg in Edit", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
   const draft = page.getByRole("dialog", { name: "Add entry" });
   await draft.getByLabel("Description").fill("Split with remainder");
   await draft.getByRole("group", { name: "Tag", exact: true }).getByRole("button", { name: "FOOD" }).click();
@@ -131,6 +150,7 @@ test("a final split leg can unlink and restore the original leg in Edit", async 
   await expect(draft).toBeHidden();
 
   const row = page.getByRole("button", { name: /\^\^ ₱40\.00$/ });
+  await page.setViewportSize({ width: 1280, height: 800 });
   await row.click();
   const edit = page.getByRole("dialog", { name: "Edit entry" });
   const link = edit.getByRole("checkbox", { name: /FOOD/ });
@@ -258,6 +278,23 @@ test.describe("mobile Amount symbols", () => {
     await page.clock.runFor(500);
     await expect(strip).toHaveCount(1);
     await expectDockedAmount(amount, strip, 534);
+  });
+
+  test("docks symbols when Safari includes browser controls in innerHeight", async ({ page }) => {
+    const draft = page.getByRole("dialog", { name: "Add entry" });
+    const amount = draft.getByLabel("Amount", { exact: true });
+    const strip = draft.getByRole("group", { name: "Amount symbols" });
+    await amount.tap();
+    await page.evaluate(() => {
+      const viewport = window.visualViewport!;
+      Object.defineProperty(window, "innerHeight", { value: 944 });
+      Object.defineProperties(viewport, {
+        height: { value: 434 },
+        offsetTop: { value: 45 },
+      });
+      viewport.dispatchEvent(new Event("resize"));
+    });
+    await expectDockedAmount(amount, strip, 479, 45);
   });
 
   test("keeps symbols hidden during hardware input, ordinary resize and zoom", async ({ page }) => {
