@@ -60,7 +60,7 @@ test("serves both fonts, legacy bookmarks and nested routes at the Pages path", 
   const fonts = new Set<string>();
   page.on("response", (response) => {
     if (response.ok() && response.url().endsWith(".woff2")) {
-      fonts.add(response.url());
+      fonts.add(new URL(response.url()).pathname);
     }
   });
   await page.goto(`${basePath}/?keep=value#/entries/2026-12-03`);
@@ -78,10 +78,25 @@ test("serves both fonts, legacy bookmarks and nested routes at the Pages path", 
   });
   expect(mono.stack.split(",")[0]).toBe(mono.roboto);
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
-  expect(fonts.size).toBeGreaterThanOrEqual(2);
-  for (const url of fonts) {
-    expect(new URL(url).pathname.startsWith(`${basePath}/_next/`)).toBe(true);
-  }
+  expect([...fonts].sort()).toEqual([
+    `${basePath}/fonts/inter-core.woff2`,
+    `${basePath}/fonts/roboto-mono-core.woff2`,
+  ]);
+
+  await page.evaluate(async () => {
+    await document.fonts.load('400 16px "Inter Variable"', "Ł");
+  });
+  expect(fonts).toContain(
+    `${basePath}/fonts/inter-extended.woff2`,
+  );
+  expect(fonts.size).toBe(3);
+
+  await page.evaluate(async (family) => {
+    await document.fonts.load(`500 16px ${family}`, "Ω");
+  }, mono.roboto);
+  expect(fonts).toContain(
+    `${basePath}/fonts/roboto-mono-extended.woff2`,
+  );
 
   await page.evaluate(() => {
     document.body.dataset.clientNavigation = "yes";

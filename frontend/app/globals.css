@@ -47,6 +47,7 @@
 
 
 :root {
+  --font-roboto-mono: "robotoMono";
   color-scheme: light;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --background:        #f4f4f5;
