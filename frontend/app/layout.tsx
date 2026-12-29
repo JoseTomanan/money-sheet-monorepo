@@ -5,7 +5,7 @@ import { Shell } from "../components/shell";
 import { storageKey } from "../lib/storage-key";
 
 const basePath = process.env.NEXT_PUBLIC_PAGES_BASE_PATH ?? "";
-const chromeColors = { light: "#f4f5f6", dark: "#000000" };
+const chromeColors = { light: "#f3f6f6", dark: "#142d32" };
 const robotoMono = localFont({
   src: "./RobotoMono-VariableFont_wght.woff2",
   weight: "100 700",

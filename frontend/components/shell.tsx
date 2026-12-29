@@ -1,5 +1,5 @@
 "use client";
-import { AlignLeft, ChartNoAxesColumn, ChevronLeft, ChevronUp, Eye, EyeOff, House, Settings as SettingsIcon } from "lucide-react";
+import { Wallet, AlignLeft, ChartNoAxesColumn, ChevronLeft, ChevronUp, Eye, EyeOff, House, Settings as SettingsIcon } from "lucide-react";
 import { Icon } from "./ui/icon";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -197,7 +197,7 @@ function SettingsPanel({
           {gate ? (
             <div className="settings-gate-header">
               <div className="settings-wordmark">
-                <span aria-hidden="true">🌻</span>
+                <Icon glyph={Wallet} size="prominent" />
                 <span>I/O money</span>
               </div>
               <Dialog.Title asChild>
@@ -465,6 +465,7 @@ function HeaderContext({
       </span>
     );
   }
+  if (!pathname.startsWith("/summary/")) return null;
   return (
     <Link className="summary-route-link" href="/summary/" aria-label="Back to Summary">
       <Icon glyph={ChevronLeft} size="inline" />
@@ -527,7 +528,7 @@ function MainNavigation({
       <div className="sidebar-navigation">
         {addSlotRef && (
           <>
-            <span className="desktop-wordmark">I/O Money</span>
+            <span className="desktop-wordmark"><Icon glyph={Wallet} size="prominent" /> I/O Money</span>
             <div className="sidebar-actions">
               <div className="desktop-add-slot" ref={addSlotRef} />
               <CommandMenuButton desktop />

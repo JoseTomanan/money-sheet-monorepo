@@ -129,7 +129,9 @@ for (const width of [390, 1280])
       ).toBeLessThan(2);
       if (width < 1024) {
         expect(add.x + add.width).toBeLessThanOrEqual(dock.x + dock.width + 1);
-        expect(add.y + add.height).toBeLessThan(dock.y);
+        expect(add.y).toBeGreaterThanOrEqual(dock.y);
+        expect(add.y + add.height).toBeLessThanOrEqual(dock.y + dock.height);
+        expect(add.x).toBeGreaterThanOrEqual(boxes[2].x + boxes[2].width);
       } else {
         expect(add.x).toBeGreaterThanOrEqual(dock.x);
         expect(add.x + add.width).toBeLessThanOrEqual(dock.x + dock.width + 1);

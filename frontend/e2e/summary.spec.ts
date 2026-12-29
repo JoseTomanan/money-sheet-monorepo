@@ -1,7 +1,6 @@
 import { test, expect } from "@playwright/test";
 
-const housingDarkMarker = "oklch(0.76 0.104275 255.16)";
-const housingDarkInk = "oklch(0.79 0.0977574 255.16)";
+const darkAccent = "color(srgb 0.52 0.721412 0.698824)";
 
 test("Summary displays confirmed budgets and spending pace", async ({
   page,
@@ -104,24 +103,24 @@ test("Command Menu opens Summary through its registered command", async ({
   await expect(page.getByRole("heading", { name: "Summary" })).toBeVisible();
 });
 
-test("category charts use the pinned dark palette", async ({ page }) => {
+test("category charts use the shared dark accent", async ({ page }) => {
   await page.addInitScript(() =>
     localStorage.setItem("theme-preference", "dark"),
   );
   await page.goto("/summary/statistics/");
-  const dot = page
+  const icon = page
     .locator(".stats-category")
     .filter({ hasText: "Housing" })
-    .locator(".summary-dot");
-  await expect(dot).toHaveCSS("background-color", housingDarkMarker);
+    .locator(".category-icon");
+  await expect(icon).toHaveCSS("color", darkAccent);
 });
 
 test("system dark colors apply to charts without a saved theme", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "dark" });
   await page.goto("/summary/statistics/");
   const housing = page.locator(".stats-category").filter({ hasText: "Housing" });
-  await expect(housing.locator(".summary-dot")).toHaveCSS("background-color", housingDarkMarker);
-  await expect(housing.locator(".stats-track > div")).toHaveCSS("background-color", housingDarkInk);
+  await expect(housing.locator(".category-icon")).toHaveCSS("color", darkAccent);
+  await expect(housing.locator(".stats-track > div")).toHaveCSS("background-color", darkAccent);
 });
 
 test("export serves Next navigation segments from their requested URLs", async ({
@@ -143,6 +142,6 @@ test("negative Summary budgets retain the financial warning color", async ({
   const transit = page.locator(".summary-row").filter({ hasText: "Transit" });
   await expect(transit.locator("strong")).toHaveCSS(
     "color",
-    "rgb(193, 74, 50)",
+    "rgb(181, 49, 65)",
   );
 });

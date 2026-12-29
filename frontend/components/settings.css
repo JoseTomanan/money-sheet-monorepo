@@ -1,12 +1,12 @@
 .settings-panel .settings-heading {
-  padding: 8px 20px 6px;
+  padding: 8px 20px 8px;
 }
 
 .settings-panel :is(.settings-heading, .settings-layout) h2 {
   margin: 0;
   color: var(--foreground);
   font-family: var(--font-display);
-  font-size: 16px;
+  font-size: var(--control);
   font-weight: 600;
   line-height: 24px;
   letter-spacing: -0.2px;
@@ -22,7 +22,7 @@
   border: 0;
   background: transparent;
   color: var(--modal-action, var(--muted-foreground));
-  font-size: 15px;
+  font-size: var(--body);
   cursor: pointer;
 }
 
@@ -41,7 +41,7 @@
 .settings-handle {
   display: flex;
   justify-content: center;
-  padding: 14px 0 10px;
+  padding: 16px 0 8px;
 }
 
 .settings-handle span {
@@ -78,7 +78,7 @@
 .settings-url,
 .settings-secret,
 .settings-field-card {
-  padding: 12px 18px;
+  padding: 12px 16px;
 }
 
 .settings-url:focus-within,
@@ -105,7 +105,7 @@
   margin: 0 0 4px;
   color: var(--muted-foreground);
   font-family: var(--font-sans);
-  font-size: 13px;
+  font-size: var(--body);
   font-weight: 600;
   line-height: 1.5;
   letter-spacing: normal;
@@ -119,12 +119,12 @@
   background: transparent;
   color: var(--foreground);
   font-family: var(--font-sans);
-  font-size: 15px;
+  font-size: var(--body);
   outline: none;
 }
 
 @media (any-pointer: coarse) {
-  .settings-fields input { font-size: 16px; }
+  .settings-fields input { font-size: var(--control); }
 }
 
 .settings-fields input:focus-visible {
@@ -137,7 +137,7 @@
 }
 
 .settings-divider {
-  margin-inline: 18px;
+  margin-inline: 16px;
   border-top: 1px solid var(--modal-divider, var(--border));
 }
 
@@ -184,7 +184,7 @@
   background: var(--modal-primary, var(--accent-fill));
   color: var(--modal-primary-text, var(--accent-foreground));
   font-family: var(--font-sans);
-  font-size: 15px;
+  font-size: var(--body);
   font-weight: 600;
   cursor: pointer;
   transition: opacity 150ms cubic-bezier(0.4, 0, 0.2, 1);
@@ -199,7 +199,7 @@
   min-block-size: 2lh;
   margin: 12px 0 0;
   color: var(--destructive);
-  font-size: 13px;
+  font-size: var(--body);
   line-height: 1.375;
 }
 
@@ -214,7 +214,7 @@
   background: transparent;
   color: var(--modal-action, var(--accent));
   font-family: var(--font-sans);
-  font-size: 14px;
+  font-size: var(--body);
   font-weight: 500;
   cursor: pointer;
 }
@@ -239,7 +239,7 @@
 
 .settings-help {
   padding-inline: 8px;
-  font-size: 14px;
+  font-size: var(--body);
   font-weight: 600;
   line-height: 20px;
 }
@@ -259,8 +259,8 @@
   justify-content: space-between;
   gap: 12px;
   margin-top: 8px;
-  padding: 12px 18px;
-  font-size: 14px;
+  padding: 12px 16px;
+  font-size: var(--body);
   line-height: 20px;
   cursor: pointer;
 }
@@ -293,8 +293,8 @@
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  background: white;
-  box-shadow: 0 1px 3px rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+  background: var(--surface);
+  box-shadow: 0 1px 3px color-mix(in srgb, var(--ink) 10%, transparent), 0 1px 2px -1px color-mix(in srgb, var(--ink) 10%, transparent);
   content: "";
 }
 
@@ -310,7 +310,7 @@
   margin: 8px 0 0;
   padding-inline: 4px;
   color: var(--muted-foreground);
-  font-size: 12px;
+  font-size: var(--caption);
   line-height: 1.625;
 }
 
@@ -343,7 +343,7 @@
   padding-inline: 8px;
   border-radius: var(--radius-sm);
   color: var(--muted-foreground);
-  font-size: 12px;
+  font-size: var(--caption);
   font-weight: 600;
   line-height: 16px;
   white-space: nowrap;
@@ -353,7 +353,7 @@
 .settings-theme-options label:has(input:checked) {
   background: var(--segment-selected, var(--card));
   color: var(--foreground);
-  box-shadow: 0 1px 3px rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+  box-shadow: 0 1px 3px color-mix(in srgb, var(--ink) 10%, transparent), 0 1px 2px -1px color-mix(in srgb, var(--ink) 10%, transparent);
 }
 
 .settings-theme-options label:has(input:focus-visible) {
@@ -375,7 +375,7 @@
 
 .settings-spreadsheet p:not(.settings-label) {
   color: var(--muted-foreground);
-  font-size: 13px;
+  font-size: var(--body);
   line-height: 1.375;
 }
 
@@ -393,13 +393,13 @@
 
 .settings-legacy p:first-child {
   color: var(--muted-foreground);
-  font-size: 14px;
+  font-size: var(--body);
   line-height: 20px;
 }
 
 .settings-legacy p + p {
   margin-top: 8px;
-  font-size: 12px;
+  font-size: var(--caption);
   line-height: 16px;
   word-break: break-all;
 }
@@ -410,7 +410,7 @@
   border: 0;
   background: transparent;
   color: var(--modal-action, var(--accent));
-  font-size: 14px;
+  font-size: var(--body);
   font-weight: 600;
   line-height: 20px;
   cursor: pointer;
@@ -436,7 +436,7 @@ body:has(.settings-gate) .app {
   overflow-y: auto;
   transform: translate(-50%, -50%);
   border-radius: var(--radius-xl);
-  background: var(--modal-surface, var(--gradient-hero));
+  background: var(--modal-surface, var(--card));
   box-shadow: var(--shadow-hero), var(--ring-inset);
 }
 
@@ -445,7 +445,7 @@ body:has(.settings-gate) .app {
 }
 
 .settings-gate-header {
-  padding: 28px 20px 8px;
+  padding: 24px 20px 8px;
 }
 
 .settings-wordmark {
@@ -454,25 +454,19 @@ body:has(.settings-gate) .app {
   gap: 8px;
   color: var(--foreground);
   font-family: var(--font-display);
-  font-size: 20px;
+  font-size: var(--section);
   font-weight: 700;
   line-height: 1;
   letter-spacing: -0.4px;
 }
 
-.settings-wordmark span:first-child {
-  flex-shrink: 0;
-  font-family: var(--font-sans);
-  font-size: 28px;
-  font-weight: 400;
-  letter-spacing: normal;
-}
+.settings-wordmark svg { color: var(--accent); }
 
 .settings-gate-header h1 {
   margin: 20px 0 0;
   color: var(--foreground);
   font-family: var(--font-display);
-  font-size: 15px;
+  font-size: var(--section);
   font-weight: 700;
   line-height: 1.5;
   letter-spacing: -0.2px;
@@ -481,7 +475,7 @@ body:has(.settings-gate) .app {
 .settings-gate-intro {
   margin: 4px 0 16px;
   color: var(--muted-foreground);
-  font-size: 13px;
+  font-size: var(--body);
 }
 
 .settings-steps {
@@ -490,7 +484,7 @@ body:has(.settings-gate) .app {
   margin: 0 0 4px;
   padding: 0;
   color: var(--foreground);
-  font-size: 13px;
+  font-size: var(--body);
   list-style: none;
 }
 

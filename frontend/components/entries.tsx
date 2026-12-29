@@ -1,5 +1,6 @@
 "use client";
 import { ArrowUpDown, Check, ChevronDown, Plus, Trash2 } from "lucide-react";
+import { CategoryIcon } from "./category-icon";
 import { Icon } from "./ui/icon";
 import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from "react";
 import { createPortal } from "react-dom";
@@ -459,14 +460,8 @@ export function Entries() {
                       key={key}
                       aria-pressed={category === key}
                       onClick={() => setCategory(category === key ? "" : key)}
-                      style={{
-                        "--category-dot": CATEGORIES[key].dot,
-                        "--category-dark-dot": CATEGORIES[key].darkDot,
-                        "--category-color": CATEGORIES[key].color,
-                        "--category-dark-color": CATEGORIES[key].darkColor,
-                      } as React.CSSProperties}
                     >
-                      <span className="entries-category-dot" aria-hidden="true" />
+                      <CategoryIcon category={key} />
                       {CATEGORIES[key].label}{" "}
                       <span>
                         {

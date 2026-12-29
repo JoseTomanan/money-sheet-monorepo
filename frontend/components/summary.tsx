@@ -1,6 +1,7 @@
 "use client";
 
 import { ChevronDown, ChevronRight, ChevronUp, Minus } from "lucide-react";
+import { CategoryIcon } from "./category-icon";
 import { Icon } from "./ui/icon";
 import Link from "next/link";
 import { useFinancial } from "../lib/financial";
@@ -141,7 +142,7 @@ function SummaryLoading() {
           {CATEGORY_ORDER.map((key) => (
             <div className="summary-row" key={key}>
               <div className="summary-name">
-                <span className="summary-dot summary-skeleton" />
+                <span className="category-icon summary-skeleton" />
                 <span className="summary-skeleton summary-name-skeleton" />
               </div>
               <div className="summary-value">
@@ -208,13 +209,7 @@ export function Summary() {
             return (
               <div className="summary-row" key={key} data-low={low || undefined}>
                 <div className="summary-name">
-                  <span
-                    className="summary-dot"
-                    style={{
-                      "--category-light": category.dot,
-                      "--category-dark": category.darkDot,
-                    } as React.CSSProperties}
-                  />
+                  <CategoryIcon category={key} />
                   <span className="summary-category-label">{category.label}</span>
                   {low && <span className="summary-low-label">Low</span>}
                 </div>

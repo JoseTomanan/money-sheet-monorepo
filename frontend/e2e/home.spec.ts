@@ -1,11 +1,13 @@
 import { test, expect } from "@playwright/test";
 
-test("Home hero has the reference light surface and inset highlight", async ({ page }) => {
+test("Home uses a solid balance surface with high contrast text", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "light" });
   await page.goto("/");
   const hero = page.locator(".hero").filter({ hasText: "On hand" });
   await expect(hero).toBeVisible();
-  await expect(hero).toHaveCSS("box-shadow", /inset/);
+  await expect(hero).toHaveCSS("background-image", "none");
+  await expect(hero).toHaveCSS("background-color", "rgb(20, 45, 50)");
+  await expect(hero).toHaveCSS("color", "rgb(255, 255, 255)");
 });
 
 test("static Home loads shared Mock fixtures without GAS and preserves Svelte data", async ({

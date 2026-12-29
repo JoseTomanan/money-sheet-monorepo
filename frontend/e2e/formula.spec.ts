@@ -202,8 +202,11 @@ test.describe("mobile Amount symbols", () => {
     const swipe = (type: "touchStart" | "touchMove" | "touchEnd", x: number) =>
       touch.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y }] });
     await swipe("touchStart", boxes[5].x + 22);
-    await swipe("touchMove", 180);
-    await swipe("touchMove", 30);
+    // Dispatch a continuous drag across frames so Chrome can latch the scroll.
+    for (const x of [228, 180, 132, 84, 30]) {
+      await swipe("touchMove", x);
+      await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())));
+    }
     await swipe("touchEnd", 30);
     const sum = strip.getByRole("button", { name: "SUM" });
     await expect(sum).toBeInViewport({ ratio: 1 });

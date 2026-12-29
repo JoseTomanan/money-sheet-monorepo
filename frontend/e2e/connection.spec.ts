@@ -571,7 +571,7 @@ test("Copy setup link uses the saved Connection", async ({ page, context }) => {
 });
 
 for (const [name, path, selector] of [
-  ["Home", "/", ".card-hero"],
+  ["Home", "/", ".home-screen .hero"],
   ["Summary", "/summary/", ".summary-list"],
 ]) {
   test(`${name} keeps confirmed balances in place through a failed refresh and recovery`, async ({ page }) => {
@@ -700,14 +700,15 @@ test("legacy setup link enters Entries and navigation retains one financial life
     .toBeGreaterThan(0);
   const initialReads = requests.filter((r) => r.action === "getEntries").length;
   await page.getByRole("link", { name: "Home" }).click();
-  await expect(page.getByRole("heading", { name: "Hi!" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
   await page.getByRole("link", { name: "Entries", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Entries" })).toBeVisible();
   expect(requests.filter((r) => r.action === "getEntries")).toHaveLength(
     initialReads,
   );
+  await expect(page).toHaveURL(/\/entries\//);
   await page.goBack();
-  await expect(page.getByRole("heading", { name: "Hi!" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
   expect(requests.filter((r) => r.action === "getEntries")).toHaveLength(
     initialReads,
   );

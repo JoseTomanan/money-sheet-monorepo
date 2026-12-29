@@ -44,7 +44,7 @@
   display: flex;
   flex: none;
   justify-content: center;
-  padding: 14px 0 10px;
+  padding: 16px 0 8px;
 }
 
 .entry-form-sheet .entry-drag-area {
@@ -80,7 +80,7 @@
   flex: none;
   align-items: center;
   justify-content: space-between;
-  padding: 8px 20px 6px;
+  padding: 8px 20px 8px;
 }
 
 .entry-form-sheet .form-sheet-header {
@@ -95,7 +95,7 @@
   margin: 0;
   color: var(--foreground);
   font-family: var(--font-display);
-  font-size: 16px;
+  font-size: var(--control);
   font-weight: 600;
   line-height: 24px;
   letter-spacing: -.2px;
@@ -110,7 +110,7 @@
   background: transparent;
   color: var(--modal-dismiss, var(--muted-foreground));
   font: inherit;
-  font-size: 15px;
+  font-size: var(--body);
   cursor: pointer;
 }
 
@@ -145,9 +145,9 @@
 .amount-symbol-strip {
   display: flex;
   flex: none;
-  gap: 6px;
+  gap: var(--space);
   overflow-x: auto;
-  padding: 6px 8px 8px;
+  padding: calc(var(--space) * 2);
   border-top: 1px solid var(--border);
   background: var(--muted);
   scrollbar-width: none;
@@ -156,15 +156,15 @@
 
 .amount-symbol-strip button {
   /* Leave part of the next symbol visible on phone widths. */
-  flex: 1 0 max(44px, calc(100% / 7.5 - 6px));
+  flex: 1 0 max(44px, calc(100% / 7.5 - var(--space)));
   min-height: 44px;
   padding-inline: 2px;
   border: 0;
   border-radius: 10px;
   background: var(--card);
   color: var(--foreground);
-  box-shadow: 0 1px 2px rgb(0 0 0 / 12%);
-  font-size: 1.25rem;
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--ink) 12%, transparent);
+  font-size: var(--section);
   font-weight: 500;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
@@ -174,13 +174,13 @@
 
 .amount-symbol-strip .amount-word-key {
   flex-basis: 60px;
-  font-size: .875rem;
+  font-size: var(--body);
   font-weight: 600;
 }
 .amount-symbol-strip button:active { filter: brightness(.82); }
 
 .entry-amount-preview,
-.entry-remainder-links { color: var(--muted-foreground); font-size: 14px; }
+.entry-remainder-links { color: var(--muted-foreground); font-size: var(--body); }
 
 .entry-remainder-toggle {
   display: block;
@@ -208,7 +208,7 @@
   padding: 0 8px;
   background: transparent;
   color: var(--muted-foreground);
-  font-size: 14px;
+  font-size: var(--body);
   font-weight: 600;
   line-height: 20px;
   cursor: pointer;
@@ -217,8 +217,8 @@
 @media (hover: hover) and (pointer: fine) {
   .form-sheet-help button:hover { color: var(--foreground); }
 }
-.form-admission-error { margin: 16px 16px 0; color: var(--destructive); font-size: 14px; line-height: 20px; }
-.form-save-reason { margin: -4px 0 4px; color: var(--muted-foreground); font-size: 11px; text-align: center; }
+.form-admission-error { margin: 16px 16px 0; color: var(--destructive); font-size: var(--body); line-height: 20px; }
+.form-save-reason { margin: -4px 0 4px; color: var(--muted-foreground); font-size: var(--caption); text-align: center; }
 
 .entry-sheet-grid,
 .entry-sheet-primary {
@@ -231,7 +231,7 @@
   min-width: 0;
   margin: 0;
   border: 0;
-  padding: 10px 16px 4px;
+  padding: 8px 16px 4px;
   background: transparent;
 }
 
@@ -240,10 +240,10 @@
   min-height: 0;
   border: 1px solid var(--modal-divider, var(--border));
   border-radius: var(--radius-md);
-  padding: 10px 0;
+  padding: 8px 0;
   background: var(--modal-control, var(--muted));
   color: var(--muted-foreground);
-  font-size: 14px;
+  font-size: var(--body);
   font-weight: 500;
   line-height: 20px;
   cursor: pointer;
@@ -265,15 +265,15 @@
 .redistribution-sheet .amount-value {
   display: flex;
   align-items: baseline;
-  gap: 3px;
+  gap: 4px;
   color: var(--muted-foreground);
   font-family: var(--font-mono);
-  font-size: 36px;
+  font-size: var(--title);
   font-weight: 500;
   line-height: 1.5;
 }
 
-.entry-form-sheet .amount-value { margin-bottom: 10px; }
+.entry-form-sheet .amount-value { margin-bottom: 8px; }
 
 .entry-form-sheet .amount-value input,
 .redistribution-sheet .amount-value input {
@@ -298,7 +298,7 @@
 .entry-form-sheet .entry-details {
   display: block;
   min-width: 0;
-  margin: 10px 16px 0;
+  margin: 8px 16px 0;
   overflow: hidden;
   border-radius: var(--radius-lg);
   background: var(--modal-field, var(--card));
@@ -307,8 +307,8 @@
 
 .entry-form-sheet .entry-details label {
   display: block;
-  padding: 12px 18px;
-  font-size: 16px;
+  padding: 12px 16px;
+  font-size: var(--control);
   font-weight: 400;
 }
 
@@ -317,7 +317,7 @@
 .form-picker-label {
   display: block;
   color: var(--muted-foreground);
-  font-size: 13px;
+  font-size: var(--body);
   font-weight: 600;
   line-height: 19.5px;
 }
@@ -341,7 +341,7 @@
   background: transparent;
   color: var(--foreground);
   font: inherit;
-  font-size: 15px;
+  font-size: var(--body);
   line-height: 1.5;
 }
 
@@ -369,10 +369,10 @@
   margin: 20px 16px 8px;
   border: 1px solid var(--destructive-tint-border-strong);
   border-radius: var(--radius-md);
-  padding: 13px 0;
+  padding: 12px 0;
   background: var(--destructive-tint-strong);
   color: var(--destructive);
-  font-size: 15px;
+  font-size: var(--body);
   font-weight: 600;
   cursor: pointer;
 }
@@ -391,19 +391,19 @@
 .form-tag-picker .tag-choices .form-tag {
   --tag-ink: var(--tag-color);
   --tag-tint: var(--tag-soft);
-  --tag-selected-ink: #fff;
+  --tag-selected-ink: var(--surface);
   display: flex;
   flex-shrink: 0;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   min-width: 44px;
   min-height: 44px;
   border: 0;
   border-radius: var(--radius-pill);
-  padding: 8px 14px;
+  padding: 8px 16px;
   background: var(--tag-tint);
   color: var(--tag-ink);
-  font-size: 13px;
+  font-size: var(--body);
   font-weight: 600;
   line-height: 1.5;
   white-space: nowrap;
@@ -439,16 +439,16 @@
 
 .form-tag-picker--compact .tag-choices .form-tag {
   gap: 4px;
-  padding: 5px 10px;
-  font-size: 11px;
+  padding: 4px 8px;
+  font-size: var(--caption);
 }
 
 .form-tag-picker--compact .form-tag-dot { width: 5px; height: 5px; }
 
 .redistribution-sheet .amount-field {
-  margin: 10px 16px 0;
+  margin: 8px 16px 0;
   border-radius: var(--radius-lg);
-  padding: 20px 22px;
+  padding: 20px 24px;
   background: var(--card);
   box-shadow: var(--shadow-card);
   text-align: center;
@@ -456,23 +456,23 @@
 
 .redistribution-sheet .amount-field > label { margin-bottom: 8px; }
 .redistribution-sheet .amount-value { justify-content: center; gap: 4px; }
-.redistribution-sheet .amount-value > span { font-size: 32px; letter-spacing: -.5px; }
+.redistribution-sheet .amount-value > span { font-size: var(--title); letter-spacing: -.5px; }
 .redistribution-sheet .amount-value input {
   width: 200px;
-  font-size: 44px;
+  font-size: var(--balance);
   text-align: center;
   letter-spacing: -1.2px;
   font-variant-numeric: tabular-nums;
 }
 
-.redistribution-sheet .amount-feedback { min-height: 0; margin: 0; color: var(--destructive); font-size: 12px; }
+.redistribution-sheet .amount-feedback { min-height: 0; margin: 0; color: var(--destructive); font-size: var(--caption); }
 .redistribution-sheet .amount-feedback:not(:empty) { margin-top: 4px; }
 .redistribution-sheet .redistribution-categories { display: block; }
 .redistribution-category { min-width: 0; }
-.form-picker-label { padding: 14px 20px 6px; }
+.form-picker-label { padding: 16px 20px 8px; }
 
 @media (any-pointer: coarse) {
-  .entry-form-sheet .entry-details input { font-size: 16px; }
+  .entry-form-sheet .entry-details input { font-size: var(--control); }
 }
 
 @media (min-width: 1024px) {
@@ -539,4 +539,4 @@
   padding-top: 12px;
 }
 
-.standalone-entry-delete { padding: 22px; }
+.standalone-entry-delete { padding: 24px; }

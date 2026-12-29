@@ -1,23 +1,10 @@
 import { test, expect } from "@playwright/test";
 
-const background = "rgb(0, 0, 0)";
-const card = "rgb(28, 28, 28)";
-const elevated = "rgb(36, 36, 36)";
-const field = "rgb(48, 48, 48)";
-const selected = "rgb(60, 60, 60)";
-const approvedDarkBases = [
-  ["HOUSING", "151 181 220"],
-  ["FOOD", "155 195 164"],
-  ["TRANSIT", "221 160 152"],
-  ["HEALTH", "215 173 132"],
-  ["FINANCE", "201 184 94"],
-  ["LIFESTYLE", "184 185 194"],
-  ["MISC", "185 168 216"],
-] as const;
+import { CATEGORY_ORDER } from "../lib/theme";
 
 for (const width of [390, 1280]) {
   for (const preference of ["dark", "system"] as const) {
-    test(`Graphite colors with ${preference} preference at ${width}px`, async ({ page }) => {
+    test(`Shared dark colors with ${preference} preference at ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 });
       await page.clock.setFixedTime(new Date("2026-12-03T12:00:00"));
       await page.emulateMedia({
@@ -29,43 +16,51 @@ for (const width of [390, 1280]) {
       }, preference);
       await page.goto("/");
 
-      const { palette, selectedSidebar } = await page.evaluate((bases) => {
+      const colors = await page.evaluate(() => {
         const sample = document.createElement("span");
         document.body.append(sample);
         const color = (value: string) => {
           sample.style.color = value;
           return getComputedStyle(sample).color;
         };
-        const result = Object.fromEntries(bases.map(([category, rgb]) => {
-          const inkChroma = category === "LIFESTYLE" ? "0" : "min(calc(c * 1.5), 0.17)";
-          const markerChroma = category === "LIFESTYLE" ? "0" : "min(calc(c * 1.6), 0.17)";
-          const ink = color(`oklch(from rgb(${rgb}) 0.79 ${inkChroma} h)`);
-          return [category, {
-            ink,
-            marker: color(`oklch(from rgb(${rgb}) 0.76 ${markerChroma} h)`),
-            soft: color(`oklch(from rgb(${rgb}) 0.79 ${inkChroma} h / 0.06)`),
-            incoming: color(`color-mix(in srgb, ${ink} 15%, transparent)`),
-          }];
-        }));
-        const selectedSidebar = color("color-mix(in oklab, var(--accent) 12%, var(--card))");
+        const tokens = {
+          background: color("var(--ink)"),
+          card: color("var(--card)"),
+          elevated: color("var(--modal-surface)"),
+          field: color("var(--modal-field)"),
+          selected: color("var(--dark-selected)"),
+          selectedSidebar: color("color-mix(in oklab, var(--accent) 12%, var(--card))"),
+          accent: color("var(--accent)"),
+          text: color("var(--foreground)"),
+          border: color("var(--border)"),
+          muted: color("var(--muted)"),
+          overlay: color("var(--overlay-bg)"),
+          incoming: color("color-mix(in srgb, var(--accent) 15%, transparent)"),
+          positive: color("var(--positive)"),
+        };
         sample.remove();
-        return { palette: result, selectedSidebar };
-      }, approvedDarkBases);
-      for (const [category, { ink, marker }] of Object.entries(palette)) {
+        return tokens;
+      });
+      const { background, card, elevated, field, selected, selectedSidebar, accent } = colors;
+      expect(background).toBe("rgb(20, 45, 50)");
+      expect(accent).toBe("color(srgb 0.52 0.721412 0.698824)");
+      for (const category of CATEGORY_ORDER) {
         const label = category[0] + category.slice(1).toLowerCase();
         const budget = page.locator(".category").filter({
           has: page.getByText(label, { exact: true }),
         });
-        await expect(budget.locator(".dot")).toHaveCSS("background-color", marker);
-        await expect(budget.locator(".category-amount")).toHaveCSS("color", ink);
+        await expect(budget.locator(".category-icon")).toHaveCSS("color", accent);
+        if (!(await budget.getAttribute("data-negative"))) {
+          await expect(budget.locator(".category-amount")).toHaveCSS("color", colors.text);
+        }
       }
       const homeStripe = page.locator(".latest-card .entry").filter({ hasText: "bon app" }).locator(".entry-stripe");
-      await expect(homeStripe).toHaveCSS("background-color", palette.FOOD.marker);
+      await expect(homeStripe).toHaveCSS("background-color", accent);
       await expect(homeStripe).toHaveCSS("opacity", "0.8");
 
       await expect(page.locator("body")).toHaveCSS("background-color", background);
-      await expect(page.locator(".latest-card")).toHaveCSS("background-color", background);
-      await expect(page.locator(".latest-card")).toHaveCSS("row-gap", "2px");
+      await expect(page.locator(".latest-card")).toHaveCSS("background-color", colors.border);
+      await expect(page.locator(".latest-card")).toHaveCSS("row-gap", "1px");
       await expect(page.locator(".latest-card .entry").first()).toHaveCSS("background-color", card);
       const nav = page.getByRole("navigation", { name: "Main navigation" });
       const home = nav.getByRole("link", { name: "Home" });
@@ -73,14 +68,14 @@ for (const width of [390, 1280]) {
       const settingsButton = page.getByRole("button", { name: "Settings" });
       await page.keyboard.press("Tab");
       await settingsButton.focus();
-      await expect(settingsButton).toHaveCSS("outline-color", "rgb(196, 196, 196)");
+      await expect(settingsButton).toHaveCSS("outline-color", accent);
       await expect(settingsButton).toHaveCSS("outline-style", "solid");
       await settingsButton.press("Enter");
 
       const settings = page.getByRole("dialog", { name: "Settings" });
       await expect(settings).toHaveCSS("background-color", elevated);
       await expect(page.locator(".settings-sheet-overlay")).toHaveCSS(
-        "background-color", "rgba(0, 0, 0, 0.52)",
+        "background-color", colors.overlay,
       );
       const selectedTheme = settings.locator("label").filter({
         has: page.getByRole("radio", { checked: true }),
@@ -92,8 +87,8 @@ for (const width of [390, 1280]) {
       await settings.getByLabel("GAS URL").fill("https://fixture.invalid/exec");
       await settings.getByLabel("API Secret").fill("fixture");
       await expect(save).toBeEnabled();
-      await expect(save).toHaveCSS("background-color", "rgb(224, 224, 224)");
-      await expect(save).toHaveCSS("color", card);
+      await expect(save).toHaveCSS("background-color", accent);
+      await expect(save).toHaveCSS("color", background);
       await settings.getByRole("button", { name: "Close settings" }).click();
 
       await page.getByRole("button", { name: "Add entry", exact: true }).click();
@@ -102,12 +97,12 @@ for (const width of [390, 1280]) {
       await expect(add.locator(".entry-details")).toHaveCSS("background-color", field);
       await add.getByRole("button", { name: "Incoming", exact: true }).click();
       await expect(add.getByRole("button", { name: "Incoming", exact: true })).toHaveCSS(
-        "color", "rgba(125, 186, 143, 0.9)",
+        "color", colors.positive,
       );
-      for (const [category, { ink, soft }] of Object.entries(palette)) {
+      for (const category of CATEGORY_ORDER) {
         const tag = add.getByRole("button", { name: category, exact: true });
-        await expect(tag).toHaveCSS("color", ink);
-        await expect(tag).toHaveCSS("background-color", soft);
+        await expect(tag).toHaveCSS("color", accent);
+        await expect(tag).toHaveCSS("background-color", colors.muted);
       }
       await page.keyboard.press("Escape");
 
@@ -125,16 +120,16 @@ for (const width of [390, 1280]) {
         (element) => getComputedStyle(element).color,
       ));
       const foodFilter = page.getByRole("group", { name: "Category", exact: true }).getByRole("button", { name: /^Food / });
-      await expect(foodFilter.locator(".entries-category-dot")).toHaveCSS("background-color", palette.FOOD.marker);
+      await expect(foodFilter.locator(".category-icon")).toHaveCSS("color", accent);
       await foodFilter.click();
-      await expect(foodFilter).toHaveCSS("color", palette.FOOD.ink);
+      await expect(foodFilter).toHaveCSS("color", background);
       if (width < 1024) {
         const stripe = page.locator("[data-entry-row]").filter({ hasText: "bon app" }).locator(".entry-stripe");
-        await expect(stripe).toHaveCSS("background-color", palette.FOOD.marker);
+        await expect(stripe).toHaveCSS("background-color", accent);
         await expect(stripe).toHaveCSS("opacity", "0.8");
       } else {
         const lunch = page.getByRole("region", { name: "Weekly Entries" }).getByRole("button", { name: /bon app/ });
-        await expect(lunch.locator(".entry-stripe")).toHaveCSS("background-color", palette.FOOD.marker);
+        await expect(lunch.locator(".entry-stripe")).toHaveCSS("background-color", accent);
         await expect(lunch.locator(".entry")).toHaveCSS("background-color", card);
         const amount = lunch.locator(".entry-amount");
         await expect(amount).toHaveCSS("color", await lunch.evaluate((row) => getComputedStyle(row).color));
@@ -148,14 +143,14 @@ for (const width of [390, 1280]) {
       await page.goto("/entries/?week=2026-11-22");
       if (width < 1024) {
         const housingBand = page.locator(".entry-description-band.incoming").filter({ hasText: "payment from mysterious benefactor" }).first();
-        await expect(housingBand).toHaveCSS("color", palette.HOUSING.ink);
-        await expect(housingBand).toHaveCSS("background-color", palette.HOUSING.incoming);
+        await expect(housingBand).toHaveCSS("color", accent);
+        await expect(housingBand).toHaveCSS("background-color", colors.incoming);
         const dateGroup = page.locator(".date-group:has([data-entry-row] + [data-entry-row])").first();
-        await expect(dateGroup).toHaveCSS("background-color", background);
-        await expect(dateGroup).toHaveCSS("row-gap", "2px");
+        await expect(dateGroup).toHaveCSS("background-color", colors.border);
+        await expect(dateGroup).toHaveCSS("row-gap", "1px");
       } else {
         const housing = page.getByRole("region", { name: "Weekly Entries" }).getByRole("button", { name: /payment from mysterious benefactor/ }).first();
-        await expect(housing.locator(".entry-description-band")).toHaveCSS("background-color", palette.HOUSING.incoming);
+        await expect(housing.locator(".entry-description-band")).toHaveCSS("background-color", colors.incoming);
         const amount = housing.locator(".entry-amount");
         await expect(amount).toHaveClass(/positive/);
         await expect(amount).toHaveCSS("font-weight", "600");
@@ -170,20 +165,20 @@ for (const width of [390, 1280]) {
       }
 
       await nav.getByRole("link", { name: "Summary" }).click();
-      await expect(page.locator(".summary-list")).toHaveCSS("background-color", background);
-      await expect(page.locator(".summary-list")).toHaveCSS("row-gap", "2px");
+      await expect(page.locator(".summary-list")).toHaveCSS("background-color", colors.border);
+      await expect(page.locator(".summary-list")).toHaveCSS("row-gap", "1px");
       await expect(page.locator(".summary-row").first()).toHaveCSS("background-color", card);
-      await expect(page.locator(".summary-row").filter({ hasText: "Housing" }).locator(".summary-dot"))
-        .toHaveCSS("background-color", palette.HOUSING.marker);
+      await expect(page.locator(".summary-row").filter({ hasText: "Housing" }).locator(".category-icon"))
+        .toHaveCSS("color", accent);
       await page.getByRole("link", { name: "Deeper statistics" }).click();
       await expect(page.locator(".stats-categories")).toHaveCSS("background-color", card);
       const statsRows = page.locator(".stats-categories .row-group");
-      await expect(statsRows).toHaveCSS("background-color", background);
-      await expect(statsRows).toHaveCSS("row-gap", "2px");
+      await expect(statsRows).toHaveCSS("background-color", colors.border);
+      await expect(statsRows).toHaveCSS("row-gap", "1px");
       const housingStats = page.locator(".stats-category").filter({ hasText: "Housing" });
-      await expect(housingStats.locator(".summary-dot")).toHaveCSS("background-color", palette.HOUSING.marker);
-      await expect(housingStats.locator(".stats-track")).toHaveCSS("background-color", palette.HOUSING.soft);
-      await expect(housingStats.locator(".stats-track > div")).toHaveCSS("background-color", palette.HOUSING.ink);
+      await expect(housingStats.locator(".category-icon")).toHaveCSS("color", accent);
+      await expect(housingStats.locator(".stats-track")).toHaveCSS("background-color", colors.muted);
+      await expect(housingStats.locator(".stats-track > div")).toHaveCSS("background-color", accent);
     });
   }
 }
@@ -193,8 +188,8 @@ test("explicit Light keeps light Category colors with a dark system preference",
   await page.addInitScript(() => localStorage.setItem("theme-preference", "light"));
   await page.goto("/");
   const housing = page.locator(".category").filter({ hasText: "Housing" });
-  await expect(housing.locator(".dot")).toHaveCSS("background-color", "rgb(47, 120, 188)");
-  await expect(housing.locator(".category-amount")).toHaveCSS("color", "rgb(42, 88, 153)");
+  await expect(housing.locator(".category-icon")).toHaveCSS("color", "rgb(0, 107, 95)");
+  await expect(housing.locator(".category-amount")).toHaveCSS("color", "rgb(20, 45, 50)");
 });
 
 test("browser chrome keeps the Settings theme through route navigation and reload", async ({ page }) => {
@@ -205,22 +200,22 @@ test("browser chrome keeps the Settings theme through route navigation and reloa
 
   await page.emulateMedia({ colorScheme: "dark" });
   await page.goto("/");
-  await expect.poll(themeColor).toBe("#000000");
+  await expect.poll(themeColor).toBe("#142d32");
 
   await page.getByRole("button", { name: "Settings", exact: true }).click();
   const settings = page.getByRole("dialog", { name: "Settings" });
   await settings.getByRole("radio", { name: "Light", exact: true }).click();
-  await expect.poll(themeColor).toBe("#f4f5f6");
+  await expect.poll(themeColor).toBe("#f3f6f6");
   await settings.getByRole("button", { name: "Close settings" }).click();
 
   await page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Entries" }).click();
   await expect(page.getByRole("button", { name: /Choose week/ })).toBeVisible();
-  await expect.poll(themeColor).toBe("#f4f5f6");
+  await expect.poll(themeColor).toBe("#f3f6f6");
   await page.reload();
-  await expect.poll(themeColor).toBe("#f4f5f6");
+  await expect.poll(themeColor).toBe("#f3f6f6");
 
   await page.getByRole("button", { name: "Settings", exact: true }).click();
   await expect(page.locator("#app-theme-color")).toHaveCount(1);
   await settings.getByRole("radio", { name: "System", exact: true }).click();
-  await expect.poll(themeColor).toBe("#000000");
+  await expect.poll(themeColor).toBe("#142d32");
 });

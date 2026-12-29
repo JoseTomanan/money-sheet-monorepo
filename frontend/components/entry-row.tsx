@@ -14,22 +14,19 @@ export function EntryRow({
   position: SplitPosition;
   currency: string;
 }) {
-  const style = resolveCategoryStyle(entry.mainCategory);
-  const colors = {
-    "--row-color": style.color,
-    "--row-dark-color": style.darkColor,
-    "--row-dot": style.dot,
-    "--row-dark-dot": style.darkDot,
-  } as React.CSSProperties;
+  const category = resolveCategoryStyle(entry.mainCategory);
+
   return (
     <div
       className="entry"
-      style={colors}
       data-group={position.inGroup || undefined}
       data-first={position.isFirst || undefined}
       data-last={position.isLast || undefined}
     >
-      <span className="entry-date">{fmtDateShort(entry.date)}</span>
+      <span className="entry-meta">
+        <span className="entry-date">{fmtDateShort(entry.date)}</span>
+        <span className="entry-category" aria-hidden="true">{category.label}</span>
+      </span>
       {entry.direction === "O" && <span className="entry-stripe" aria-hidden="true" />}
       <div
         className={
