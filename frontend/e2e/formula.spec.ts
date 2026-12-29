@@ -260,6 +260,23 @@ test.describe("mobile Amount symbols", () => {
     await expectDockedAmount(amount, strip, 534);
   });
 
+  test("docks symbols when Safari includes browser controls in innerHeight", async ({ page }) => {
+    const draft = page.getByRole("dialog", { name: "Add entry" });
+    const amount = draft.getByLabel("Amount", { exact: true });
+    const strip = draft.getByRole("group", { name: "Amount symbols" });
+    await amount.tap();
+    await page.evaluate(() => {
+      const viewport = window.visualViewport!;
+      Object.defineProperty(window, "innerHeight", { value: 944 });
+      Object.defineProperties(viewport, {
+        height: { value: 434 },
+        offsetTop: { value: 45 },
+      });
+      viewport.dispatchEvent(new Event("resize"));
+    });
+    await expectDockedAmount(amount, strip, 479, 45);
+  });
+
   test("keeps symbols hidden during hardware input, ordinary resize and zoom", async ({ page }) => {
     const draft = page.getByRole("dialog", { name: "Add entry" });
     const amount = draft.getByLabel("Amount", { exact: true });

@@ -36,26 +36,29 @@ export function useAmountKeyboard(enabled: boolean, focused: boolean) {
     }
     if (!viewport) return;
     let restingWidth = window.innerWidth;
-    let restingHeight = window.innerHeight;
+    let restingHeight = document.documentElement.clientHeight;
     let dismissalTimer: number | undefined;
     const update = () => {
-      const { innerWidth, innerHeight } = window;
+      const { innerWidth } = window;
+      // Fixed sheets use the layout viewport. Safari's innerHeight can include
+      // browser controls that sit outside it when the keyboard is open.
+      const layoutHeight = document.documentElement.clientHeight;
       const { height, offsetTop, scale } = viewport;
       if (!Number.isFinite(height) || height <= 0 || !Number.isFinite(offsetTop)) return;
 
       window.clearTimeout(dismissalTimer);
       const widthChanged = innerWidth !== restingWidth;
-      const visualShrinkage = innerHeight - height;
+      const visualShrinkage = layoutHeight - height;
       if (scale === 1 && (widthChanged || (!isEditable(document.activeElement) && visualShrinkage <= visualKeyboardThreshold))) {
         restingWidth = innerWidth;
-        restingHeight = innerHeight;
+        restingHeight = layoutHeight;
       }
       const editing = session.current;
       if (!editing) return;
 
       // With resizes-content both viewports shrink. Compare with the layout
       // before editing, but derive placement from the current visual viewport.
-      const layoutShrinkage = restingHeight - innerHeight;
+      const layoutShrinkage = restingHeight - layoutHeight;
       if (scale === 1 && (visualShrinkage > visualKeyboardThreshold || layoutShrinkage > layoutKeyboardThreshold)) {
         editing.measured = true;
         setKeyboard({ bottom: Math.max(0, visualShrinkage - offsetTop), height });
@@ -68,7 +71,7 @@ export function useAmountKeyboard(enabled: boolean, focused: boolean) {
         dismissalTimer = window.setTimeout(() => {
           if (session.current !== editing) return;
           editing.measured = false;
-          restingHeight = innerHeight;
+          restingHeight = layoutHeight;
           setKeyboard(null);
         }, dismissalDelay);
         return;
