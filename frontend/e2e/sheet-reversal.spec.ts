@@ -7,6 +7,10 @@ for (const width of [390, 1280]) {
       const height = 844;
       await page.setViewportSize({ width, height });
       await page.emulateMedia({ reducedMotion: "no-preference" });
+      if (kind === "bulk") {
+        // Mock entries are generated relative to today. Keep them in the selected week.
+        await page.clock.setFixedTime(new Date("2026-12-03T12:00:00"));
+      }
       await page.goto(kind === "settings" ? "/" : "/entries/?week=2026-11-29");
       const selector = kind === "settings" ? ".settings-sheet" : ".bulk-confirm";
       const backdrop = kind === "settings" ? ".settings-sheet-overlay" : ".bulk-confirm-overlay";
