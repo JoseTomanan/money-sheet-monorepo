@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
+import "@fontsource-variable/inter";
 import "./globals.css";
 import { Shell } from "../components/shell";
 import { storageKey } from "../lib/storage-key";
@@ -9,13 +10,16 @@ const chromeColors = { light: "#f4f5f6", dark: "#000000" };
 const robotoMono = localFont({
   src: "./RobotoMono-VariableFont_wght.woff2",
   weight: "100 700",
-  display: "optional",
+  display: "swap",
   adjustFontFallback: false,
   variable: "--font-roboto-mono",
 });
 
 // Apply saved browser preferences before hydration and the first paint.
 const shellPreferences = `
+if (navigator.platform.startsWith('Win')) {
+  document.documentElement.setAttribute('data-windows', '');
+}
 try {
   var theme = localStorage.getItem('theme-preference');
   var explicitTheme = theme === 'light' || theme === 'dark';
