@@ -1,5 +1,5 @@
 "use client";
-import Link from "next/link";
+import { IntentLink } from "./intent-link";
 import { ChevronRight } from "lucide-react";
 import { Icon } from "./ui/icon";
 import { useFinancial } from "../lib/financial";
@@ -108,9 +108,9 @@ export function Home() {
             <h2>
               Latest · {date ? `${dayOfWeek(date)}, ${fmtDate(date)}` : "Today"}
             </h2>
-            <Link href={entriesHref}>All entries <Icon glyph={ChevronRight} size="inline" /></Link>
+            <IntentLink href={entriesHref}>All entries <Icon glyph={ChevronRight} size="inline" /></IntentLink>
           </div>
-          <Link href={entriesHref} className="latest-link" aria-label="Go to entries">
+          <IntentLink href={entriesHref} className="latest-link" aria-label="Go to entries">
             <div className="entries latest-card row-group">
               {recent.length ? (
                 recent.map((entry, i) => (
@@ -125,12 +125,12 @@ export function Home() {
                 <p className="empty">No entries yet.</p>
               )}
             </div>
-          </Link>
+          </IntentLink>
         </div>
         <section className="categories">
           <div className="section-heading">
             <h2>By category</h2>
-            <Link href="/summary/">See all <Icon glyph={ChevronRight} size="inline" /></Link>
+            <IntentLink href="/summary/">See all <Icon glyph={ChevronRight} size="inline" /></IntentLink>
           </div>
           <div className="home-category-rail">
             <div className="category-list">

@@ -13,6 +13,7 @@ export function SummaryFeature() {
           group: "Navigation",
           label: "Summary",
           keywords: ["go", "budgets", "statistics"],
+          prefetch: () => router.prefetch("/summary/"),
           run: () => router.push("/summary/"),
         },
       ]),

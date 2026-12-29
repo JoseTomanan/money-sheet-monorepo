@@ -137,6 +137,23 @@ it("deleting the first Entry preserves D2 and clears only the final managed cell
   expect(cells[2]).toEqual(Array(8).fill(""));
 });
 
+it("reads, edits, deletes and inserts across blank rows left in the grid", () => {
+  const blank = Array(8).fill("");
+  const { repo, cells } = sheetFixture([
+    blank, entry("2026-09-15", 1), blank, blank, entry("2026-09-17", 2),
+  ]);
+  const positions = () => listEntries(repo, String).map(({ id, row }) => [id, row]);
+  expect(positions()).toEqual([[1, 3], [2, 6]]);
+  expect(patchEntry(repo, 2, { description: "Edited" }, String)).toBe(true);
+  expect(removeEntry(repo, 1)).toBe(true);
+  expect(positions()).toEqual([[2, 5]]);
+  expect(insertEntry(repo, payload("2026-09-16"))).toMatchObject({ id: 3, row: 5 });
+  expect(listEntries(repo, String)[1]).toMatchObject({ id: 2, description: "Edited", row: 6 });
+  expect(insertEntry(repo, payload("2026-09-18"))).toMatchObject({ id: 4, row: 7 });
+  expect(positions()).toEqual([[3, 5], [2, 6], [4, 7]]);
+  expect(cells[1][2]).toBe(formula);
+});
+
 it("moving an Entry out of and back into row 2 preserves formula, IDs and Mutation IDs", () => {
   const { repo, cells } = sheetFixture();
   expect(patchEntry(repo, 1, { date: "2026-09-18" }, String)).toBe(true);
@@ -166,6 +183,15 @@ it("week separators use the same D-safe insertion and preserve Entry formatting"
   expect(styles[2][3]).toBe("entry-style");
   applyRowVisibilityForActiveSheet();
   expect(repo.readRows().map((r) => r[6])).toEqual(["", 1, 2]);
+});
+
+it("recognizes a week heading across consecutive blank rows", () => {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date("2026-09-18T12:00:00Z"));
+  const heading = ["2026-09-13", "", "", "SEP 13-19", "", "", "", ""];
+  const { repo } = sheetFixture([heading, Array(8).fill(""), Array(8).fill(""), entry("2026-09-15", 1)]);
+  applyRowVisibilityForActiveSheet();
+  expect(listEntries(repo, String)).toMatchObject([{ id: 1, row: 5 }]);
 });
 
 it("grows a full grid only at the bottom before copying managed cells", () => {

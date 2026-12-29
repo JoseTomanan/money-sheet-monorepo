@@ -54,8 +54,8 @@ function weekStartOfRow(row: VisibilityRow): string | null {
 }
 
 /**
- * Finds current or completed weeks whose first Entry is not immediately
- * preceded by that week's separator. Descending sheet-row order lets callers
+ * Finds current or completed weeks whose first Entry lacks a preceding
+ * separator for that week, ignoring blank slots. Descending sheet-row order lets callers
  * apply every plan to the same snapshot without adjusting later coordinates
  * after an insert.
  */
@@ -80,15 +80,12 @@ export function planMissingSeparators(
 
   return [...firstEntryIndexByWeek]
     .flatMap(([weekStart, index]): SeparatorInsertion[] => {
-      const above = rows[index - 1];
-      const aboveDate = above
-        ? dateStringOf(above.date)
-        : null;
-      if (
-        above
-        && above.separator
-        && aboveDate === weekStart
-      ) return [];
+      let previous = index - 1;
+      while (previous >= 0 && rows[previous].separator && !rows[previous].date) {
+        previous--;
+      }
+      const above = rows[previous];
+      if (above?.separator && above.date === weekStart) return [];
       return [{
         sheetRow: rows[index].sheetRow,
         weekStart,
