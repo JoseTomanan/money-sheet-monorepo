@@ -145,29 +145,39 @@
 .amount-symbol-strip {
   display: flex;
   flex: none;
-  gap: 3px;
+  gap: 6px;
   overflow-x: auto;
-  padding: 4px;
+  padding: 6px 8px 8px;
   border-top: 1px solid var(--border);
-  background: var(--sheet-surface);
+  background: var(--muted);
   scrollbar-width: none;
-  touch-action: pan-x;
+  overscroll-behavior-x: contain;
 }
 
 .amount-symbol-strip button {
-  flex: 1 0 auto;
-  min-width: 29px;
+  /* Leave part of the next symbol visible on phone widths. */
+  flex: 1 0 max(44px, calc(100% / 7.5 - 6px));
   min-height: 44px;
-  padding-inline: 4px;
+  padding-inline: 2px;
   border: 0;
-  border-radius: 6px;
+  border-radius: 10px;
   background: var(--card);
   color: var(--foreground);
-  font: inherit;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 12%);
+  font-size: 1.25rem;
+  font-weight: 500;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
 }
 
-.amount-symbol-strip button:active { background: var(--muted); }
-.amount-symbol-strip[data-active="false"] { visibility: hidden; }
+.amount-symbol-strip .amount-word-key {
+  flex-basis: 60px;
+  font-size: .875rem;
+  font-weight: 600;
+}
+.amount-symbol-strip button:active { filter: brightness(.82); }
 
 .entry-amount-preview,
 .entry-remainder-links { color: var(--muted-foreground); font-size: 14px; }

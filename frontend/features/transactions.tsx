@@ -264,9 +264,24 @@ function EntryForm({
   const rail = useRef<HTMLDivElement>(null);
   const legAmounts = useRef<(HTMLInputElement | null)[]>([]);
   const [activeAmount, setActiveAmount] = useState<number | null>(null);
-  const { keyboard: keyboardViewport, prepareForAmount } = useAmountKeyboard(!preview, activeAmount !== null);
-  const amountKeyboard = keyboardViewport === "unmeasured" ? null : keyboardViewport;
+  const { keyboard: amountKeyboard, prepareForAmount } = useAmountKeyboard(!preview, activeAmount !== null);
   const keyboardOpen = amountKeyboard !== null;
+  function canToggleRemainder(index: number) {
+    return entry ? !!entry.remainder : index > 0 && index === form.split.legs.length - 1;
+  }
+  const amountBeforeRemainder = useRef("");
+  const savedLinks = useRef(form.split.legs[0].remainder?.linkedIds);
+  function toggleRemainder(index: number) {
+    const leg = form.split.legs[index];
+    if (leg.remainder) savedLinks.current = leg.remainder.linkedIds;
+    else amountBeforeRemainder.current = leg.amount;
+    update(() => form.updateLeg(index, {
+      amount: leg.remainder ? String(form.previewAmount(index) ?? entry?.amount ?? amountBeforeRemainder.current)
+        : entry?.remainder ? String(entry.remainder.total) : "",
+      remainder: leg.remainder ? undefined : { linkedIds: savedLinks.current },
+      error: undefined,
+    }));
+  }
   const keyboardBottom = amountKeyboard?.bottom;
   const keyboardHeight = amountKeyboard?.height;
   useEffect(() => {
@@ -280,7 +295,8 @@ function EntryForm({
     if (!input) return;
     const start = input.selectionStart ?? input.value.length;
     const end = input.selectionEnd ?? start;
-    const inserted = symbol === "SUM" ? (input.value ? "SUM(" : "=SUM(") : symbol;
+    const replacesAll = start === 0 && end === input.value.length;
+    const inserted = symbol === "SUM" ? (replacesAll ? "=SUM(" : "SUM(") : symbol;
     const amount = input.value.slice(0, start) + inserted + input.value.slice(end);
     flushSync(() => update(() => form.updateLeg(activeAmount, { amount, error: undefined })));
     input.focus({ preventScroll: true });
@@ -505,7 +521,6 @@ function EntryForm({
             >
               {form.split.legs.map((leg, index) => {
                 const amountPreview = form.previewAmount(index);
-                const canToggleRemainder = entry ? !!entry.remainder : multipleLegs && index === form.split.legs.length - 1;
                 return (
                 <section
                   className={`leg-panel ${splitStyles.panel}`}
@@ -516,9 +531,6 @@ function EntryForm({
                     <div className={splitStyles.legHeading}>
                       Leg {index + 1} of {form.split.legs.length}
                     </div>
-                  )}
-                  {keyboardViewport === "unmeasured" && activeAmount === index && (
-                    <AmountSymbolStrip active insert={insertAmountSymbol} />
                   )}
                   <div className="amount-value">
                     <span aria-hidden="true">
@@ -582,16 +594,12 @@ function EntryForm({
                   {amountPreview !== undefined && (
                     <output className="entry-amount-preview">= {amountPreview.toLocaleString()}</output>
                   )}
-                  {canToggleRemainder && (
+                  {canToggleRemainder(index) && (
                     <button type="button" className="entry-remainder-toggle" aria-pressed={!!leg.remainder}
-                      onClick={() => update(() => form.updateLeg(index, {
-                        amount: leg.remainder ? String(amountPreview ?? entry?.amount ?? leg.amount)
-                          : entry?.remainder ? String(entry.remainder.total) : "",
-                        remainder: leg.remainder ? undefined : entry?.remainder
-                          ? { linkedIds: entry.remainder.linkedIds.filter((id) => form.originalSplitLegs.some((item) => item.id === id)) }
-                          : {},
-                        error: undefined,
-                      }))}
+                      onPointerDown={(event) => {
+                        if (activeAmount === index) event.preventDefault();
+                      }}
+                      onClick={() => toggleRemainder(index)}
                     >
                       Remainder
                     </button>
@@ -811,7 +819,13 @@ function EntryForm({
           }}
         >
           {fields}
-          {keyboardOpen && <AmountSymbolStrip active={activeAmount !== null} insert={insertAmountSymbol} />}
+          {keyboardOpen && activeAmount !== null && (
+            <AmountSymbolStrip
+              key={legKeys[activeAmount]}
+              insert={insertAmountSymbol}
+              total={!!form.split.legs[activeAmount].remainder}
+            />
+          )}
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>
