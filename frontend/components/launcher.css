@@ -275,7 +275,7 @@
 }
 .latest-card {
   /* Keep the category list in place when a short history replaces the loading rows. */
-  min-height: 112px;
+  min-height: 98px;
   align-content: start;
 }
 .latest-card .empty {
@@ -361,7 +361,6 @@
   .home-screen .section-heading a, .home-screen .home-link-placeholder { min-height: 32px; display: flex; align-items: center; }
   .home-screen .category { min-height: 36px; padding-block: 4px; }
   .home-screen .section-heading { padding-block: 4px; }
-  .home-screen .latest-card .entry { min-height: 56px; padding-block: 4px; }
   .dock {
     border-color: var(--mobile-dock-edge, var(--dock-edge, var(--border)));
     background: color-mix(in oklab, var(--dock-surface) var(--mobile-dock-opacity, 95%), transparent);
@@ -525,7 +524,6 @@
   .home-screen .page-heading h1 { font-size: 32px; }
   .home-screen .columns { align-items: start; }
   .home-screen .hero { margin-top: 0; padding: 24px 32px; }
-  .latest-card .entry { padding: 12px 20px; min-height: 60px; }
   .home-screen .hero-amount > span { font-size: 48px; }
   .home-screen .section-heading { padding: 24px 0 12px; }
   .home-screen .section-heading h2 { font-size: 20px; }
