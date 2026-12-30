@@ -47,6 +47,7 @@
 
 
 :root {
+  --font-roboto-mono: "robotoMono";
   color-scheme: light;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --background:        #f4f4f5;
@@ -90,7 +91,7 @@
   --ring:                 var(--accent);
   --radius:               var(--radius-md);
 
-  --font-sans:    system-ui, -apple-system, sans-serif;
+  --font-sans:    -apple-system, BlinkMacSystemFont, "Inter Variable", system-ui, sans-serif;
   --font-display: var(--font-sans);
   --font-mono:    ui-monospace, var(--font-roboto-mono), monospace;
 
@@ -309,6 +310,11 @@
 }
 *, *::before, *::after {
   box-sizing: border-box;
+}
+
+/* Windows maps ui-monospace to Consolas ahead of the bundled face. */
+:root[data-windows] {
+  --font-mono: var(--font-roboto-mono), ui-monospace, monospace;
 }
 
 html, body {
