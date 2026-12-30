@@ -1,12 +1,34 @@
 import { test, expect } from "@playwright/test";
 
-test("Home hero has the reference light surface and inset highlight", async ({ page }) => {
+test("Home uses a solid balance surface with high contrast text", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "light" });
   await page.goto("/");
   const hero = page.locator(".hero").filter({ hasText: "On hand" });
   await expect(hero).toBeVisible();
-  await expect(hero).toHaveCSS("box-shadow", /inset/);
+  await expect(hero).toHaveCSS("background-image", "none");
+  await expect(hero).toHaveCSS("background-color", "rgb(24, 24, 27)");
+  await expect(hero).toHaveCSS("color", "rgb(255, 255, 255)");
 });
+
+for (const width of [390, 1280]) {
+  test(`Home shows one category column and recent entries at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.clock.setFixedTime(new Date("2026-12-03T12:00:00"));
+    await page.goto("/");
+    await expect(page.getByRole("heading", { name: "Recent entries" })).toBeVisible();
+    await expect(page.locator(".latest-card .entry")).toHaveCount(width < 1024 ? 2 : 4);
+    const categories = page.locator(".category-list .category");
+    await expect(categories).toHaveCount(7);
+    const rows = await categories.evaluateAll((items) =>
+      items.map((item) => item.getBoundingClientRect().toJSON()),
+    );
+    for (const [index, row] of rows.entries()) {
+      expect(row.left).toBe(rows[0].left);
+      expect(row.right).toBeLessThanOrEqual(width);
+      if (index > 0) expect(row.top).toBeGreaterThanOrEqual(rows[index - 1].bottom);
+    }
+  });
+}
 
 test("static Home loads shared Mock fixtures without GAS and preserves Svelte data", async ({
   page,

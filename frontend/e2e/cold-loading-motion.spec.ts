@@ -4,7 +4,7 @@ import { interceptGas, seedConnection } from "./gas-fixture";
 test.use({ timezoneId: "Asia/Manila" });
 
 const routes = [
-  { path: "/", heading: "Hi!" },
+  { path: "/", heading: "Overview" },
   { path: "/entries/?week=2026-11-29", heading: "Entries" },
   { path: "/summary/", heading: "Summary" },
 ];
@@ -86,13 +86,13 @@ for (const width of [390, 1280]) {
         const regions = [
           ".topbar", ".home .page-heading", ".home .hero", ".home .hero-amount",
           ".home .section-heading", ".home .latest-card .entry:first-child",
-          ".home .latest-card .entry:last-child",
+          ".home .latest-card .entry:nth-child(2)",
           ".home .categories .section-heading", ".home .category-list", ".home .category",
           ".home .category:last-child",
         ];
         const before = await measureLayout(page, regions);
         entries.resolve();
-        await expect(page.getByRole("heading", { name: "Hi!" })).toBeVisible();
+        await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
         await expect(loading).toHaveCount(0);
         expect(await measureLayout(page, regions)).toEqual(before);
       } finally {
