@@ -11,6 +11,12 @@ for (const scheme of ["light", "dark"] as const) {
     await expect(hero).toHaveCSS("box-shadow", /rgba?\(/);
     await expect(hero).toHaveCSS("background-color", scheme === "dark" ? "rgb(28, 28, 28)" : "rgb(255, 255, 255)");
     await expect(hero).toHaveCSS("color", scheme === "dark" ? "rgb(242, 242, 242)" : "rgb(24, 24, 27)");
+    const balance = hero.locator(".hero-amount > span");
+    await balance.evaluate((element) => element.classList.add("home-money-negative"));
+    await expect(balance).toHaveCSS(
+      "color",
+      scheme === "dark" ? "rgba(233, 158, 147, 0.9)" : "rgb(193, 74, 50)",
+    );
   });
 }
 

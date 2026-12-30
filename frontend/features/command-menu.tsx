@@ -1,4 +1,5 @@
 "use client";
+import { prefetchOnIntent } from "../lib/prefetch";
 import { X } from "lucide-react";
 import { Icon } from "../components/ui/icon";
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
@@ -122,6 +123,7 @@ export function CommandMenu({ close }: { close: () => void }) {
                           disabled={disabled}
                           aria-label={command.label}
                           aria-describedby={reason ? `command-reason-${command.id}` : undefined}
+                          {...prefetchOnIntent(disabled ? undefined : command.prefetch)}
                           onMouseDown={(event) => event.preventDefault()}
                           onClickCapture={(event) => {
                             activation.current = event.detail > 0 ? "pointer" : "keyboard";

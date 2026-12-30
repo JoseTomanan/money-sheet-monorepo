@@ -1,5 +1,5 @@
 "use client";
-import Link from "next/link";
+import { IntentLink } from "./intent-link";
 import { ChevronRight, Wallet } from "lucide-react";
 import { Icon } from "./ui/icon";
 import { useDesktopLayout } from "../lib/use-desktop-layout";
@@ -72,7 +72,7 @@ export function Home() {
                   </div>
                 </div>
               ))}
-            </div>
+              </div>
           </section>
         </div>
       </div>
@@ -107,9 +107,9 @@ export function Home() {
           </section>
           <div className="section-heading">
             <h2>Recent entries</h2>
-            <Link href={entriesHref}>All entries <Icon glyph={ChevronRight} size="inline" /></Link>
+            <IntentLink href={entriesHref}>All entries <Icon glyph={ChevronRight} size="inline" /></IntentLink>
           </div>
-          <Link href={entriesHref} className="latest-link" aria-label="Go to entries">
+          <IntentLink href={entriesHref} className="latest-link" aria-label="Go to entries">
             <div className="entries latest-card row-group">
               {recent.length ? (
                 recent.map((entry, i) => (
@@ -124,12 +124,12 @@ export function Home() {
                 <p className="empty">No entries yet.</p>
               )}
             </div>
-          </Link>
+          </IntentLink>
         </div>
         <section className="categories">
           <div className="section-heading">
             <h2>By category</h2>
-            <Link href="/summary/">See all <Icon glyph={ChevronRight} size="inline" /></Link>
+            <IntentLink href="/summary/">See all <Icon glyph={ChevronRight} size="inline" /></IntentLink>
           </div>
           <div className="category-list row-group">
             {CATEGORY_ORDER.map((key) => {
