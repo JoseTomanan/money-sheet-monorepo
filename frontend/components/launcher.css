@@ -215,17 +215,13 @@
   letter-spacing: -.5px;
 }
 .home-screen .hero {
-  background: var(--foreground);
-  color: var(--card);
+  background: var(--card);
+  box-shadow: var(--shadow-card);
+  color: var(--card-foreground);
   padding: 20px 24px;
   min-height: 0;
   overflow: hidden;
   border-radius: var(--radius-lg);
-}
-/* Keep the balance distinct from the canvas in the dark theme. */
-.theme-dark .home-screen .hero { background: var(--card); color: var(--foreground); }
-@media (prefers-color-scheme: dark) {
-  :root:not(.theme-light) .home-screen .hero { background: var(--card); color: var(--foreground); }
 }
 .home-screen .home-card-label {
   min-height: 28px;

@@ -1,14 +1,18 @@
 import { test, expect } from "@playwright/test";
 
-test("Home uses a solid balance surface with high contrast text", async ({ page }) => {
-  await page.emulateMedia({ colorScheme: "light" });
-  await page.goto("/");
-  const hero = page.locator(".hero").filter({ hasText: "On hand" });
-  await expect(hero).toBeVisible();
-  await expect(hero).toHaveCSS("background-image", "none");
-  await expect(hero).toHaveCSS("background-color", "rgb(24, 24, 27)");
-  await expect(hero).toHaveCSS("color", "rgb(255, 255, 255)");
-});
+for (const scheme of ["light", "dark"] as const) {
+  test(`Home uses a matching balance card in ${scheme} mode`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.goto("/");
+    const hero = page.locator(".hero").filter({ hasText: "On hand" });
+    await expect(hero).toBeVisible();
+    await expect(hero).toHaveCSS("background-image", "none");
+    await expect(hero).toHaveCSS("border-width", "0px");
+    await expect(hero).toHaveCSS("box-shadow", /rgba?\(/);
+    await expect(hero).toHaveCSS("background-color", scheme === "dark" ? "rgb(28, 28, 28)" : "rgb(255, 255, 255)");
+    await expect(hero).toHaveCSS("color", scheme === "dark" ? "rgb(242, 242, 242)" : "rgb(24, 24, 27)");
+  });
+}
 
 for (const width of [390, 1280]) {
   test(`Home shows one category column and recent entries at ${width}px`, async ({ page }) => {
