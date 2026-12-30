@@ -29,7 +29,7 @@ for (const width of [390, 1280]) {
       }, preference);
       await page.goto("/");
 
-      const { palette, selectedSidebar } = await page.evaluate((bases) => {
+      const { palette, selectedSidebar, warning } = await page.evaluate((bases) => {
         const sample = document.createElement("span");
         document.body.append(sample);
         const color = (value: string) => {
@@ -48,8 +48,9 @@ for (const width of [390, 1280]) {
           }];
         }));
         const selectedSidebar = color("color-mix(in oklab, var(--accent) 12%, var(--card))");
+        const warning = color("var(--destructive)");
         sample.remove();
-        return { palette: result, selectedSidebar };
+        return { palette: result, selectedSidebar, warning };
       }, approvedDarkBases);
       for (const [category, { ink, marker }] of Object.entries(palette)) {
         const label = category[0] + category.slice(1).toLowerCase();
@@ -57,7 +58,9 @@ for (const width of [390, 1280]) {
           has: page.getByText(label, { exact: true }),
         });
         await expect(budget.locator(".dot")).toHaveCSS("background-color", marker);
-        await expect(budget.locator(".category-amount")).toHaveCSS("color", ink);
+        const amount = budget.locator(".category-amount");
+        const negative = (await amount.innerText()).startsWith("-");
+        await expect(amount).toHaveCSS("color", negative ? warning : ink);
       }
       const homeStripe = page.locator(".latest-card .entry").filter({ hasText: "bon app" }).locator(".entry-stripe");
       await expect(homeStripe).toHaveCSS("background-color", palette.FOOD.marker);

@@ -333,7 +333,7 @@ export function Entries() {
           setCategory("");
         }}
       >
-        <option value="all">All</option>
+        <option value="all">{desktop ? "All directions" : "All"}</option>
         <option value="O">Outgoing</option>
         <option value="I">Incoming</option>
       </select>
@@ -381,7 +381,7 @@ export function Entries() {
           Delete
         </button>
       </div>
-      <div className="entries-heading">
+      <div className="page-heading entries-heading">
         <div className="entries-title">
           <h1>Entries</h1>
           <span className="entries-count">{entryCount.format(entries.length)}</span>

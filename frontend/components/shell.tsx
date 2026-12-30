@@ -172,6 +172,7 @@ function HeaderContext({
       </span>
     );
   }
+  if (!pathname.startsWith("/summary/")) return null;
   return (
     <IntentLink className="summary-route-link" href="/summary/" aria-label="Back to Summary">
       <Icon glyph={ChevronLeft} size="inline" />

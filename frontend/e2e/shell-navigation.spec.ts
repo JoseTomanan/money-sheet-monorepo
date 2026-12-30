@@ -129,7 +129,9 @@ for (const width of [390, 1280])
       ).toBeLessThan(2);
       if (width < 1024) {
         expect(add.x + add.width).toBeLessThanOrEqual(dock.x + dock.width + 1);
-        expect(add.y + add.height).toBeLessThan(dock.y);
+        expect(add.y).toBeGreaterThanOrEqual(dock.y);
+        expect(add.y + add.height).toBeLessThanOrEqual(dock.y + dock.height);
+        expect(add.x).toBeGreaterThanOrEqual(boxes[2].x + boxes[2].width);
       } else {
         expect(add.x).toBeGreaterThanOrEqual(dock.x);
         expect(add.x + add.width).toBeLessThanOrEqual(dock.x + dock.width + 1);
@@ -309,6 +311,29 @@ test.describe("touch controls", () => {
       await expect(dialog).toBeHidden();
       await select.tap();
       await expect(page.getByRole("checkbox").first()).toBeVisible();
+    });
+  }
+});
+
+test.describe("Small touch screens", () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 320, height: 568 } });
+
+  for (const [screen, path] of [["Home", "/"], ["Summary", "/summary/"]]) {
+    test(`${screen} scrolls when swiping up on the content`, async ({ page }) => {
+      await page.goto(path);
+      await expect(page.locator("main h1")).toHaveText(screen === "Home" ? "Overview" : screen);
+
+      const touch = await page.context().newCDPSession(page);
+      await touch.send("Input.dispatchTouchEvent", {
+        type: "touchStart", touchPoints: [{ x: 160, y: 380 }],
+      });
+      for (const y of [340, 300, 260, 220, 180, 140]) {
+        await touch.send("Input.dispatchTouchEvent", {
+          type: "touchMove", touchPoints: [{ x: 160, y }],
+        });
+      }
+      await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+      await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
     });
   }
 });

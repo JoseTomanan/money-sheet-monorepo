@@ -407,6 +407,7 @@ test("browser Back to Home does not add a week parameter", async ({ page }) => {
   await page.goto("/?view=compact");
   await page.getByRole("link", { name: "Entries", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Entries" })).toBeVisible();
+  await expect(page).toHaveURL(/\/entries\//);
   await page.goBack();
   await expect(page.getByText("On hand")).toBeVisible();
   await expect(page).toHaveURL(/\/\?view=compact$/);

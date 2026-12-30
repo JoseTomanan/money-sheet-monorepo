@@ -130,7 +130,7 @@ function MonthChangeLoading({ announce = false }: { announce?: boolean }) {
 function SummaryLoading() {
   return (
     <div className="summary-page" role="status" aria-label="Loading your money sheet">
-      <div className="summary-heading">
+      <div className="page-heading summary-heading">
         <h1 aria-hidden="true"><span className="summary-skeleton summary-title-skeleton" /></h1>
         <span className="summary-route-link summary-deeper">
           <span className="summary-skeleton summary-route-skeleton" />
@@ -187,7 +187,7 @@ export function Summary() {
       : null;
   return (
     <div className="summary-page">
-      <div className="summary-heading">
+      <div className="page-heading summary-heading">
         <h1>Summary</h1>
         <IntentLink className="summary-route-link summary-deeper" href="/summary/statistics/" aria-label="Deeper statistics">
           Deeper stats

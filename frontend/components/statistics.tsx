@@ -25,6 +25,13 @@ function StatisticsLoading() {
       </div>
       <div className="stats-columns" aria-hidden="true">
         <section>
+          <div className="summary-card stats-net stats-net-loading">
+            <div>
+              <div className="stats-secondary-label">Net over the window</div>
+              <div className="stats-verdict summary-skeleton" />
+            </div>
+            <div className="summary-skeleton" />
+          </div>
           <div className="summary-section-heading"><h2>Flow</h2></div>
           <div className="summary-card stats-flow stats-flow-loading">
             {["Incoming", "Outgoing"].map((label) => (
@@ -37,20 +44,10 @@ function StatisticsLoading() {
               </div>
             ))}
           </div>
-          <div className="summary-card stats-net stats-net-loading">
-            <div>
-              <div className="stats-secondary-label">Net over the window</div>
-              <div className="stats-verdict summary-skeleton" />
-            </div>
-            <div className="summary-skeleton" />
-          </div>
         </section>
         <section>
           <div className="summary-section-heading"><h2>Where it went</h2></div>
           <div className="summary-card stats-categories stats-categories-loading">
-            <div className="stats-distribution-container">
-              <div className="stats-empty-bar summary-skeleton" />
-            </div>
             {CATEGORY_ORDER.map((key) => (
               <div className="stats-category" key={key}>
                 <div className="stats-category-line">
@@ -71,7 +68,7 @@ export function Statistics() {
   const store = useFinancial();
   const [selected, setSelected] = useState<StatsWindow>("30d");
   const header = (
-    <div className="summary-heading">
+    <div className="page-heading summary-heading">
       <h1>Deeper stats</h1>
     </div>
   );
@@ -134,6 +131,20 @@ export function Statistics() {
       </fieldset>
       <div className="stats-columns">
         <section>
+          <div className="summary-card stats-net" data-negative={net < 0 || undefined}>
+            <div>
+              <div className="stats-secondary-label">Net over the window</div>
+              <div className={verdict ? `stats-verdict ${verdict}` : "stats-verdict"}>
+                {net > 0 ? "Grew" : net < 0 ? "Shrank" : "No change"}
+              </div>
+            </div>
+            <div className="stats-net-amount">
+              <span className={verdict}><Icon glyph={net > 0 ? ChevronUp : net < 0 ? ChevronDown : Minus} size="inline" /></span>
+              <span className="summary-money summary-total" data-negative={net < 0 || undefined}>
+                {money(totals.net)}
+              </span>
+            </div>
+          </div>
           <div className="summary-section-heading">
             <h2>Flow</h2>
           </div>
@@ -159,50 +170,17 @@ export function Statistics() {
               </div>
             ))}
           </div>
-          <div className="summary-card stats-net" data-negative={net < 0 || undefined}>
-            <div>
-              <div className="stats-secondary-label">Net over the window</div>
-              <div className={verdict ? `stats-verdict ${verdict}` : "stats-verdict"}>
-                {net > 0 ? "Grew" : net < 0 ? "Shrank" : "No change"}
-              </div>
-            </div>
-            <div className="stats-net-amount">
-              <span className={verdict}><Icon glyph={net > 0 ? ChevronUp : net < 0 ? ChevronDown : Minus} size="inline" /></span>
-              <span className="summary-money summary-total" data-negative={net < 0 || undefined}>
-                {money(totals.net)}
-              </span>
-            </div>
-          </div>
         </section>
         <section>
           <div className="summary-section-heading">
             <h2>Where it went</h2>
           </div>
           <div className="summary-card stats-categories">
-            <div className="stats-distribution-container">
-              {spendTotal > 0 ? (
-                <div className="stats-distribution">
-                  {spend.map(({ key, category, outgoing }) => (
-                    <div
-                      key={key}
-                      title={`${category.label}: ${money(outgoing)}`}
-                      style={{
-                        flexGrow: outgoing,
-                        "--category-light": category.color,
-                        "--category-dark": category.darkColor,
-                      } as React.CSSProperties}
-                    />
-                  ))}
-                </div>
-              ) : (
-                <>
-                  <div className="stats-empty-bar" />
-                  <div className="stats-no-spend">
-                    {totals.outgoing < 0 ? "Net refunds in this window." : "No spending in this window."}
-                  </div>
-                </>
-              )}
-            </div>
+            {spendTotal === 0 && (
+              <div className="stats-no-spend">
+                {totals.outgoing < 0 ? "Net refunds in this window." : "No spending in this window."}
+              </div>
+            )}
             <div className="row-group">
               {cats.map(({ key, category, outgoing }) => (
                 <div className="stats-category" key={key} data-empty={outgoing === 0 || undefined}>

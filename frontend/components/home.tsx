@@ -1,20 +1,18 @@
 "use client";
 import { IntentLink } from "./intent-link";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, Wallet } from "lucide-react";
 import { Icon } from "./ui/icon";
+import { useDesktopLayout } from "../lib/use-desktop-layout";
 import { useFinancial } from "../lib/financial";
 import { CATEGORIES, CATEGORY_ORDER } from "../lib/theme";
-import { peso, fmtDate, dayOfWeek } from "../lib/format";
-import {
-  recentForDisplay,
-  splitRunPositions,
-} from "../lib/groupEntries";
-import { latestEntryDate } from "../lib/aggregations";
+import { peso } from "../lib/format";
+import { recentForDisplay, splitRunPositions } from "../lib/groupEntries";
 import { EntryRow } from "./entry-row";
 import { LoadError } from "./financial-load-state";
 
 export function Home() {
   const store = useFinancial();
+  const desktop = useDesktopLayout();
   if (store?.error && !store.hasSnapshot)
     return (
       <LoadError title="Home" message={store.error} retry={() => void store.refreshAll()} />
@@ -31,8 +29,11 @@ export function Home() {
         </div>
         <div className="columns" key="columns">
           <div>
-            <div className="hero card-hero">
-              <div className="home-card-label"><span className="skeleton-label" /></div>
+            <div className="hero">
+              <div className="home-card-label">
+                <Icon glyph={Wallet} size="prominent" />
+                <span className="skeleton-label">On hand</span>
+              </div>
               <div className="hero-amount">
                 <span><span className="skeleton-label" /></span>
               </div>
@@ -42,7 +43,7 @@ export function Home() {
               <span className="skeleton-label home-link-placeholder" />
             </div>
             <div className="entries latest-card row-group">
-              {[88, 64].map((width) => (
+              {(desktop ? [88, 64, 108, 80] : [88, 64]).map((width) => (
                 <div className="entry" key={width}>
                   <span className="entry-date"><span className="skeleton-label" /></span>
                   <span className="entry-stripe skeleton-label" />
@@ -59,28 +60,25 @@ export function Home() {
               <h2 aria-hidden="true"><span className="skeleton-label" /></h2>
               <span className="skeleton-label home-link-placeholder" />
             </div>
-            <div className="home-category-rail">
-              <div className="category-list">
-                {CATEGORY_ORDER.map((key) => (
-                  <div className="category" key={key}>
-                    <div className="category-label">
-                      <span className="dot skeleton-label" />
-                      <span className="skeleton-label" />
-                    </div>
-                    <div className="category-amount">
-                      <span><span className="skeleton-label" /></span>
-                    </div>
+            <div className="category-list row-group">
+              {CATEGORY_ORDER.map((key) => (
+                <div className="category" key={key}>
+                  <div className="category-label">
+                    <span className="dot skeleton-label" />
+                    <span className="skeleton-label" />
                   </div>
-                ))}
+                  <div className="category-amount">
+                    <span><span className="skeleton-label" /></span>
+                  </div>
+                </div>
+              ))}
               </div>
-            </div>
           </section>
         </div>
       </div>
     );
-  const recent = recentForDisplay(store.entries, 2);
+  const recent = recentForDisplay(store.entries, desktop ? 4 : 2);
   const positions = splitRunPositions(recent);
-  const date = latestEntryDate(store.entries);
   const entriesHref = "/entries/";
   const onHand = store.homeMaster.onHand;
   const onHandAmount = peso(onHand, store.config.currency);
@@ -91,13 +89,16 @@ export function Home() {
       )}
       <div className="page-heading" key="heading">
         <h1>
-          {store.config.nickname ? <>Hi, <bdi>{store.config.nickname}</bdi>.</> : "Hi!"}
+          {store.config.nickname ? <>Hi, <bdi>{store.config.nickname}</bdi>.</> : "Overview"}
         </h1>
       </div>
       <div className="columns" key="columns">
         <div>
-          <section className="hero card-hero rounded-[var(--radius-lg)]">
-            <div className="home-card-label">On hand</div>
+          <section className="hero">
+            <div className="home-card-label">
+              <Icon glyph={Wallet} size="prominent" />
+              On hand
+            </div>
             <div className="hero-amount" data-long={onHandAmount.length >= 16 || undefined}>
               <span className={onHand < 0 ? "home-money-negative" : undefined}>
                 {onHandAmount}
@@ -105,9 +106,7 @@ export function Home() {
             </div>
           </section>
           <div className="section-heading">
-            <h2>
-              Latest · {date ? `${dayOfWeek(date)}, ${fmtDate(date)}` : "Today"}
-            </h2>
+            <h2>Recent entries</h2>
             <IntentLink href={entriesHref}>All entries <Icon glyph={ChevronRight} size="inline" /></IntentLink>
           </div>
           <IntentLink href={entriesHref} className="latest-link" aria-label="Go to entries">
@@ -132,37 +131,35 @@ export function Home() {
             <h2>By category</h2>
             <IntentLink href="/summary/">See all <Icon glyph={ChevronRight} size="inline" /></IntentLink>
           </div>
-          <div className="home-category-rail">
-            <div className="category-list">
-              {CATEGORY_ORDER.map((key) => {
-                const c = CATEGORIES[key];
-                return (
-                  <div
-                    className="category"
-                    key={key}
-                    style={
-                      {
-                        "--category-pastel": c.pastel,
-                        "--category-dot": c.dot,
-                        "--category-color": c.color,
-                        "--category-dark-dot": c.darkDot,
-                        "--category-dark-color": c.darkColor,
-                      } as React.CSSProperties
-                    }
-                  >
-                    <div className="category-label">
-                      <span className="dot" />
-                      {c.label}
-                    </div>
-                    <div className="category-amount">
-                      <span>
-                        {peso(store.homeMaster.budgets[key] ?? 0, store.config.currency)}
-                      </span>
-                    </div>
+          <div className="category-list row-group">
+            {CATEGORY_ORDER.map((key) => {
+              const category = CATEGORIES[key];
+              const balance = store.homeMaster.budgets[key] ?? 0;
+              return (
+                <div
+                  className="category"
+                  key={key}
+                  data-negative={balance < 0 || undefined}
+                  style={
+                    {
+                      "--category-pastel": category.pastel,
+                      "--category-dot": category.dot,
+                      "--category-color": category.color,
+                      "--category-dark-dot": category.darkDot,
+                      "--category-dark-color": category.darkColor,
+                    } as React.CSSProperties
+                  }
+                >
+                  <div className="category-label">
+                    <span className="dot" />
+                    {category.label}
                   </div>
-                );
-              })}
-            </div>
+                  <div className="category-amount">
+                    <span>{peso(balance, store.config.currency)}</span>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </section>
       </div>
