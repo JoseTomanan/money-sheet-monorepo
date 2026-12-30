@@ -215,7 +215,6 @@
   letter-spacing: -.5px;
 }
 .home-screen .hero {
-  border: 1px solid var(--border);
   background: var(--foreground);
   color: var(--card);
   padding: 20px 24px;
