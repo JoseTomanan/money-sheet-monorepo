@@ -458,10 +458,11 @@ input:focus-visible,
   overflow: hidden;
   background: var(--app-bg);
 }
-.entries {
+.entries,
+.category-list {
   margin: 0 16px;
-  border-radius: 18px;
-  overflow: hidden;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
 }
 .entry {
   display: flex;
@@ -482,12 +483,6 @@ input:focus-visible,
   color: var(--muted-foreground);
   font-size: 14px;
 }
-.category-list {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 4px;
-  margin-inline: 16px;
-}
 .category {
   display: flex;
   align-items: center;
@@ -495,10 +490,10 @@ input:focus-visible,
   gap: 8px;
   padding: 8px 16px;
   background: var(--category-pastel);
-  border: 1px solid color-mix(in srgb, var(--category-dot) 50%, transparent);
-  border-radius: 14px;
-  box-shadow: var(--shadow);
+  border: 1px solid color-mix(in srgb, var(--category-dot) 20%, transparent);
 }
+.category:first-child { border-top-left-radius: inherit; border-top-right-radius: inherit; }
+.category:last-child { border-bottom-left-radius: inherit; border-bottom-right-radius: inherit; }
 .category-label {
   display: flex;
   gap: 6px;
@@ -614,7 +609,7 @@ input:focus-visible,
   :root:not(.theme-light):not(.theme-dark) .category {
     --category-ink: var(--category-dark-color);
     background: var(--card);
-    border-color: var(--border);
+    border-color: color-mix(in srgb, var(--border) 55%, transparent);
   }
   :root:not(.theme-light):not(.theme-dark) .dot {
     background: var(--category-dark-dot);
@@ -623,7 +618,7 @@ input:focus-visible,
 .theme-dark .category {
   --category-ink: var(--category-dark-color);
   background: var(--card);
-  border-color: var(--border);
+  border-color: color-mix(in srgb, var(--border) 55%, transparent);
 }
 .theme-dark .dot {
   background: var(--category-dark-dot);
@@ -644,11 +639,11 @@ input:focus-visible,
     padding: 0 24px;
   }
   .hero,
-  .entries {
+  .entries,
+  .category-list {
     margin-left: 0;
     margin-right: 0;
   }
-  .category-list { margin-inline: 0; }
   .category { padding: 12px 20px; }
   .categories .section-heading {
     padding-left: 0;
@@ -688,9 +683,6 @@ input:focus-visible,
 }
 .hero-amount {
   margin-top: 8px;
-}
-.entries {
-  box-shadow: var(--shadow);
 }
 .entry-stripe {
   background: var(--row-dot);

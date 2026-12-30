@@ -60,7 +60,7 @@ export function Home() {
               <h2 aria-hidden="true"><span className="skeleton-label" /></h2>
               <span className="skeleton-label home-link-placeholder" />
             </div>
-            <div className="category-list">
+            <div className="category-list row-group">
               {CATEGORY_ORDER.map((key) => (
                 <div className="category" key={key}>
                   <div className="category-label">
@@ -131,7 +131,7 @@ export function Home() {
             <h2>By category</h2>
             <Link href="/summary/">See all <Icon glyph={ChevronRight} size="inline" /></Link>
           </div>
-          <div className="category-list">
+          <div className="category-list row-group">
             {CATEGORY_ORDER.map((key) => {
               const category = CATEGORIES[key];
               const balance = store.homeMaster.budgets[key] ?? 0;
