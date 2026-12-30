@@ -85,10 +85,10 @@ for (const width of [390, 1280]) {
         await expect(loading.getByRole("link")).toHaveCount(0);
         const regions = [
           ".topbar", ".home .page-heading", ".home .hero", ".home .hero-amount",
-          ".home .section-heading", ".home .latest-card .entry:first-child",
+          ".home .section-heading", ".home .latest-card", ".home .latest-card .entry:first-child",
           ".home .latest-card .entry:nth-child(2)",
           ".home .categories .section-heading", ".home .category-list", ".home .category",
-          ".home .category:last-child",
+          ".home .category:last-child", ".home .category-amount",
         ];
         const before = await measureLayout(page, regions);
         entries.resolve();

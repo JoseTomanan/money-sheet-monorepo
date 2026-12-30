@@ -68,7 +68,7 @@ for (const width of [390, 1280]) {
 
       await expect(page.locator("body")).toHaveCSS("background-color", background);
       await expect(page.locator(".latest-card")).toHaveCSS("background-color", background);
-      await expect(page.locator(".latest-card")).toHaveCSS("row-gap", "2px");
+      await expect(page.locator(".latest-card")).toHaveCSS("row-gap", "4px");
       await expect(page.locator(".latest-card .entry").first()).toHaveCSS("background-color", card);
       const nav = page.getByRole("navigation", { name: "Main navigation" });
       const home = nav.getByRole("link", { name: "Home" });
