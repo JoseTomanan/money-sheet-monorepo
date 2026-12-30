@@ -1,4 +1,5 @@
 "use client";
+import { prefetchOnIntent } from "../lib/prefetch";
 import { ArrowUpDown, Check, ChevronDown, Plus, Trash2 } from "lucide-react";
 import { Icon } from "./ui/icon";
 import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from "react";
@@ -14,6 +15,8 @@ import { CATEGORIES, CATEGORY_ORDER } from "../lib/theme";
 import { today } from "../lib/format";
 import { useFinancial } from "../lib/financial";
 import { eligibleBulkEntryIds, type BulkDeleteProposal } from "../lib/bulk-selection";
+import { loadEntryForm, loadDeleteEntries } from "../features/transactions";
+import { loadRedistribution } from "../features/redistribution";
 import { EntryRow } from "./entry-row";
 import { EntriesLedger } from "./entries-ledger";
 import { EntriesLoading, LoadError } from "./financial-load-state";
@@ -371,6 +374,7 @@ export function Entries() {
           ref={bulkDeleteButton}
           className="bulk-delete-action"
           disabled={!selectedIds.length}
+          {...prefetchOnIntent(loadDeleteEntries)}
           onClick={openBulkDelete}
         >
           <Icon glyph={Trash2} size="inline" />
@@ -384,6 +388,7 @@ export function Entries() {
         </div>
         <button
           className="entries-redistribute"
+          {...prefetchOnIntent(loadRedistribution)}
           disabled={store.loading}
           onClick={(e) =>
             shell.openOverlay("redistribute", e.detail > 0 ? "pointer" : "keyboard", e.currentTarget)
@@ -527,6 +532,7 @@ export function Entries() {
                         aria-checked={selectMode ? checked : undefined}
                         tabIndex={0}
                         aria-disabled={!eligible}
+                        {...prefetchOnIntent(eligible && !selectMode ? loadEntryForm : undefined)}
                         onClick={(event) => activateEntry(entry, event)}
                         onKeyDown={(e) => {
                           if (
@@ -564,6 +570,7 @@ export function Entries() {
                   "entries-add" + (entries.length && !store.error ? " entries-add-populated" : "")
                 }
                 aria-label="+ Add Entry"
+                {...prefetchOnIntent(loadEntryForm)}
                 onClick={(e) =>
                   shell.openOverlay("add-entry", undefined, e.currentTarget)
                 }

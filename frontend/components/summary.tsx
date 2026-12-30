@@ -2,7 +2,7 @@
 
 import { ChevronDown, ChevronRight, ChevronUp, Minus } from "lucide-react";
 import { Icon } from "./ui/icon";
-import Link from "next/link";
+import { IntentLink } from "./intent-link";
 import { useFinancial } from "../lib/financial";
 import { CATEGORIES, CATEGORY_ORDER } from "../lib/theme";
 import { peso } from "../lib/format";
@@ -189,10 +189,10 @@ export function Summary() {
     <div className="summary-page">
       <div className="page-heading summary-heading">
         <h1>Summary</h1>
-        <Link className="summary-route-link summary-deeper" href="/summary/statistics/" aria-label="Deeper statistics">
+        <IntentLink className="summary-route-link summary-deeper" href="/summary/statistics/" aria-label="Deeper statistics">
           Deeper stats
           <Icon glyph={ChevronRight} size="inline" />
-        </Link>
+        </IntentLink>
       </div>
       <div className="summary-columns">
         <div className="summary-card summary-list row-group">

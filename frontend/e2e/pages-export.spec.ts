@@ -51,23 +51,51 @@ test("defaults Entries to the current week at the Pages path", async ({
   await expect(weekPicker).toContainText("Nov 22");
 });
 
-test("serves the font, legacy bookmarks and nested routes at the Pages path", async ({
+test("serves both fonts, legacy bookmarks and nested routes at the Pages path", async ({
   page,
 }) => {
-  const fontResponse = page.waitForResponse((response) =>
-    response.url().endsWith(".woff2"),
-  );
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "platform", { value: "Win32" });
+  });
+  const fonts = new Set<string>();
+  page.on("response", (response) => {
+    if (response.ok() && response.url().endsWith(".woff2")) {
+      fonts.add(new URL(response.url()).pathname);
+    }
+  });
   await page.goto(`${basePath}/?keep=value#/entries/2026-12-03`);
   await expect(page).toHaveURL(
     new RegExp(`${basePath}/entries/\\?keep=value&week=2026-11-29$`),
   );
   await expect(page.getByRole("heading", { name: "Entries" })).toBeVisible();
   await expect(page.locator("[data-week-trigger]")).toContainText("Nov 29");
-  await page.evaluate(() => document.fonts.load('16px "Roboto Mono"'));
-  const font = await fontResponse;
-  expect(font.ok()).toBe(true);
-  expect(new URL(font.url()).pathname.startsWith(`${basePath}/_next/`)).toBe(
-    true,
+  const mono = await page.evaluate(() => {
+    const style = getComputedStyle(document.documentElement);
+    return {
+      stack: style.getPropertyValue("--font-mono").trim(),
+      roboto: style.getPropertyValue("--font-roboto-mono").trim(),
+    };
+  });
+  expect(mono.stack.split(",")[0]).toBe(mono.roboto);
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
+  expect([...fonts].sort()).toEqual([
+    `${basePath}/fonts/inter-core.woff2`,
+    `${basePath}/fonts/roboto-mono-core.woff2`,
+  ]);
+
+  await page.evaluate(async () => {
+    await document.fonts.load('400 16px "Inter Variable"', "Ł");
+  });
+  expect(fonts).toContain(
+    `${basePath}/fonts/inter-extended.woff2`,
+  );
+  expect(fonts.size).toBe(3);
+
+  await page.evaluate(async (family) => {
+    await document.fonts.load(`500 16px ${family}`, "Ω");
+  }, mono.roboto);
+  expect(fonts).toContain(
+    `${basePath}/fonts/roboto-mono-extended.woff2`,
   );
 
   await page.evaluate(() => {
