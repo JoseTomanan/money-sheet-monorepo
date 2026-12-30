@@ -40,8 +40,8 @@ async function holdDashboardReads(page: Page) {
       await route.fulfill({ json: { stats: {
         categoryMonthChange: [],
         spendingPace: [{ day: 1, cumulativeThisMonth: 10, cumulativeUsual: 5 }],
-        windowTotals: [],
-        windowCategorySpend: [],
+        windowTotals: [{ window: "30d", incoming: 80, outgoing: 10, net: 70 }],
+        windowCategorySpend: [{ window: "30d", category: "FOOD", outgoing: 10 }],
       } } });
       return true;
     }
@@ -135,6 +135,30 @@ for (const width of [390, 1280]) {
         stats.resolve();
       }
     });
+  });
+
+  test(`Statistics keeps card positions while loading and switching to an empty window at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    const { entries, stats } = await holdDashboardReads(page);
+    try {
+      entries.resolve();
+      await page.goto("/summary/statistics/");
+      await expect(page.locator(".stats-categories-loading")).toBeVisible();
+      const regions = [
+        ".stats-windows", ".stats-net", ".stats-flow", ".stats-categories",
+        ".stats-category:first-child", ".stats-category:last-child",
+      ];
+      const before = await measureLayout(page, regions);
+      stats.resolve();
+      await expect(page.locator(".stats-category-amount").first()).toBeVisible();
+      expect(await measureLayout(page, regions)).toEqual(before);
+      await page.getByRole("radio", { name: "3 months" }).check();
+      await expect(page.locator(".stats-no-spend")).toBeVisible();
+      expect(await measureLayout(page, regions)).toEqual(before);
+    } finally {
+      entries.resolve();
+      stats.resolve();
+    }
   });
 
   for (const { path, heading } of routes) {

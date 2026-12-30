@@ -237,7 +237,7 @@ export function Summary() {
                   ) : store.statsPending ? (
                     <MonthChangeLoading announce />
                   ) : (
-                    <span className="summary-row-unavailable">Statistics unavailable</span>
+                    <span className="summary-change summary-row-unavailable">Statistics unavailable</span>
                   )}
                 </div>
               </div>
@@ -271,7 +271,12 @@ export function Summary() {
             ) : store.statsPending ? (
               <PaceLoading announce />
             ) : (
-              <StatisticsUnavailable retry={() => void store.retrySync()} />
+              <div className="pace-chart">
+                <div className="summary-chart">
+                  <StatisticsUnavailable retry={() => void store.retrySync()} />
+                </div>
+                <div className="pace-legend pace-legend-loading" aria-hidden="true" />
+              </div>
             )}
           </div>
         </section>
