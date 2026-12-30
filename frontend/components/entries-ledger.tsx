@@ -1,7 +1,9 @@
+import { prefetchOnIntent } from "../lib/prefetch";
 import type { MouseEvent } from "react";
 import { Check } from "lucide-react";
 import type { SplitPosition } from "../lib/groupEntries";
 import type { Entry } from "../lib/types";
+import { loadEntryForm } from "../features/transactions";
 import { EntryRow } from "./entry-row";
 import { Icon } from "./ui/icon";
 
@@ -49,6 +51,7 @@ export function EntriesLedger({
                 aria-disabled={!eligible}
                 aria-description={details.join(", ")}
                 tabIndex={0}
+                {...prefetchOnIntent(eligible && !selectMode ? loadEntryForm : undefined)}
                 onClick={(event) => onEntry(entry, event)}
                 onKeyDown={(event) => {
                   if (event.key === "Enter" || event.key === " ") {

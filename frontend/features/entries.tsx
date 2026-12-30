@@ -14,6 +14,7 @@ export function EntriesFeature() {
           group: "Navigation",
           label: "Entries",
           keywords: ["go", "transactions", "week"],
+          prefetch: () => router.prefetch("/entries/"),
           run: () => router.push("/entries/"),
         },
       ]),
