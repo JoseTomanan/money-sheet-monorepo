@@ -39,7 +39,7 @@ function StatisticsLoading() {
                 <div className="flow-area summary-skeleton" />
                 <div>
                   <div className="stats-secondary-label">{label}</div>
-                  <div className="summary-skeleton" />
+                  <span className="summary-skeleton summary-value-skeleton" />
                 </div>
               </div>
             ))}
@@ -47,7 +47,7 @@ function StatisticsLoading() {
         </section>
         <section>
           <div className="summary-section-heading"><h2>Where it went</h2></div>
-          <div className="summary-card stats-categories stats-categories-loading">
+          <div className="summary-card stats-categories stats-categories-loading row-group">
             {CATEGORY_ORDER.map((key) => (
               <div className="stats-category" key={key}>
                 <div className="stats-category-line">
@@ -174,13 +174,13 @@ export function Statistics() {
         <section>
           <div className="summary-section-heading">
             <h2>Where it went</h2>
-          </div>
-          <div className="summary-card stats-categories">
             {spendTotal === 0 && (
               <div className="stats-no-spend">
                 {totals.outgoing < 0 ? "Net refunds in this window." : "No spending in this window."}
               </div>
             )}
+          </div>
+          <div className="summary-card stats-categories">
             <div className="row-group">
               {cats.map(({ key, category, outgoing }) => (
                 <div className="stats-category" key={key} data-empty={outgoing === 0 || undefined}>

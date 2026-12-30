@@ -68,7 +68,7 @@ for (const width of [390, 1280]) {
 
       await expect(page.locator("body")).toHaveCSS("background-color", background);
       await expect(page.locator(".latest-card")).toHaveCSS("background-color", background);
-      await expect(page.locator(".latest-card")).toHaveCSS("row-gap", "2px");
+      await expect(page.locator(".latest-card")).toHaveCSS("row-gap", "4px");
       await expect(page.locator(".latest-card .entry").first()).toHaveCSS("background-color", card);
       const nav = page.getByRole("navigation", { name: "Main navigation" });
       const home = nav.getByRole("link", { name: "Home" });
@@ -174,7 +174,7 @@ for (const width of [390, 1280]) {
 
       await nav.getByRole("link", { name: "Summary" }).click();
       await expect(page.locator(".summary-list")).toHaveCSS("background-color", background);
-      await expect(page.locator(".summary-list")).toHaveCSS("row-gap", "2px");
+      await expect(page.locator(".summary-list")).toHaveCSS("row-gap", "4px");
       await expect(page.locator(".summary-row").first()).toHaveCSS("background-color", card);
       await expect(page.locator(".summary-row").filter({ hasText: "Housing" }).locator(".summary-dot"))
         .toHaveCSS("background-color", palette.HOUSING.marker);
@@ -182,7 +182,7 @@ for (const width of [390, 1280]) {
       await expect(page.locator(".stats-categories")).toHaveCSS("background-color", card);
       const statsRows = page.locator(".stats-categories .row-group");
       await expect(statsRows).toHaveCSS("background-color", background);
-      await expect(statsRows).toHaveCSS("row-gap", "2px");
+      await expect(statsRows).toHaveCSS("row-gap", "4px");
       const housingStats = page.locator(".stats-category").filter({ hasText: "Housing" });
       await expect(housingStats.locator(".summary-dot")).toHaveCSS("background-color", palette.HOUSING.marker);
       await expect(housingStats.locator(".stats-track")).toHaveCSS("background-color", palette.HOUSING.soft);
