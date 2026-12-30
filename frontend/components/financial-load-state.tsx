@@ -1,4 +1,5 @@
 "use client";
+import { prefetchOnIntent } from "../lib/prefetch";
 import { useShell } from "../lib/shell-contract";
 import { useFinancial } from "../lib/financial";
 import { useDesktopLayout } from "../lib/use-desktop-layout";
@@ -93,6 +94,7 @@ export function LoadError({
           {settings && (
             <button
               className="load-error-settings"
+              {...prefetchOnIntent(settings.prefetch)}
               type="button"
               onClick={(event) => settings.run(event.detail > 0 ? "pointer" : "keyboard")}
             >

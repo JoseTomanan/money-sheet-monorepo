@@ -16,6 +16,7 @@ export type ShellCommand = {
   label: string;
   group: "Actions" | "Navigation" | "Sync";
   run: (activation: "keyboard" | "pointer") => void;
+  prefetch?: () => void;
   keywords?: string[];
   available?: boolean;
   unavailableReason?: string;

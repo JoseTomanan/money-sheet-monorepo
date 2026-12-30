@@ -1,40 +1,30 @@
 "use client";
-import { AlignLeft, ChartNoAxesColumn, ChevronLeft, ChevronUp, Eye, EyeOff, House, Settings as SettingsIcon } from "lucide-react";
+import { prefetchOnIntent } from "../lib/prefetch";
+import { AlignLeft, ChartNoAxesColumn, ChevronLeft, ChevronUp, House, Settings as SettingsIcon } from "lucide-react";
 import { Icon } from "./ui/icon";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import {
-  Sheet,
-  SheetDescription,
-  SheetOverlay,
-  SheetPanel,
-  SheetPortal,
-  SheetTitle,
-  SheetClose,
-  SheetTrigger,
-} from "./ui/sheet";
+import dynamic from "next/dynamic";
 import "./launcher.css";
-import Link from "next/link";
+import { IntentLink } from "./intent-link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   FinancialProvider,
   useConnectionEnvironment,
   useFinancial,
 } from "../lib/financial";
-import { RealAdapter, userMessage } from "../lib/adapter-real";
 import { ShellProvider, useShell } from "../lib/shell-contract";
 import { legacyRouteHref } from "../lib/routing.mjs";
 import { storageKey } from "../lib/storage-key";
 import { pressFeedback } from "../lib/pressFeedback";
-import { captureSheetExit } from "../lib/sheet-exit";
 import { FeatureWiring } from "./feature-wiring";
 import { AddEntryButton, CommandMenuButton } from "../features/transactions";
 import { SyncStatus } from "./sync-status";
-import { HelpButton, useCharacterShortcuts } from "../features/shortcuts";
-import "./settings.css";
+import { HelpButton } from "../features/shortcuts";
 import { useDesktopLayout } from "../lib/use-desktop-layout";
 
-type Preference = "system" | "light" | "dark";
+const loadSettings = () => import("./settings-sheet");
+const SettingsSheet = dynamic(loadSettings);
 
 const pressControls =
   'button, a[href^="/"], [data-entry-row], [role="option"], label:has(> input:is([type="checkbox"], [type="radio"]):enabled)';
@@ -46,30 +36,25 @@ function SettingsPanel({
   desktop: boolean;
   desktopSlot: HTMLDivElement | null;
 }) {
-  const returnFocus = useRef<HTMLElement | null>(null);
-  const panel = useRef<HTMLDivElement>(null);
-  const overlay = useRef<HTMLDivElement>(null);
+  const [opener, setOpener] = useState<{
+    target: HTMLElement | null;
+    pointer: boolean;
+  } | null>(null);
   const { setExternalOverlay, registerCommands } = useShell();
   const env = useConnectionEnvironment();
   const financial = useFinancial();
-  const [open, setOpen] = useState(false);
-  const [motion, setMotion] = useState(false);
-  const pointer = useRef(false);
   const gate =
     !!env &&
     !env.connections.connection.current &&
     !env.connections.mockMode.current;
-  const [gasUrl, setGasUrl] = useState("");
-  const [secret, setSecret] = useState("");
-  const [showSecret, setShowSecret] = useState(false);
-  const [error, setError] = useState("");
-  const [saving, setSaving] = useState(false);
-  const [copied, setCopied] = useState(false);
-  const [shortcutsEnabled, setShortcutsEnabled] = useCharacterShortcuts();
+  function showSettings(pointer: boolean, target = document.activeElement) {
+    setOpener({ target: target instanceof HTMLElement ? target : null, pointer });
+    setExternalOverlay("settings");
+  }
   useEffect(() => {
     if (gate) setExternalOverlay("settings");
-    else if (!open) setExternalOverlay(null);
-  }, [gate, open, setExternalOverlay]);
+    else if (!opener) setExternalOverlay(null);
+  }, [gate, opener, setExternalOverlay]);
   useEffect(
     () =>
       registerCommands("settings-sync", [
@@ -78,17 +63,8 @@ function SettingsPanel({
           group: "Actions",
           label: "Settings",
           keywords: ["connection", "theme", "keyboard"],
-          run: (activation) => {
-            returnFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-            setGasUrl(env?.connections.connection.current?.gasUrl ?? "");
-            setSecret(env?.connections.connection.current?.apiSecret ?? "");
-            setError("");
-            setShowSecret(false);
-            pointer.current = activation === "pointer";
-            setMotion(pointer.current);
-            setOpen(true);
-            setExternalOverlay("settings");
-          },
+          prefetch: loadSettings,
+          run: (activation) => showSettings(activation === "pointer"),
         },
         {
           id: "sync",
@@ -110,316 +86,38 @@ function SettingsPanel({
       financial?.syncStatus.action,
     ],
   );
-  async function save() {
-    if (saving || !gasUrl.trim() || !secret.trim()) return;
-    setSaving(true);
-    setError("");
-    try {
-      const url = gasUrl.trim(),
-        key = secret.trim();
-      await new RealAdapter(() => null).validateConnection(url, key);
-      env?.connections.setConnection({ gasUrl: url, apiSecret: key });
-      if (pointer.current && !gate) captureSheetExit(panel.current, overlay.current);
-      setMotion(pointer.current);
-      setOpen(false);
-      setExternalOverlay(null);
-    } catch (cause) {
-      setError(userMessage(cause));
-    } finally {
-      setSaving(false);
-    }
-  }
-  const [preference, setPreference] = useState<Preference>("system");
-  useEffect(() => {
-    const value = localStorage.getItem("theme-preference");
-    if (value === "light" || value === "dark") setPreference(value);
-  }, []);
-  function choose(value: Preference) {
-    setPreference(value);
-    localStorage.setItem("theme-preference", value);
-    document.documentElement.classList.toggle("theme-dark", value === "dark");
-    document.documentElement.classList.toggle("theme-light", value === "light");
-    const chrome = document.querySelector<HTMLMetaElement>("#app-theme-color");
-    if (chrome) {
-      chrome.content = getComputedStyle(document.documentElement).getPropertyValue("--app-bg").trim();
-      chrome.media = value === "system" ? "not all" : "all";
-    }
-  }
   const trigger = (
-    <SheetTrigger asChild>
-      <button
-        className={desktop ? "sidebar-settings" : "icon-button header-settings"}
-        aria-label="Settings"
-        onClick={(event) => { pointer.current = event.detail > 0; }}
-      >
-        <Icon glyph={SettingsIcon} />
-        <span>Settings</span>
-      </button>
-    </SheetTrigger>
+    <button
+      className={desktop ? "sidebar-settings" : "icon-button header-settings"}
+      aria-label="Settings"
+      aria-haspopup="dialog"
+      aria-expanded={gate || !!opener}
+      {...prefetchOnIntent(loadSettings)}
+      onClick={(event) => showSettings(event.detail > 0, event.currentTarget)}
+    >
+      <Icon glyph={SettingsIcon} />
+      <span>Settings</span>
+    </button>
   );
   return (
-    <Sheet
-      open={gate || open}
-      onOpenChange={(open) => {
-        if (gate && !open) return;
-        if (!open && pointer.current) captureSheetExit(panel.current, overlay.current);
-        setMotion(pointer.current);
-        setOpen(open);
-        setExternalOverlay(open ? "settings" : null);
-        if (open) {
-          setShowSecret(false);
-          setGasUrl(env?.connections.connection.current?.gasUrl ?? "");
-          setSecret(env?.connections.connection.current?.apiSecret ?? "");
-          setError("");
-        }
-      }}
-    >
+    <>
       {desktop ? desktopSlot && createPortal(trigger, desktopSlot) : trigger}
-      <SheetPortal>
-        <SheetOverlay
-          ref={overlay}
-          className={`overlay ${gate ? "settings-gate-overlay" : "overlay--sheet settings-sheet-overlay"}`}
-          data-settings-motion={motion && !gate ? "" : undefined}
+      {(gate || opener) && (
+        <SettingsSheet
+          desktop={desktop}
+          gate={gate}
+          pointerOpened={opener?.pointer ?? false}
+          returnFocus={opener?.target ?? null}
+          afterClose={() => {
+            setOpener(null);
+            setExternalOverlay(null);
+          }}
         />
-        <SheetPanel
-          ref={panel}
-          className={`settings-panel ${gate ? "settings-gate" : `settings-sheet ${desktop ? "modal-dialog" : "sheet-surface"}`}`}
-          data-settings-motion={motion && !gate ? "" : undefined}
-          onClickCapture={(event) => { pointer.current = event.detail > 0; }}
-          onPointerDownOutside={() => { pointer.current = true; }}
-          onEscapeKeyDown={() => { pointer.current = false; }}
-          onOpenAutoFocus={(event) => {
-            if (gate) {
-              event.preventDefault();
-              (event.currentTarget as HTMLElement).focus();
-            }
-          }}
-          onCloseAutoFocus={(event) => {
-            const target = returnFocus.current;
-            returnFocus.current = null;
-            if (target?.isConnected && target !== document.body) {
-              event.preventDefault();
-              target.focus({ preventScroll: true });
-            }
-          }}
-        >
-          {gate ? (
-            <div className="settings-gate-header">
-              <div className="settings-wordmark">
-                <span aria-hidden="true">🌻</span>
-                <span>I/O money</span>
-              </div>
-              <SheetTitle asChild>
-                <h1>Connect your spreadsheet</h1>
-              </SheetTitle>
-              <SheetDescription className="settings-gate-intro">
-                Follow these steps to get started:
-              </SheetDescription>
-              <ol className="settings-steps" role="list">
-                <li>
-                  <span aria-hidden="true">1.</span>
-                  <span>
-                    <a href="https://docs.google.com/spreadsheets/d/1dW0X378z9MXCqZ9YK2oxCqk3FjX6TUP2h7yLSdjmd6g/template/preview" target="_blank" rel="noopener noreferrer">Copy the template</a>
-                    {" — opens a pre-configured Google Sheet with the script included."}
-                  </span>
-                </li>
-                <li>
-                  <span aria-hidden="true">2.</span>
-                  <span>In your sheet, open Connection → Show connection details. Your unique secret is automatically created; copy it.</span>
-                </li>
-                <li>
-                  <span aria-hidden="true">3.</span>
-                  <span>Deploy as a <strong>web app</strong> (execute as Me, access Anyone) — copy the URL.</span>
-                </li>
-                <li>
-                  <span aria-hidden="true">4.</span>
-                  <span>Paste the URL and secret into the fields below.</span>
-                </li>
-              </ol>
-            </div>
-          ) : (
-            <>
-              {!desktop && <div className="settings-handle" aria-hidden="true"><span /></div>}
-              <div className="settings-heading">
-                <SheetTitle>Settings</SheetTitle>
-                <SheetClose asChild>
-                  <button type="button" className="settings-dismiss" aria-label="Close settings">
-                    Done
-                  </button>
-                </SheetClose>
-              </div>
-              <SheetDescription className="settings-description">
-                Manage your Connection and preferences on this device.
-              </SheetDescription>
-            </>
-          )}
-          <div className="settings-layout">
-            <section className="settings-connection" role="group" aria-label="Connection">
-              <h2>Connection Settings</h2>
-              <div className="settings-fields">
-                <div className="settings-url">
-                  <label className="settings-label" htmlFor="settings-gas-url">GAS URL</label>
-                  <input
-                    id="settings-gas-url"
-                    placeholder="https://script.google.com/macros/s/…/exec"
-                    inputMode="url"
-                    autoCapitalize="none"
-                    autoComplete="off"
-                    autoCorrect="off"
-                    spellCheck={false}
-                    value={gasUrl}
-                    onChange={(event) => setGasUrl(event.target.value)}
-                  />
-                </div>
-                <div className="settings-divider" aria-hidden="true" />
-                <div className="settings-secret">
-                  <div>
-                    <label className="settings-label" htmlFor="settings-secret">API Secret</label>
-                    <input
-                      id="settings-secret"
-                      type={showSecret ? "text" : "password"}
-                      autoCapitalize="none"
-                      autoComplete="current-password"
-                      autoCorrect="off"
-                      placeholder="your-api-secret"
-                      spellCheck={false}
-                      value={secret}
-                      onChange={(event) => setSecret(event.target.value)}
-                    />
-                  </div>
-                  <button
-                    type="button"
-                    aria-label={showSecret ? "Hide secret" : "Show secret"}
-                    onClick={() => setShowSecret((value) => !value)}
-                  >
-                    {showSecret ? <Icon glyph={EyeOff} /> : <Icon glyph={Eye} />}
-                  </button>
-                </div>
-              </div>
-              <button
-                type="button"
-                className="settings-save"
-                disabled={saving || !gasUrl.trim() || !secret.trim()}
-                onClick={() => void save()}
-              >
-                <span aria-live="polite">{saving ? "Checking…" : "Save"}</span>
-              </button>
-              <p className="settings-error" role={error ? "alert" : undefined}>{error}</p>
-              {env?.connections.connection.current && (
-                <button
-                  type="button"
-                  className="settings-copy"
-                  onClick={() => {
-                    const connection = env.connections.connection.current;
-                    if (!connection) return;
-                    const url = new URL(
-                      window.location.pathname,
-                      window.location.origin,
-                    );
-                    url.search = new URLSearchParams({
-                      gasUrl: connection.gasUrl,
-                      apiSecret: connection.apiSecret,
-                    }).toString();
-                    void navigator.clipboard
-                      .writeText(url.toString())
-                      .then(() => {
-                        setCopied(true);
-                        window.setTimeout(() => setCopied(false), 2000);
-                      })
-                      .catch(() => setError("Could not copy setup link."));
-                  }}
-                >
-                  <span className="settings-copy-size" aria-hidden="true">Copy setup link</span>
-                  <span aria-live="polite">{copied ? "Copied!" : "Copy setup link"}</span>
-                </button>
-              )}
-              {financial?.legacyWork && env?.connections.connection.current && (
-                <div className="settings-legacy">
-                  <p>
-                    Older pending saves are retained but have no known destination.
-                    Associate them only if this saved GAS URL is their original destination.
-                  </p>
-                  <p>{env.connections.connection.current.gasUrl}</p>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (
-                        window.confirm(
-                          `Confirm these older pending saves originally belonged to ${env.connections.connection.current?.gasUrl}. They may be delivered there on the next sync.`,
-                        )
-                      )
-                        void financial.recoverLegacyWork();
-                    }}
-                  >
-                    Confirm original destination and recover
-                  </button>
-                </div>
-              )}
-            </section>
-            <div className="settings-preferences">
-              <section className="settings-keyboard" role="group" aria-labelledby="settings-keyboard-title">
-                <div className="settings-keyboard-heading">
-                  <h2 id="settings-keyboard-title">Keyboard</h2>
-                  <HelpButton context="Settings" className="settings-help" />
-                </div>
-                <label className="settings-shortcut-switch">
-                  <span>Enable character shortcuts</span>
-                  <input
-                    type="checkbox"
-                    role="switch"
-                    aria-describedby="settings-shortcut-description"
-                    checked={shortcutsEnabled}
-                    onChange={(event) => setShortcutsEnabled(event.target.checked)}
-                  />
-                  <span className="settings-switch-track" aria-hidden="true" />
-                </label>
-                <p className="settings-shortcut-description" id="settings-shortcut-description">
-                  Shift+N, ?, and G sequences. Saved for this browser/device. Tab, arrows, and Ctrl/Cmd shortcuts remain available.
-                </p>
-              </section>
-              <section className="settings-appearance" role="group" aria-labelledby="settings-appearance-title">
-                <h2 id="settings-appearance-title">Appearance</h2>
-                <div className="settings-field-card">
-                  <p className="settings-label" id="settings-theme-label">Theme</p>
-                  <div className="settings-theme-options" role="radiogroup" aria-labelledby="settings-theme-label">
-                    {(["system", "light", "dark"] as const).map((value) => (
-                      <label key={value}>
-                        <input
-                          type="radio"
-                          name="theme"
-                          checked={preference === value}
-                          onChange={() => choose(value)}
-                        />
-                        <span>{value[0].toUpperCase() + value.slice(1)}</span>
-                      </label>
-                    ))}
-                  </div>
-                </div>
-              </section>
-              <section className="settings-spreadsheet" role="group" aria-labelledby="settings-spreadsheet-title">
-                <h2 id="settings-spreadsheet-title">Spreadsheet Settings</h2>
-                <div className="settings-field-card">
-                  <p className="settings-label">Currency symbol</p>
-                  <p>
-                    Set in the <strong>Config</strong> sheet of your spreadsheet — change the value in the <em>currency</em> row.
-                    Picked up automatically on next load.
-                  </p>
-                </div>
-                <div className="settings-field-card">
-                  <p className="settings-label">Subcategories</p>
-                  <p>
-                    Add or remove subcategories by editing the <strong>Categories</strong> sheet directly.
-                    Changes are picked up automatically.
-                  </p>
-                </div>
-              </section>
-            </div>
-          </div>
-        </SheetPanel>
-      </SheetPortal>
-    </Sheet>
+      )}
+    </>
   );
 }
+
 function MockBanner() {
   const env = useConnectionEnvironment();
   useFinancial();
@@ -475,10 +173,10 @@ function HeaderContext({
     );
   }
   return (
-    <Link className="summary-route-link" href="/summary/" aria-label="Back to Summary">
+    <IntentLink className="summary-route-link" href="/summary/" aria-label="Back to Summary">
       <Icon glyph={ChevronLeft} size="inline" />
       Summary
-    </Link>
+    </IntentLink>
   );
 }
 function ScrollToTop({ pathname }: { pathname: string }) {
@@ -549,12 +247,12 @@ function MainNavigation({
             { href: "/entries/", label: "Entries", icon: AlignLeft, active: pathname.startsWith("/entries") },
             { href: "/summary/", label: "Summary", icon: ChartNoAxesColumn, active: pathname.startsWith("/summary") },
           ].map(({ href, label, icon, active }) => (
-            <Link key={href} href={href} aria-current={active ? "page" : undefined}>
+            <IntentLink key={href} href={href} aria-current={active ? "page" : undefined}>
               <span className="dock-icon" aria-hidden="true">
                 <Icon glyph={icon} size="prominent" />
               </span>
               <span className="dock-label">{label}</span>
-            </Link>
+            </IntentLink>
           ))}
         </nav>
       </div>
