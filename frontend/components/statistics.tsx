@@ -68,7 +68,7 @@ export function Statistics() {
   const store = useFinancial();
   const [selected, setSelected] = useState<StatsWindow>("30d");
   const header = (
-    <div className="summary-heading">
+    <div className="page-heading summary-heading">
       <h1>Deeper stats</h1>
     </div>
   );

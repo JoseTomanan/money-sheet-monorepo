@@ -315,6 +315,29 @@ test.describe("touch controls", () => {
   }
 });
 
+test.describe("Small touch screens", () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 320, height: 568 } });
+
+  for (const [screen, path] of [["Home", "/"], ["Summary", "/summary/"]]) {
+    test(`${screen} scrolls when swiping up on the content`, async ({ page }) => {
+      await page.goto(path);
+      await expect(page.locator("main h1")).toHaveText(screen === "Home" ? "Overview" : screen);
+
+      const touch = await page.context().newCDPSession(page);
+      await touch.send("Input.dispatchTouchEvent", {
+        type: "touchStart", touchPoints: [{ x: 160, y: 380 }],
+      });
+      for (const y of [340, 300, 260, 220, 180, 140]) {
+        await touch.send("Input.dispatchTouchEvent", {
+          type: "touchMove", touchPoints: [{ x: 160, y }],
+        });
+      }
+      await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+      await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+    });
+  }
+});
+
 test("Scroll to top follows reduced motion and hides at the top", async ({
   page,
 }) => {

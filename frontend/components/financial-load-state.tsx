@@ -12,7 +12,7 @@ export function EntriesLoading() {
       role="status"
       aria-label="Loading your money sheet"
     >
-      <div className="entries-heading" aria-hidden="true">
+      <div className="page-heading entries-heading" aria-hidden="true">
         <div className="entries-title">
           <h1><span className="skeleton-title" /></h1>
           <span className="entries-count"><span className="skeleton-label" /></span>
@@ -82,7 +82,7 @@ export function LoadError({
     : undefined;
   return (
     <>
-      {title && <div className="financial-error-heading"><h1>{title}</h1></div>}
+      {title && <div className="page-heading"><h1>{title}</h1></div>}
       <div className="load-error" role="alert">
         <p className="load-error-title">Could not load data</p>
         <p className="load-error-message">{message}</p>

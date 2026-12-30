@@ -377,7 +377,7 @@ export function Entries() {
           Delete
         </button>
       </div>
-      <div className="entries-heading">
+      <div className="page-heading entries-heading">
         <div className="entries-title">
           <h1>Entries</h1>
           <span className="entries-count">{entryCount.format(entries.length)}</span>
