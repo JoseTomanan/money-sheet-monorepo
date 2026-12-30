@@ -330,7 +330,7 @@ export function Entries() {
           setCategory("");
         }}
       >
-        <option value="all">All</option>
+        <option value="all">{desktop ? "All directions" : "All"}</option>
         <option value="O">Outgoing</option>
         <option value="I">Incoming</option>
       </select>
