@@ -151,6 +151,7 @@ entriesTest('opens a centered desktop Edit Entry dialog and deletes the entry', 
   await dialog.getByRole('button', { name: 'Delete entry' }).click();
   const confirmation = page.getByRole('alertdialog', { name: 'Delete entry' });
   await expect(confirmation).toBeVisible();
+  await expect(confirmation).toHaveCSS('border-width', '0px');
   const bounds = (await confirmation.boundingBox())!;
   expect(bounds.x + bounds.width / 2).toBeCloseTo(640, 0);
   expect(bounds.y + bounds.height / 2).toBeCloseTo(360, 0);

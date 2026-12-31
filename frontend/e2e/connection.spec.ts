@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
 import { interceptGas, seedConnection } from "./gas-fixture";
 
 test("setup link saves the connection in the isolated namespace and removes credentials", async ({
@@ -234,6 +234,15 @@ test("exiting Mock Mode opens the Connection gate and persists the choice", asyn
   ).toBeVisible();
 });
 
+async function recoverPendingSaves(page: Page) {
+  await page.getByRole("button", { name: "Confirm original destination and recover" }).click();
+  const confirmation = page.getByRole("alertdialog", { name: "Recover older pending saves?" });
+  await expect(confirmation).toContainText("https://fixture.invalid/exec");
+  await expect(confirmation.getByRole("button", { name: "Cancel" })).toBeFocused();
+  await confirmation.getByRole("button", { name: "Recover saves" }).click();
+  await expect(confirmation).toBeHidden();
+}
+
 test("older pending work requires explicit destination confirmation", async ({
   page,
 }) => {
@@ -256,10 +265,28 @@ test("older pending work requires explicit destination confirmation", async ({
   await page.goto("/");
   await page.getByRole("button", { name: "Settings" }).click();
   await expect(page.getByText(/Older pending saves/)).toBeVisible();
-  page.once("dialog", (dialog) => dialog.accept());
-  await page
-    .getByRole("button", { name: "Confirm original destination and recover" })
-    .click();
+  const trigger = page.getByRole("button", { name: "Confirm original destination and recover" });
+  const confirmation = page.getByRole("alertdialog");
+  await trigger.click();
+  await expect(confirmation).toHaveCSS("border-width", "0px");
+  await confirmation.getByRole("button", { name: "Cancel" }).click();
+  await expect(trigger).toBeFocused();
+  await trigger.click();
+  await page.keyboard.press("Escape");
+  await expect(trigger).toBeFocused();
+  expect(await page.evaluate(() => localStorage.getItem("next_ms_queue_legacy_owner"))).toBeNull();
+
+  // A different tab changes the saved destination while the confirmation is open.
+  await trigger.click();
+  await page.evaluate(() => localStorage.setItem("next_ms_connection", JSON.stringify({
+    gasUrl: "https://changed.invalid/exec", apiSecret: "fixture",
+  })));
+  await confirmation.getByRole("button", { name: "Recover saves" }).click();
+  await expect(page.getByRole("alert")).toContainText("Connection changed");
+  expect(await page.evaluate(() => localStorage.getItem("next_ms_queue_legacy_owner"))).toBeNull();
+  await page.reload();
+  await page.getByRole("button", { name: "Settings" }).click();
+  await recoverPendingSaves(page);
   await expect
     .poll(() =>
       page.evaluate(() => localStorage.getItem("next_ms_queue_legacy_owner")),
@@ -317,10 +344,7 @@ test("fixture compatibility recovers and replays the original Mutation ID", asyn
   }, legacy);
   await page.goto("/");
   await page.getByRole("button", { name: "Settings" }).click();
-  page.once("dialog", (dialog) => dialog.accept());
-  await page
-    .getByRole("button", { name: "Confirm original destination and recover" })
-    .click();
+  await recoverPendingSaves(page);
   await expect
     .poll(() =>
       page.evaluate(() => localStorage.getItem("ms_queue_legacy_owner")),
@@ -510,10 +534,7 @@ test("recovery refuses to replace an existing scoped queue and reports why", asy
   });
   await page.goto("/");
   await page.getByRole("button", { name: "Settings" }).click();
-  page.once("dialog", (dialog) => dialog.accept());
-  await page
-    .getByRole("button", { name: "Confirm original destination and recover" })
-    .click();
+  await recoverPendingSaves(page);
   await expect(page.getByRole("alert")).toContainText("Sync this Connection");
   expect(
     await page.evaluate(() =>

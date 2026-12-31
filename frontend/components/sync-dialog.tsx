@@ -2,7 +2,7 @@
 import { X } from "lucide-react";
 import { Icon } from "./ui/icon";
 import { useEffect, useRef, type RefObject } from "react";
-import * as Dialog from "@radix-ui/react-dialog";
+import * as Dialog from "./ui/dialog";
 import { useFinancial } from "../lib/financial";
 
 export default function SyncDialog({
@@ -60,61 +60,59 @@ export default function SyncDialog({
   if (!status) return null;
   return (
     <Dialog.Root open onOpenChange={changeOpen}>
-      <Dialog.Portal>
-        <Dialog.Overlay
-          ref={overlay}
-          className="sync-overlay"
-          data-sync-motion={motion ? "pointer" : undefined}
-          onPointerDown={() => {
+      <Dialog.Content
+        overlay={{
+          ref: overlay,
+          className: "sync-overlay",
+          "data-sync-motion": motion ? "pointer" : undefined,
+          onPointerDown: () => {
             interaction.current = "pointer";
-          }}
-        />
-        <Dialog.Content
-          ref={content}
-          onCloseAutoFocus={(event) => {
-            event.preventDefault();
-            trigger.current?.focus({ preventScroll: true });
-          }}
-          className="sync-panel"
-          data-sync-motion={motion ? "pointer" : undefined}
-          onEscapeKeyDown={() => {
-            interaction.current = "keyboard";
-          }}
-          onPointerDownCapture={() => {
-            interaction.current = "pointer";
-          }}
-          onKeyDownCapture={() => {
-            interaction.current = "keyboard";
-            if (closing.current) finishClose();
-          }}
-        >
-          <div className="sync-heading">
-            <Dialog.Title>Sync status</Dialog.Title>
-            <Dialog.Close asChild>
-              <button className="sync-close" aria-label="Close sync status">
-                <Icon glyph={X} />
-              </button>
-            </Dialog.Close>
-          </div>
-          <section className="sync-details" role="status" aria-label="Sync details">
-            <h3 className={`sync-phase ${status.phase}`}>{phaseLabel}</h3>
-            <Dialog.Description className="sync-description">
-              {status.detail}
-              {workflow.homeBalancesEstimated && " Home is showing estimated balances."}
-            </Dialog.Description>
-            {workflow.lastUpdated != null && (
-              <p className="sync-updated">
-                Last updated <time dateTime={new Date(workflow.lastUpdated).toISOString()}>{new Date(workflow.lastUpdated).toLocaleTimeString("en-PH", { hour: "numeric", minute: "2-digit" })}</time>
-              </p>
-            )}
-          </section>
-          {status.action && (
-            <button className="sync-action" onClick={() => void workflow.retrySync()}>
-              {status.action}
+          },
+        }}
+        ref={content}
+        onCloseAutoFocus={(event) => {
+          event.preventDefault();
+          trigger.current?.focus({ preventScroll: true });
+        }}
+        className="sync-panel"
+        data-sync-motion={motion ? "pointer" : undefined}
+        onEscapeKeyDown={() => {
+          interaction.current = "keyboard";
+        }}
+        onPointerDownCapture={() => {
+          interaction.current = "pointer";
+        }}
+        onKeyDownCapture={() => {
+          interaction.current = "keyboard";
+          if (closing.current) finishClose();
+        }}
+      >
+        <div className="sync-heading">
+          <Dialog.Title>Sync status</Dialog.Title>
+          <Dialog.Close asChild>
+            <button className="sync-close" aria-label="Close sync status">
+              <Icon glyph={X} />
             </button>
+          </Dialog.Close>
+        </div>
+        <section className="sync-details" role="status" aria-label="Sync details">
+          <h3 className={`sync-phase ${status.phase}`}>{phaseLabel}</h3>
+          <Dialog.Description className="sync-description">
+            {status.detail}
+            {workflow.homeBalancesEstimated && " Home is showing estimated balances."}
+          </Dialog.Description>
+          {workflow.lastUpdated != null && (
+            <p className="sync-updated">
+              Last updated <time dateTime={new Date(workflow.lastUpdated).toISOString()}>{new Date(workflow.lastUpdated).toLocaleTimeString("en-PH", { hour: "numeric", minute: "2-digit" })}</time>
+            </p>
           )}
-        </Dialog.Content>
-      </Dialog.Portal>
+        </section>
+        {status.action && (
+          <button className="sync-action" onClick={() => void workflow.retrySync()}>
+            {status.action}
+          </button>
+        )}
+      </Dialog.Content>
     </Dialog.Root>
   );
 }

@@ -31,8 +31,15 @@ export function SheetOverlay(props: ComponentProps<typeof Drawer.Overlay>) {
   return <Drawer.Overlay {...props} data-vaul-overlay={undefined} data-vaul-animate={undefined} />;
 }
 
-export function SheetPanel(props: ComponentProps<typeof Drawer.Content>) {
-  return <Drawer.Content {...props} data-vaul-drawer={undefined} data-vaul-animate={undefined} />;
+export function SheetPanel({ className = "", ...props }: ComponentProps<typeof Drawer.Content>) {
+  return (
+    <Drawer.Content
+      {...props}
+      className={`dialog-surface ${className}`}
+      data-vaul-drawer={undefined}
+      data-vaul-animate={undefined}
+    />
+  );
 }
 
 // A bottom sheet on mobile and a centered dialog on desktop.

@@ -3,7 +3,7 @@ import { prefetchOnIntent } from "../lib/prefetch";
 import { X } from "lucide-react";
 import { Icon } from "../components/ui/icon";
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
-import * as Dialog from "@radix-ui/react-dialog";
+import * as Dialog from "../components/ui/dialog";
 import { Command, useCommandState } from "cmdk";
 import { guardEscape, isMac } from "../lib/keyboard";
 import { useShell, type ShellCommand } from "../lib/shell-contract";
@@ -68,82 +68,80 @@ export function CommandMenu({ close }: { close: () => void }) {
 
   return (
     <Dialog.Root open onOpenChange={(open) => { if (!open) close(); }}>
-      <Dialog.Portal>
-        <Dialog.Overlay
-          className="overlay command-overlay"
-          onClick={(event) => {
+      <Dialog.Content
+        overlay={{
+          className: "command-overlay",
+          onClick: (event) => {
             if (event.button === 0 && !event.ctrlKey) close();
+          },
+        }}
+        className="command-menu"
+        // The backdrop handles clicks immediately, including before Radix's listener is ready.
+        onPointerDownOutside={(event) => event.preventDefault()}
+        onEscapeKeyDown={guardEscape}
+        onOpenAutoFocus={(event) => {
+          event.preventDefault();
+          search.current?.focus();
+        }}
+        onCloseAutoFocus={(event) => event.preventDefault()}
+      >
+        <div className="command-menu-heading">
+          <Dialog.Title>Command menu</Dialog.Title>
+          <Dialog.Close className="command-menu-close" aria-label="Close command menu">
+            <Icon glyph={X} />
+          </Dialog.Close>
+        </div>
+        <Dialog.Description className="command-menu-description">
+          {`Find an action or destination. ${modifier}+K opens this menu.`}
+        </Dialog.Description>
+        <Command
+          label="Search commands"
+          shouldFilter={false}
+          vimBindings={false}
+          onKeyDown={(event) => {
+            if (event.key !== "Enter") return;
+            activation.current = "keyboard";
+            if (event.repeat || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey)
+              event.preventDefault();
           }}
-        />
-        <Dialog.Content
-          className="command-menu"
-          // The backdrop handles clicks immediately, including before Radix's listener is ready.
-          onPointerDownOutside={(event) => event.preventDefault()}
-          onEscapeKeyDown={guardEscape}
-          onOpenAutoFocus={(event) => {
-            event.preventDefault();
-            search.current?.focus();
-          }}
-          onCloseAutoFocus={(event) => event.preventDefault()}
         >
-          <div className="command-menu-heading">
-            <Dialog.Title>Command menu</Dialog.Title>
-            <Dialog.Close className="command-menu-close" aria-label="Close command menu">
-              <Icon glyph={X} />
-            </Dialog.Close>
-          </div>
-          <Dialog.Description className="command-menu-description">
-            {`Find an action or destination. ${modifier}+K opens this menu.`}
-          </Dialog.Description>
-          <Command
-            label="Search commands"
-            shouldFilter={false}
-            vimBindings={false}
-            onKeyDown={(event) => {
-              if (event.key !== "Enter") return;
-              activation.current = "keyboard";
-              if (event.repeat || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey)
-                event.preventDefault();
-            }}
-          >
-            <CommandSearch input={search} query={query} setQuery={setQuery} />
-            <Command.List label="Commands" className="command-menu-list">
-              {groups.map((name) => {
-                const items = filtered.filter((command) => command.group === name);
-                return items.length ? (
-                  <Command.Group key={name} heading={name}>
-                    {items.map((command) => {
-                      const disabled = command.available === false;
-                      const reason = disabled && command.unavailableReason;
-                      return (
-                        <Command.Item
-                          // Re-register on availability changes so cmdk can update its selection.
-                          key={`${command.id}-${disabled}`}
-                          value={command.id}
-                          disabled={disabled}
-                          aria-label={command.label}
-                          aria-describedby={reason ? `command-reason-${command.id}` : undefined}
-                          {...prefetchOnIntent(disabled ? undefined : command.prefetch)}
-                          onMouseDown={(event) => event.preventDefault()}
-                          onClickCapture={(event) => {
-                            activation.current = event.detail > 0 ? "pointer" : "keyboard";
-                          }}
-                          onSelect={() => invoke(command)}
-                        >
-                          <span>{command.label}</span>
-                          {reason && <span className="command-menu-reason" id={`command-reason-${command.id}`}>{reason}</span>}
-                        </Command.Item>
-                      );
-                    })}
-                  </Command.Group>
-                ) : null;
-              })}
-              {!filtered.length && <p className="command-menu-empty" role="status">No commands found. Try another search.</p>}
-            </Command.List>
-          </Command>
-          <p className="command-menu-help">↑ ↓ to navigate · Enter to choose · Esc to close</p>
-        </Dialog.Content>
-      </Dialog.Portal>
+          <CommandSearch input={search} query={query} setQuery={setQuery} />
+          <Command.List label="Commands" className="command-menu-list">
+            {groups.map((name) => {
+              const items = filtered.filter((command) => command.group === name);
+              return items.length ? (
+                <Command.Group key={name} heading={name}>
+                  {items.map((command) => {
+                    const disabled = command.available === false;
+                    const reason = disabled && command.unavailableReason;
+                    return (
+                      <Command.Item
+                        // Re-register on availability changes so cmdk can update its selection.
+                        key={`${command.id}-${disabled}`}
+                        value={command.id}
+                        disabled={disabled}
+                        aria-label={command.label}
+                        aria-describedby={reason ? `command-reason-${command.id}` : undefined}
+                        {...prefetchOnIntent(disabled ? undefined : command.prefetch)}
+                        onMouseDown={(event) => event.preventDefault()}
+                        onClickCapture={(event) => {
+                          activation.current = event.detail > 0 ? "pointer" : "keyboard";
+                        }}
+                        onSelect={() => invoke(command)}
+                      >
+                        <span>{command.label}</span>
+                        {reason && <span className="command-menu-reason" id={`command-reason-${command.id}`}>{reason}</span>}
+                      </Command.Item>
+                    );
+                  })}
+                </Command.Group>
+              ) : null;
+            })}
+            {!filtered.length && <p className="command-menu-empty" role="status">No commands found. Try another search.</p>}
+          </Command.List>
+        </Command>
+        <p className="command-menu-help">↑ ↓ to navigate · Enter to choose · Esc to close</p>
+      </Dialog.Content>
     </Dialog.Root>
   );
 }

@@ -552,8 +552,18 @@ input:focus-visible,
 .overlay-content--nested:is(.settings, .modal-dialog) {
   z-index: 203;
 }
-.sheet-surface {
+:where(.dialog-surface) {
   position: fixed;
+  border: 0;
+  border-radius: var(--radius-xl);
+  background: var(--modal-surface, var(--sheet-surface));
+  box-shadow: var(--shadow-card);
+  overflow: auto;
+}
+.floating-dialog {
+  color: var(--popover-foreground);
+}
+.sheet-surface {
   z-index: 201;
   bottom: 0;
   inset-inline: 0;
@@ -571,18 +581,13 @@ input:focus-visible,
   box-shadow: var(--shadow-sheet);
 }
 .modal-dialog {
-  position: fixed;
   z-index: 201;
   inset: 0;
   width: min(calc(100% - 48px), var(--dialog-max-width, 720px));
   height: fit-content;
   max-height: calc(100dvh - 48px);
   margin: auto;
-  overflow: auto;
   overscroll-behavior-y: contain;
-  border-radius: var(--radius-xl);
-  background: var(--modal-surface, var(--sheet-surface));
-  box-shadow: var(--shadow-card);
 }
 
 @keyframes modal-dialog-in {
@@ -598,7 +603,6 @@ input:focus-visible,
 }
 
 .settings {
-  position: fixed;
   z-index: 11;
   bottom: 0;
   left: 50%;

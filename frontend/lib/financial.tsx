@@ -23,6 +23,7 @@ type Workflow = ReturnType<typeof createFinancialWorkflow>;
 type Environment = {
   fixture: MockFixture;
   workflow: Workflow;
+  savedGasUrl: () => string | undefined;
   connections: ReturnType<typeof createConnectionWorkflow>;
 };
 const Context = createContext<Environment | null>(null);
@@ -39,15 +40,19 @@ function createWorkflow(toast: Toast, fixture: MockFixture | null) {
     setItem: (key: string, value: string) =>
       localStorage.setItem(storageKey(key), value),
   };
+  function savedGasUrl(): string | undefined {
+    return readConnection()?.gasUrl;
+  }
+  function readConnection() {
+    try {
+      return JSON.parse(storage.getItem("ms_connection") || "null");
+    } catch {
+      return null;
+    }
+  }
   const connections = createConnectionWorkflow({
     storage,
-    readInitial: () => {
-      try {
-        return JSON.parse(storage.getItem("ms_connection") || "null");
-      } catch {
-        return null;
-      }
-    },
+    readInitial: readConnection,
     usesMock: (connection) =>
       connection === null && !storage.getItem("ms_mock_dismissed"),
   });
@@ -91,7 +96,7 @@ function createWorkflow(toast: Toast, fixture: MockFixture | null) {
     ...queues,
     ...createSnapshotStore(createCacheStorage(storage)),
   });
-  return { workflow, connections, fixture: selectedFixture };
+  return { workflow, connections, savedGasUrl, fixture: selectedFixture };
 }
 export function FinancialProvider({ children }: { children: React.ReactNode }) {
   const [workflow, setWorkflow] = useState<Environment | null>(null);

@@ -11,6 +11,14 @@ import {
   SheetTitle,
   SheetClose,
 } from "./ui/sheet";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogTitle,
+} from "./ui/alert-dialog";
 import { useConnectionEnvironment, useFinancial } from "../lib/financial";
 import { RealAdapter, userMessage } from "../lib/adapter-real";
 import { captureSheetExit } from "../lib/sheet-exit";
@@ -46,6 +54,11 @@ export default function SettingsSheet({
   const [showSecret, setShowSecret] = useState(false);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+  const recoveryTrigger = useRef<HTMLButtonElement>(null);
+  const [recovery, setRecovery] = useState<{
+    url: string;
+    lifetime: number;
+  } | null>(null);
   const [copied, setCopied] = useState(false);
   const [shortcutsEnabled, setShortcutsEnabled] = useCharacterShortcuts();
   async function save() {
@@ -79,6 +92,24 @@ export default function SettingsSheet({
       chrome.content = getComputedStyle(document.documentElement).getPropertyValue("--app-bg").trim();
       chrome.media = value === "system" ? "not all" : "all";
     }
+  }
+  const recoveryOpen =
+    !!recovery
+    && !!financial?.legacyWork
+    && recovery.lifetime === financial.connectionLifetime
+    && recovery.url === connection?.gasUrl;
+  function confirmRecovery() {
+    if (!recovery || !financial?.legacyWork || !env) return;
+    // Settings may have an unsaved URL, or another tab may have changed the saved one.
+    if (
+      financial.connectionLifetime !== recovery.lifetime ||
+      env.connections.connection.current?.gasUrl !== recovery.url ||
+      env.savedGasUrl() !== recovery.url
+    ) {
+      setError("The Connection changed. Reload the page and review the destination again.");
+      return;
+    }
+    void financial.recoverLegacyWork();
   }
   function dismiss() {
     if (pointer.current && !gate) captureSheetExit(panel.current, overlay.current);
@@ -250,22 +281,19 @@ export default function SettingsSheet({
                   <span aria-live="polite">{copied ? "Copied!" : "Copy setup link"}</span>
                 </button>
               )}
-              {financial?.legacyWork && env?.connections.connection.current && (
+              {financial?.legacyWork && connection && (
                 <div className="settings-legacy">
                   <p>
                     Older pending saves are retained but have no known destination.
                     Associate them only if this saved GAS URL is their original destination.
                   </p>
-                  <p>{env.connections.connection.current.gasUrl}</p>
+                  <p>{connection.gasUrl}</p>
                   <button
                     type="button"
+                    ref={recoveryTrigger}
                     onClick={() => {
-                      if (
-                        window.confirm(
-                          `Confirm these older pending saves originally belonged to ${env.connections.connection.current?.gasUrl}. They may be delivered there on the next sync.`,
-                        )
-                      )
-                        void financial.recoverLegacyWork();
+                      setError("");
+                      setRecovery({ url: connection.gasUrl, lifetime: financial.connectionLifetime });
                     }}
                   >
                     Confirm original destination and recover
@@ -334,6 +362,29 @@ export default function SettingsSheet({
           </div>
         </SheetPanel>
       </SheetPortal>
+      <AlertDialog
+        open={recoveryOpen}
+        onOpenChange={(next) => { if (!next) setRecovery(null); }}
+      >
+        <AlertDialogContent
+          className="modal-dialog overlay-content--nested settings-recovery"
+          overlayClassName="overlay--nested"
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            (recoveryTrigger.current ?? panel.current)?.focus({ preventScroll: true });
+          }}
+        >
+          <AlertDialogTitle>Recover older pending saves?</AlertDialogTitle>
+          <AlertDialogDescription>
+            Confirm that these saves originally belonged to <strong>{recovery?.url}</strong>.
+            They may be delivered there on the next sync.
+          </AlertDialogDescription>
+          <div className="settings-recovery-actions">
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={confirmRecovery}>Recover saves</AlertDialogAction>
+          </div>
+        </AlertDialogContent>
+      </AlertDialog>
     </Sheet>
   );
 }

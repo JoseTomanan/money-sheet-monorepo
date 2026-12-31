@@ -261,7 +261,7 @@ export function AddEntryButton({ desktopSlot }: { desktopSlot: HTMLElement | nul
         data-entry-preview
         aria-hidden="true"
         inert
-        className="sheet-surface entry-sheet entry-form-sheet entry-preview"
+        className="dialog-surface sheet-surface entry-sheet entry-form-sheet entry-preview"
       >
         {previewActive && <EntryForm close={() => {}} preview />}
       </div>

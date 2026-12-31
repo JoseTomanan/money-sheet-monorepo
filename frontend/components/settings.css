@@ -416,6 +416,45 @@
   cursor: pointer;
 }
 
+.settings-recovery {
+  --dialog-max-width: 440px;
+  padding: 24px;
+  overflow-wrap: anywhere;
+}
+
+.settings-recovery h2 {
+  margin: 0;
+  font: 600 18px/1.4 var(--font-display);
+}
+
+.settings-recovery p {
+  margin: 12px 0 20px;
+  color: var(--muted-foreground);
+  font: 14px/1.5 var(--font-sans);
+}
+
+.settings-recovery-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.settings-recovery-actions button {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--modal-control, var(--muted));
+  color: var(--foreground);
+  font-weight: 600;
+}
+
+.settings-recovery-actions [data-slot="alert-dialog-action"] {
+  background: var(--modal-primary, var(--accent-fill));
+  color: var(--modal-primary-text, var(--accent-foreground));
+}
+
 body:has(.settings-gate) .app {
   display: none;
 }
@@ -426,7 +465,6 @@ body:has(.settings-gate) .app {
 }
 
 .settings-gate {
-  position: fixed;
   z-index: 201;
   top: 50%;
   left: 50%;
@@ -435,9 +473,6 @@ body:has(.settings-gate) .app {
   max-height: calc(100dvh - 32px - 2 * max(env(safe-area-inset-top, 0px), env(safe-area-inset-bottom, 0px)));
   overflow-y: auto;
   transform: translate(-50%, -50%);
-  border-radius: var(--radius-xl);
-  background: var(--modal-surface, var(--gradient-hero));
-  box-shadow: var(--shadow-hero), var(--ring-inset);
 }
 
 .settings-gate:focus-visible {

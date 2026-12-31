@@ -2,7 +2,7 @@
 import { X } from "lucide-react";
 import { Icon } from "../components/ui/icon";
 import { useEffect, useId, useState, type RefObject } from "react";
-import * as Dialog from "@radix-ui/react-dialog";
+import * as Dialog from "../components/ui/dialog";
 import { usePathname } from "next/navigation";
 import { guardEscape, isMac, type KeyboardContext } from "../lib/keyboard";
 import { useShell } from "../lib/shell-contract";
@@ -94,26 +94,24 @@ export default function ShortcutHelp({
     <Dialog.Root open onOpenChange={(open) => {
       if (!open) close();
     }}>
-      <Dialog.Portal>
-        <Dialog.Overlay className={context ? "overlay overlay--nested" : "overlay keyboard-help-overlay"} />
-        <Dialog.Content
-          className={context ? "keyboard-help keyboard-help--nested" : "keyboard-help"}
-          data-pointer-opened={pointerOpened || undefined}
-          onEscapeKeyDown={guardEscape}
-          onCloseAutoFocus={(event) => {
+      <Dialog.Content
+        overlay={{ className: context ? "overlay--nested" : "keyboard-help-overlay" }}
+        className={context ? "keyboard-help keyboard-help--nested" : "keyboard-help"}
+        data-pointer-opened={pointerOpened || undefined}
+        onEscapeKeyDown={guardEscape}
+        onCloseAutoFocus={(event) => {
+          event.preventDefault();
+          trigger?.current?.focus({ preventScroll: true });
+        }}
+        onKeyDownCapture={(event) => {
+          if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
             event.preventDefault();
-            trigger?.current?.focus({ preventScroll: true });
-          }}
-          onKeyDownCapture={(event) => {
-            if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
-              event.preventDefault();
-              event.stopPropagation();
-            }
-          }}
-        >
-          <HelpContent context={context} />
-        </Dialog.Content>
-      </Dialog.Portal>
+            event.stopPropagation();
+          }
+        }}
+      >
+        <HelpContent context={context} />
+      </Dialog.Content>
     </Dialog.Root>
   );
 }
