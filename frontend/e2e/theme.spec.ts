@@ -1,4 +1,57 @@
 import { test, expect } from "@playwright/test";
+import { interceptGas, seedConnection } from "./gas-fixture";
+
+for (const colorScheme of ["light", "dark"] as const) {
+  for (const width of [390, 1280]) {
+    test(`borderless dialogs in ${colorScheme} at ${width}px`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+      await seedConnection(page);
+      await interceptGas(page);
+      await page.setViewportSize({ width: 1280, height: 900 });
+      await page.goto("/");
+      await page.getByRole("button", { name: "Settings" }).click();
+      const settings = page.getByRole("dialog", { name: "Settings" });
+      await expect(settings).toHaveCSS("border-width", "0px");
+      const surface = await settings.evaluate((element) => {
+        const style = getComputedStyle(element);
+        return [style.backgroundColor, style.borderRadius, style.boxShadow];
+      });
+      await page.keyboard.press("Escape");
+      await expect(settings).toBeHidden();
+      await page.setViewportSize({ width, height: 900 });
+      if (width === 390) {
+        await page.getByRole("button", { name: "Settings" }).click();
+        await expect(settings).toHaveCSS("border-width", "0px");
+        await page.keyboard.press("Escape");
+        await expect(settings).toBeHidden();
+      }
+
+      for (const name of ["Command menu", "Keyboard shortcuts", "Sync status"]) {
+        if (name === "Command menu") await page.keyboard.press("Control+k");
+        if (name === "Keyboard shortcuts") await page.keyboard.press("?");
+        if (name === "Sync status") await page.getByRole("button", { name: /^Sync status:/ }).click();
+        const dialog = page.getByRole("dialog", { name });
+        await expect(dialog).toHaveCSS("border-width", "0px");
+        await expect(dialog).toHaveCSS("background-color", surface[0]);
+        await expect(dialog).toHaveCSS("border-radius", surface[1]);
+        await expect(dialog).toHaveCSS("box-shadow", surface[2]);
+        const close = dialog.getByRole("button", { name: new RegExp("^Close " + name + "$", "i") });
+        await expect(close).toHaveCSS("min-width", "44px");
+        await expect(close).toHaveCSS("min-height", "44px");
+        if (name === "Command menu") {
+          await expect(dialog.locator(".command-menu-list")).toHaveCSS("border-top-width", "0px");
+          await expect(dialog.locator(".command-menu-help")).toHaveCSS("border-top-width", "0px");
+          const search = dialog.getByRole("combobox");
+          await expect(search).toBeFocused();
+          await expect(search).not.toHaveCSS("box-shadow", "none");
+          await expect(dialog.getByRole("option", { selected: true })).not.toHaveCSS("box-shadow", "none");
+        }
+        await page.keyboard.press("Escape");
+        await expect(dialog).toBeHidden();
+      }
+    });
+  }
+}
 
 const background = "rgb(0, 0, 0)";
 const card = "rgb(28, 28, 28)";
@@ -82,7 +135,7 @@ for (const width of [390, 1280]) {
 
       const settings = page.getByRole("dialog", { name: "Settings" });
       await expect(settings).toHaveCSS("background-color", elevated);
-      await expect(page.locator(".settings-sheet-overlay")).toHaveCSS(
+      await expect(page.locator("[data-slot=sheet-overlay]")).toHaveCSS(
         "background-color", "rgba(0, 0, 0, 0.52)",
       );
       const selectedTheme = settings.locator("label").filter({
@@ -101,6 +154,7 @@ for (const width of [390, 1280]) {
 
       await page.getByRole("button", { name: "Add entry", exact: true }).click();
       const add = page.getByRole("dialog", { name: "Add entry" });
+      await expect(add).toHaveCSS("border-width", "0px");
       await expect(add).toHaveCSS("background-color", elevated);
       await expect(add.locator(".entry-details")).toHaveCSS("background-color", field);
       await add.getByRole("button", { name: "Incoming", exact: true }).click();

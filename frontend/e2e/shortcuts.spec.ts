@@ -271,13 +271,18 @@ test("mobile Settings provides Help and preference", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Settings" }).click();
   const settings = page.getByRole("dialog", { name: "Settings" });
-  await settings.getByRole("switch", { name: "Character shortcuts" }).uncheck();
+  const preference = settings.getByRole("switch", { name: "Enable character shortcuts" });
+  const settingsDescription = await preference.getAttribute("aria-describedby");
+  await preference.uncheck();
   await settings.getByRole("button", { name: "Keyboard shortcuts" }).click();
-  await expect(
-    page
-      .getByRole("dialog", { name: "Keyboard shortcuts" })
-      .getByRole("switch"),
-  ).not.toBeChecked();
+  const help = page.getByRole("dialog", { name: "Keyboard shortcuts" });
+  const nested = help.getByRole("switch");
+  await expect(nested).not.toBeChecked();
+  await expect(nested).toHaveAccessibleDescription(/Shift\+N/);
+  expect(await nested.getAttribute("aria-describedby")).not.toBe(settingsDescription);
+  await nested.press("Space");
+  await help.getByRole("button", { name: "Close keyboard shortcuts" }).click();
+  await expect(preference).toBeChecked();
 });
 
 test.describe("touch Help motion", () => {

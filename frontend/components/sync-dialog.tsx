@@ -1,8 +1,7 @@
 "use client";
-import { X } from "lucide-react";
-import { Icon } from "./ui/icon";
-import { useEffect, useRef, type RefObject } from "react";
-import * as Dialog from "@radix-ui/react-dialog";
+import { useAnimatedDismissal } from "./ui/use-animated-dismissal";
+import { useRef, type RefObject } from "react";
+import * as Dialog from "./ui/dialog";
 import { useFinancial } from "../lib/financial";
 
 export default function SyncDialog({
@@ -21,100 +20,65 @@ export default function SyncDialog({
   const interaction = useRef(motion ? "pointer" : "keyboard");
   const content = useRef<HTMLDivElement>(null);
   const overlay = useRef<HTMLDivElement>(null);
-  const closing = useRef<Promise<unknown> | null>(null);
-
-  useEffect(
-    () => () => {
-      closing.current = null;
-    },
-    [],
-  );
-
-  function finishClose() {
-    closing.current = null;
-    close();
-  }
+  const { dismiss: animateDismissal, finishClose, closing } = useAnimatedDismissal(close, content, overlay);
 
   function changeOpen(next: boolean) {
     if (next) return;
-    if (
-      interaction.current !== "pointer" ||
-      !content.current ||
-      !overlay.current
-    ) {
-      finishClose();
-      return;
-    }
-    if (closing.current) return;
-    const surfaces = [content.current, overlay.current];
-    content.current.style.pointerEvents = "none";
-    for (const surface of surfaces) surface.dataset.syncClosing = "";
-    const transitions = surfaces.flatMap((surface) => surface.getAnimations());
-    const finished = Promise.allSettled(transitions.map((transition) => transition.finished));
-    closing.current = finished;
-    void finished.then(() => {
-      if (closing.current === finished) finishClose();
+    animateDismissal(interaction.current === "pointer", (panel, backdrop) => {
+      panel.dataset.syncClosing = "";
+      backdrop.dataset.syncClosing = "";
     });
   }
 
   if (!status) return null;
   return (
     <Dialog.Root open onOpenChange={changeOpen}>
-      <Dialog.Portal>
-        <Dialog.Overlay
-          ref={overlay}
-          className="sync-overlay"
-          data-sync-motion={motion ? "pointer" : undefined}
-          onPointerDown={() => {
+      <Dialog.Content
+        overlay={{
+          ref: overlay,
+          className: "sync-overlay",
+          "data-sync-motion": motion ? "pointer" : undefined,
+          onPointerDown: () => {
             interaction.current = "pointer";
-          }}
-        />
-        <Dialog.Content
-          ref={content}
-          onCloseAutoFocus={(event) => {
-            event.preventDefault();
-            trigger.current?.focus({ preventScroll: true });
-          }}
-          className="sync-panel"
-          data-sync-motion={motion ? "pointer" : undefined}
-          onEscapeKeyDown={() => {
-            interaction.current = "keyboard";
-          }}
-          onPointerDownCapture={() => {
-            interaction.current = "pointer";
-          }}
-          onKeyDownCapture={() => {
-            interaction.current = "keyboard";
-            if (closing.current) finishClose();
-          }}
-        >
-          <div className="sync-heading">
-            <Dialog.Title>Sync status</Dialog.Title>
-            <Dialog.Close asChild>
-              <button className="sync-close" aria-label="Close sync status">
-                <Icon glyph={X} />
-              </button>
-            </Dialog.Close>
-          </div>
-          <section className="sync-details" role="status" aria-label="Sync details">
-            <h3 className={`sync-phase ${status.phase}`}>{phaseLabel}</h3>
-            <Dialog.Description className="sync-description">
-              {status.detail}
-              {workflow.homeBalancesEstimated && " Home is showing estimated balances."}
-            </Dialog.Description>
-            {workflow.lastUpdated != null && (
-              <p className="sync-updated">
-                Last updated <time dateTime={new Date(workflow.lastUpdated).toISOString()}>{new Date(workflow.lastUpdated).toLocaleTimeString("en-PH", { hour: "numeric", minute: "2-digit" })}</time>
-              </p>
-            )}
-          </section>
-          {status.action && (
-            <button className="sync-action" onClick={() => void workflow.retrySync()}>
-              {status.action}
-            </button>
+          },
+        }}
+        ref={content}
+        onCloseAutoFocus={(event) => {
+          event.preventDefault();
+          trigger.current?.focus({ preventScroll: true });
+        }}
+        className="sync-panel"
+        data-sync-motion={motion ? "pointer" : undefined}
+        onEscapeKeyDown={() => {
+          interaction.current = "keyboard";
+        }}
+        onPointerDownCapture={() => {
+          interaction.current = "pointer";
+        }}
+        onKeyDownCapture={() => {
+          interaction.current = "keyboard";
+          if (closing.current) finishClose();
+        }}
+      >
+        <Dialog.Header title="Sync status" closeLabel="Close sync status" className="sync-heading" />
+        <section className="sync-details" role="status" aria-label="Sync details">
+          <h3 className={`sync-phase ${status.phase}`}>{phaseLabel}</h3>
+          <Dialog.Description className="sync-description">
+            {status.detail}
+            {workflow.homeBalancesEstimated && " Home is showing estimated balances."}
+          </Dialog.Description>
+          {workflow.lastUpdated != null && (
+            <p className="sync-updated">
+              Last updated <time dateTime={new Date(workflow.lastUpdated).toISOString()}>{new Date(workflow.lastUpdated).toLocaleTimeString("en-PH", { hour: "numeric", minute: "2-digit" })}</time>
+            </p>
           )}
-        </Dialog.Content>
-      </Dialog.Portal>
+        </section>
+        {status.action && (
+          <button className="sync-action" onClick={() => void workflow.retrySync()}>
+            {status.action}
+          </button>
+        )}
+      </Dialog.Content>
     </Dialog.Root>
   );
 }

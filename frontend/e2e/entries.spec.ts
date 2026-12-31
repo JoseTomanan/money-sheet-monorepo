@@ -359,6 +359,7 @@ test("bulk selection supports keyboard select all and Escape", async ({
   await expect(deleteAction).toBeEnabled();
   await page.keyboard.press("Delete");
   await expect(confirmation.getByRole("button", { name: "Cancel" })).toBeFocused();
+  await expect(confirmation).toHaveCSS("border-width", "0px");
   await expect(confirmation).toHaveCSS("animation-name", "none");
   await page.keyboard.press("Escape");
   await expect(deleteAction).toBeFocused();

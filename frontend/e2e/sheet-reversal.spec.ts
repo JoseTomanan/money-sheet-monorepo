@@ -13,7 +13,7 @@ for (const width of [390, 1280]) {
       }
       await page.goto(kind === "settings" ? "/" : "/entries/?week=2026-11-29");
       const selector = kind === "settings" ? ".settings-sheet" : ".bulk-confirm";
-      const backdrop = kind === "settings" ? ".settings-sheet-overlay" : ".bulk-confirm-overlay";
+      const backdrop = kind === "settings" ? '[data-slot="sheet-overlay"]' : '[data-slot="alert-dialog-overlay"]';
       await page.evaluate((surfaces) => {
         document.addEventListener("animationstart", (event) => {
           const panel = event.target;
@@ -45,10 +45,11 @@ for (const width of [390, 1280]) {
         const bounds = (await panel.boundingBox())!;
         expect(bounds.x + bounds.width / 2).toBeCloseTo(width / 2, 0);
         expect(bounds.y + bounds.height / 2).toBeCloseTo(height / 2, 0);
-        await expect(panel.locator(".settings-handle, .bulk-confirm-handle")).toHaveCount(0);
+        await expect(panel.locator(".sheet-handle")).toHaveCount(0);
         expect(entered).toBeGreaterThan(.97);
         expect(entered).toBeLessThan(1);
       } else {
+        await expect(panel.locator(".sheet-handle")).toBeVisible();
         expect(entered).toBeGreaterThan(0);
       }
       expect(enteredOpacity).toBeGreaterThan(0);

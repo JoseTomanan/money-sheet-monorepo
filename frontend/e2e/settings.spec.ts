@@ -156,6 +156,7 @@ test("Connection gate reports unreachable and rejected deployments then unlocks 
   });
   await page.goto("/");
   const gate = page.getByRole("dialog", { name: "Connect your spreadsheet" });
+  await expect(gate).toHaveCSS("border-width", "0px");
   await expect(gate.getByRole("link", { name: "Copy the template" })).toHaveAttribute("href", /\/template\/preview$/);
   await expect(gate.getByRole("listitem")).toHaveCount(4);
   await expect(gate.getByText(/Show connection details/)).toBeVisible();

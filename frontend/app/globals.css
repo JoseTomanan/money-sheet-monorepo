@@ -196,7 +196,7 @@
     --modal-control: var(--dark-modal-control);
     --modal-action-edge: var(--dark-modal-action-edge);
     --modal-surface: var(--dark-sheet-surface);
-    --settings-keyboard-on: var(--dark-keyboard-on);
+    --shortcut-switch-on: var(--dark-keyboard-on);
     --muted: var(--dark-muted);
     --muted-foreground: var(--dark-muted-foreground);
     --border: var(--dark-border);
@@ -257,7 +257,7 @@
   --modal-control: var(--dark-modal-control);
   --modal-action-edge: var(--dark-modal-action-edge);
   --modal-surface: var(--dark-sheet-surface);
-  --settings-keyboard-on: var(--dark-keyboard-on);
+  --shortcut-switch-on: var(--dark-keyboard-on);
   --muted: var(--dark-muted);
   --muted-foreground: var(--dark-muted-foreground);
   --border: var(--dark-border);
@@ -552,8 +552,18 @@ input:focus-visible,
 .overlay-content--nested:is(.settings, .modal-dialog) {
   z-index: 203;
 }
-.sheet-surface {
+:where(.dialog-surface) {
   position: fixed;
+  border: 0;
+  border-radius: var(--radius-xl);
+  background: var(--modal-surface, var(--sheet-surface));
+  box-shadow: var(--shadow-card);
+  overflow: auto;
+}
+.floating-dialog {
+  color: var(--popover-foreground);
+}
+.sheet-surface {
   z-index: 201;
   bottom: 0;
   inset-inline: 0;
@@ -571,18 +581,13 @@ input:focus-visible,
   box-shadow: var(--shadow-sheet);
 }
 .modal-dialog {
-  position: fixed;
   z-index: 201;
   inset: 0;
   width: min(calc(100% - 48px), var(--dialog-max-width, 720px));
   height: fit-content;
   max-height: calc(100dvh - 48px);
   margin: auto;
-  overflow: auto;
   overscroll-behavior-y: contain;
-  border-radius: var(--radius-xl);
-  background: var(--modal-surface, var(--sheet-surface));
-  box-shadow: var(--shadow-card);
 }
 
 @keyframes modal-dialog-in {
@@ -598,7 +603,6 @@ input:focus-visible,
 }
 
 .settings {
-  position: fixed;
   z-index: 11;
   bottom: 0;
   left: 50%;
@@ -811,37 +815,11 @@ input:focus-visible,
   overflow-wrap: anywhere;
 }
 .tag-choices button[aria-pressed="true"] { background: var(--accent); color: white; }
-.financial-error {
-  position: fixed;
-  z-index: 20;
-  bottom: calc(70px + env(safe-area-inset-bottom, 0px));
-  left: 50%;
-  transform: translateX(-50%);
-  width: min(90%, 440px);
-  padding: 14px;
-  border: 1px solid #dc2626;
-  border-radius: 12px;
-  background: var(--card);
-  box-shadow: var(--shadow);
-  overflow-wrap: anywhere;
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 12px;
-}
-.financial-action {
-  min-height: 44px;
-  color: var(--accent);
-  font-weight: 600;
-  cursor: pointer;
-}
-
 .section-heading { display: flex; justify-content: space-between; align-items: center; }
 .section-heading a { color: var(--accent); font-size: 13px; text-decoration: none; }
 .latest-card:focus-visible, .section-heading a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 main { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
 
-.shortcut-switch { display: flex; align-items: center; gap: 8px; margin: 12px 0; }
 [role="option"][aria-selected="true"] { outline: 2px solid var(--ring); outline-offset: 2px; }
 [role="option"] { padding: 10px 12px; border-radius: 8px; cursor: pointer; }
 [role="option"][aria-disabled="true"] { cursor: default; color: var(--muted-foreground); }

@@ -18,7 +18,6 @@ export const loadDeleteEntries = () => import("./delete-entries");
 const EntryForm = dynamic(loadEntryForm);
 const CommandMenu = dynamic<ComponentProps<OverlayRenderer>>(loadCommandMenu);
 const DeleteEntries = dynamic(() => loadDeleteEntries().then((module) => module.DeleteEntries));
-const DeleteEntry = dynamic(() => loadDeleteEntries().then((module) => module.DeleteEntry));
 
 export function CommandMenuButton({ desktop = false }: { desktop?: boolean }) {
   const { activeOverlay, openOverlay } = useShell();
@@ -261,7 +260,7 @@ export function AddEntryButton({ desktopSlot }: { desktopSlot: HTMLElement | nul
         data-entry-preview
         aria-hidden="true"
         inert
-        className="sheet-surface entry-sheet entry-form-sheet entry-preview"
+        className="dialog-surface sheet-surface entry-sheet entry-form-sheet entry-preview"
       >
         {previewActive && <EntryForm close={() => {}} preview />}
       </div>
@@ -324,10 +323,6 @@ export function TransactionsFeature() {
   );
   useLayoutEffect(() => registerOverlay("add-entry", EntryOverlay), [registerOverlay]);
   useLayoutEffect(() => registerOverlay("edit-entry", EntryOverlay), [registerOverlay]);
-  useLayoutEffect(
-    () => registerOverlay("delete-entry", DeleteEntry),
-    [registerOverlay],
-  );
   useLayoutEffect(
     () => registerOverlay("delete-entries", DeleteEntries),
     [registerOverlay],

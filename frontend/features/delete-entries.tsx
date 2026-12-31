@@ -1,13 +1,6 @@
 "use client";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import {
-  Sheet,
-  SheetDescription,
-  SheetOverlay,
-  SheetPanel,
-  SheetPortal,
-  SheetTitle,
-} from "../components/ui/sheet";
+import { useSheetMotion } from "../components/ui/sheet";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -16,13 +9,10 @@ import {
   AlertDialogDescription,
   AlertDialogTitle,
 } from "../components/ui/alert-dialog";
-import { useDesktopLayout } from "../lib/use-desktop-layout";
 import { useFinancial } from "../lib/financial";
 import { eligibleBulkEntryIds, type BulkDeleteProposal } from "../lib/bulk-selection";
 import { entryCountLabel } from "../lib/entrySelection";
 import { guardEscape } from "../lib/keyboard";
-import type { Entry } from "../lib/types";
-import { captureSheetExit } from "../lib/sheet-exit";
 
 export function DeleteEntries({
   close,
@@ -32,13 +22,8 @@ export function DeleteEntries({
   payload: unknown;
 }) {
   const store = useFinancial();
-  const desktop = useDesktopLayout();
   const { ids, lifetime, onAccepted, pointer } = payload as BulkDeleteProposal;
-  const [open, setOpen] = useState(true);
-  const [motion, setMotion] = useState(pointer);
-  const pointerDismissal = useRef(false);
-  const panel = useRef<HTMLDivElement>(null);
-  const overlay = useRef<HTMLDivElement>(null);
+  const { open, dismiss, content } = useSheetMotion(pointer);
   const [error, setError] = useState("");
   const accepted = useRef(false);
   const invalidated = useRef(false);
@@ -70,22 +55,15 @@ export function DeleteEntries({
   }, [store, open, sameLifetime, invalid, lifetime, proposalIsEligible, invalidate]);
   if (!sameLifetime) return null;
   const entryNoun = ids.length === 1 ? "entry" : "entries";
-  const motionClass = motion ? " bulk-confirm-motion" : "";
-  function changeOpen(next: boolean) {
-    if (!next && pointerDismissal.current) captureSheetExit(panel.current, overlay.current);
-    setMotion(pointerDismissal.current);
-    setOpen(next);
-  }
   return (
-    <AlertDialog open={open} onOpenChange={changeOpen}>
+    <AlertDialog open={open} onOpenChange={(next) => { if (!next) dismiss(); }}>
       <AlertDialogContent
-        ref={panel}
-        overlayRef={overlay}
-        className={`${desktop ? "modal-dialog" : "sheet-surface"} bulk-confirm${motionClass}`}
-        overlayClassName={`overlay--sheet bulk-confirm-overlay${motionClass}`}
-        onClickCapture={(event) => { pointerDismissal.current = event.detail > 0; }}
+        {...content}
+        placement="responsive"
+        className="bulk-confirm"
+        handle
         onEscapeKeyDown={(event) => {
-          pointerDismissal.current = false;
+          content.onEscapeKeyDown();
           guardEscape(event);
         }}
         onCloseAutoFocus={(event) => {
@@ -95,7 +73,6 @@ export function DeleteEntries({
           if (accepted.current) onAccepted();
         }}
       >
-        {!desktop && <div className="bulk-confirm-handle" aria-hidden="true"><span /></div>}
         <div className="delete-confirm-header">
           <AlertDialogTitle aria-label="Delete entries">
             {`Delete ${entryCountLabel(ids.length)}?`}
@@ -125,7 +102,7 @@ export function DeleteEntries({
               accepted.current = true;
               const result = store.submitDeleteEntries(ids);
               if (result.accepted) {
-                changeOpen(false);
+                dismiss();
               } else {
                 accepted.current = false;
                 setError(result.error ?? "Could not delete these entries.");
@@ -137,51 +114,5 @@ export function DeleteEntries({
         </div>
       </AlertDialogContent>
     </AlertDialog>
-  );
-}
-
-export function DeleteEntry({
-  close,
-  payload,
-}: {
-  close: () => void;
-  payload: unknown;
-}) {
-  const store = useFinancial();
-  const [error, setError] = useState("");
-  const entry = payload as Entry;
-  const desktop = useDesktopLayout();
-  return (
-    <Sheet
-      open
-      onOpenChange={(open) => {
-        if (!open) close();
-      }}
-    >
-      <SheetPortal>
-        <SheetOverlay className={desktop ? "overlay overlay--sheet" : "overlay"} />
-        <SheetPanel
-          className={desktop ? "modal-dialog standalone-entry-delete" : "settings"}
-          onCloseAutoFocus={(event) => event.preventDefault()}
-        >
-          <SheetTitle>Delete entry</SheetTitle>
-          <SheetDescription>Delete this entry?</SheetDescription>
-          {error && <p role="alert">{error}</p>}
-          <button type="button" onClick={close}>
-            Cancel
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              const result = store?.submitDeleteEntry(entry.id);
-              if (result?.accepted) close();
-              else setError(result?.error ?? "Could not delete this entry.");
-            }}
-          >
-            Delete
-          </button>
-        </SheetPanel>
-      </SheetPortal>
-    </Sheet>
   );
 }

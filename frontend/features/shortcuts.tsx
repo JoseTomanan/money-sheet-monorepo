@@ -2,7 +2,7 @@
 import { prefetchOnIntent } from "../lib/prefetch";
 import { CircleQuestionMark } from "lucide-react";
 import { Icon } from "../components/ui/icon";
-import { type ComponentProps, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { type ComponentProps, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { guardEscape, isEditable } from "../lib/keyboard";
 import type { OverlayRenderer } from "../lib/shell-contract";
@@ -48,17 +48,25 @@ export function useCharacterShortcuts() {
   return [enabled, change] as const;
 }
 export function CharacterShortcutsSwitch() {
-  const [enabled, setEnabled] = useCharacterShortcuts();
+  const [enabled, change] = useCharacterShortcuts();
+  const descriptionId = useId();
   return (
-    <label className="shortcut-switch">
-      <input
-        type="checkbox"
-        role="switch"
-        checked={enabled}
-        onChange={(event) => setEnabled(event.target.checked)}
-      />{" "}
-      Character shortcuts
-    </label>
+    <>
+      <label className="shortcut-switch">
+        <span>Enable character shortcuts</span>
+        <input
+          type="checkbox"
+          role="switch"
+          aria-describedby={descriptionId}
+          checked={enabled}
+          onChange={(event) => change(event.target.checked)}
+        />
+        <span className="shortcut-switch-track" aria-hidden="true" />
+      </label>
+      <p className="shortcut-description" id={descriptionId}>
+        Shift+N, ?, and G sequences. Saved for this browser/device. Tab, arrows, and Ctrl/Cmd shortcuts remain available.
+      </p>
+    </>
   );
 }
 

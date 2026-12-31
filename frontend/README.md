@@ -72,6 +72,12 @@ Browser-to-GAS transport and sheet-derived metrics remain shared architectural c
 
 ## UI primitives
 
+- Use the shared dialog header for the title, labeled close button, and keyboard focus ring in floating panels. Keep search focus and content spacing in the feature.
+- Use [SheetContent](components/ui/sheet.tsx) for responsive placement and the mobile handle. Settings and bulk deletion use `useSheetMotion` for reversible exits. For controlled exits in Entry, Fund Redistribution, and Sync, [useAnimatedDismissal](components/ui/use-animated-dismissal.ts) waits for both surfaces before restoring focus.
+- Render [CharacterShortcutsSwitch](features/shortcuts.tsx) wherever the character shortcut preference is editable. Each instance owns its own accessible description.
+- Show refused submissions inline with the draft or selection. The page supplies Retry on a blocking initial load. Use the [global toast](components/ui/toast.tsx) for background errors and failed refreshes with usable data.
+- Use [Dialog](components/ui/dialog.tsx) for floating panels, [Sheet](components/ui/sheet.tsx) for responsive forms, and [AlertDialog](components/ui/alert-dialog.tsx) for confirmations. All three apply the borderless `dialog-surface` in [globals.css](app/globals.css). Keep placement, size, and motion in feature styles. Preserve visible focus and selection cues inside the panel.
+
 - Import glyphs by name from `lucide-react` and render them through `Icon`. Use `inline` (12 px), the default `control` (16 px), or `prominent` (20 px). The component supplies the stroke and hides the SVG from assistive technology. Give icon-only buttons and links an accessible name. [Icon](components/ui/icon.tsx)
 - The Entries Week Picker uses Radix Popover for positioning, Escape, outside dismissal, and focus management. Use `Popover.Close` for a recent-week choice. Advanced controls can change the week with the popover open. The Entries route and shared week helpers own Sunday normalization and browser history. [Week Picker](components/week-picker.tsx)
 - Entry forms, delete confirmations, Settings, and Fund Redistribution use the shared Vaul Sheet. Entry forms own their drag gestures and mobile keyboard positioning. The shell restores focus after dismissal. Fund Redistribution keeps its draft until the shared workflow accepts local admission. [Sheet](components/ui/sheet.tsx) · [Fund Redistribution](features/redistribution.tsx)

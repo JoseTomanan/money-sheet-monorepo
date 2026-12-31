@@ -75,6 +75,7 @@ test("Entries recovers a cold load and offers Add Entry for a confirmed empty we
 
   const error = main.getByRole("alert");
   await expect(error).toContainText("HTTP 503");
+  await expect(page.getByRole("button", { name: "Retry" })).toHaveCount(1);
   await expect(loading).toHaveCount(0);
   await expect(add).toHaveCount(0);
   const checkSettings = error.getByRole("button", { name: "Check Settings" });
@@ -87,6 +88,7 @@ test("Entries recovers a cold load and offers Add Entry for a confirmed empty we
   // A successful Categories read is cached even when the core reads fail.
   await page.reload();
   await expect(error).toContainText("HTTP 503");
+  await expect(page.getByRole("button", { name: "Retry" })).toHaveCount(1);
 
   reads.recover();
   await error.getByRole("button", { name: "Retry" }).click();
@@ -132,10 +134,32 @@ test("Summary recovers a cold load with reduced motion", async ({ page }) => {
 
   const error = main.getByRole("alert");
   await expect(error).toContainText("HTTP 503");
+  await expect(page.getByRole("button", { name: "Retry" })).toHaveCount(1);
   await expect(loading).toHaveCount(0);
   reads.recover();
   await error.getByRole("button", { name: "Retry" }).click();
   await expect(main.getByText("₱7,654.00")).toBeVisible();
+});
+
+test("a blocking validation failure presents one page-level recovery action", async ({ page }) => {
+  await seedConnection(page);
+  await interceptGas(page, async ({ action, route }) => {
+    if (action !== "getMaster") return;
+    await route.fulfill({
+      json: {
+        ok: false,
+        code: "validation",
+        message: "Balances are temporarily unavailable.",
+      },
+    });
+    return true;
+  });
+  await page.goto("/summary/");
+  const error = page.getByRole("main").getByRole("alert");
+  await expect(error).toContainText("Balances are temporarily unavailable.");
+  await expect(error.getByRole("button", { name: "Retry" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Retry" })).toHaveCount(1);
+  await expect(page.getByRole("button", { name: "Dismiss error" })).toHaveCount(0);
 });
 
 test("a failed refresh keeps confirmed balances and offers the workflow's Retry", async ({
@@ -180,6 +204,8 @@ test("a failed refresh keeps confirmed balances and offers the workflow's Retry"
     .getByRole("alert")
     .filter({ has: page.getByRole("button", { name: "Dismiss error" }) });
   await expect(notice).toContainText("Not updated: balances.");
+  await expect(notice).toHaveCSS("border-width", "0px");
+  await expect(notice.getByRole("button", { name: "Dismiss error" })).toHaveCSS("width", "44px");
   response = "recovered";
   await notice.getByRole("button", { name: "Retry" }).click();
   await expect(page.getByText("₱8,765.00")).toBeVisible();
@@ -201,6 +227,7 @@ test("the short desktop sidebar exposes cold-load recovery and keeps report navi
 
   const error = page.getByRole("main").getByRole("alert");
   await expect(error).toContainText("HTTP 503");
+  await expect(page.getByRole("button", { name: "Retry" })).toHaveCount(1);
   await expect(page.locator(".topbar").getByRole("link", { name: "Back to Summary" })).toBeVisible();
   await expect(sync).toHaveText("Waiting to sync");
   await expect(sync).toBeInViewport({ ratio: 1 });
