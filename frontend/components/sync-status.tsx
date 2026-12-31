@@ -51,12 +51,12 @@ export function SyncStatus({ desktop, desktopSlot }: { desktop: boolean; desktop
       title={status.detail}
       data-sync-phase={status.phase}
     >
-      {desktop || !glyph ? (
-        <span className={`sync-dot ${status.phase}`} data-sync-dot aria-hidden="true" />
-      ) : (
+      {glyph ? (
         <span className={`sync-badge ${status.phase}`}>
           <Icon glyph={glyph} size="prominent" />
         </span>
+      ) : (
+        <span className="sync-dot inactive" aria-hidden="true" />
       )}
       {desktop && <span>{phaseLabel}</span>}
     </button>

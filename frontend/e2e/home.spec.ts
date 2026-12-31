@@ -135,10 +135,15 @@ test("the desktop sidebar stays in place across Home and Summary", async ({
   await expect(home).toHaveAttribute("aria-current", "page");
   await expect(page.getByText("On hand")).toBeVisible();
   const before = (await nav.boundingBox())!;
+  const homeIcon = home.locator("svg");
+  const iconPosition = await homeIcon.boundingBox();
   expect(before.x + before.width).toBeLessThan((await page.getByRole("main").boundingBox())!.x);
   await summary.click();
   await expect(page.getByRole("heading", { name: "Summary", exact: true })).toBeVisible();
   await expect(summary).toHaveAttribute("aria-current", "page");
+  expect(await homeIcon.boundingBox()).toEqual(iconPosition);
+  await page.mouse.move(500, 200);
+  await expect(nav).toHaveCSS("width", `${before.width}px`);
   expect(await nav.boundingBox()).toEqual(before);
 });
 

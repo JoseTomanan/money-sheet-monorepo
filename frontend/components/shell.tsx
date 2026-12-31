@@ -2,7 +2,7 @@
 import { prefetchOnIntent } from "../lib/prefetch";
 import { AlignLeft, ChartNoAxesColumn, ChevronLeft, ChevronUp, House, Settings as SettingsIcon } from "lucide-react";
 import { Icon } from "./ui/icon";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import dynamic from "next/dynamic";
 import "./launcher.css";
@@ -22,6 +22,7 @@ import { AddEntryButton, CommandMenuButton } from "../features/transactions";
 import { SyncStatus } from "./sync-status";
 import { HelpButton } from "../features/shortcuts";
 import { useDesktopLayout } from "../lib/use-desktop-layout";
+import { openOverlays } from "../lib/keyboard";
 
 const loadSettings = () => import("./settings-sheet");
 const SettingsSheet = dynamic(loadSettings);
@@ -218,6 +219,50 @@ function ScrollToTop({ pathname }: { pathname: string }) {
     </button>
   );
 }
+
+function DesktopSidebar({ children }: { children: React.ReactNode }) {
+  const sidebar = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    // Native events also cover the portalled Add, Settings and Sync buttons.
+    const rail = sidebar.current!;
+    function reset() {
+      delete rail.dataset.dismissed;
+      delete rail.dataset.leaving;
+    }
+    function leave() {
+      // Retain row surfaces only while the pointer reveal reverses.
+      const reveal = rail.querySelector(".sidebar-navigation")?.getAnimations()
+        .find(animation => animation instanceof CSSTransition && animation.transitionProperty === "clip-path");
+      if (!reveal) return;
+      rail.dataset.leaving = "";
+      const finish = () => { delete rail.dataset.leaving; };
+      reveal.finished.then(finish, finish);
+    }
+    function dismiss(event: KeyboardEvent) {
+      if (event.key !== "Escape" || event.defaultPrevented || event.isComposing) return;
+      if (!rail.matches(":hover, :has(:focus-visible)") || openOverlays().length) return;
+      rail.dataset.dismissed = "";
+    }
+    rail.addEventListener("pointerenter", reset);
+    rail.addEventListener("pointerleave", leave);
+    rail.addEventListener("focusin", reset);
+    window.addEventListener("keydown", dismiss);
+    return () => {
+      rail.removeEventListener("pointerenter", reset);
+      rail.removeEventListener("pointerleave", leave);
+      rail.removeEventListener("focusin", reset);
+      window.removeEventListener("keydown", dismiss);
+    };
+  }, []);
+
+  return (
+    <div ref={sidebar} className="dock-position">
+      {children}
+    </div>
+  );
+}
+
 function MainNavigation({
   pathname,
   addSlotRef,
@@ -229,8 +274,8 @@ function MainNavigation({
   settingsSlotRef?: (node: HTMLDivElement | null) => void;
   syncSlotRef?: (node: HTMLDivElement | null) => void;
 }) {
-  return (
-    <div className="dock-position">
+  const content = (
+    <>
       <div className="sidebar-navigation">
         {addSlotRef && (
           <>
@@ -261,12 +306,15 @@ function MainNavigation({
           <div ref={syncSlotRef} />
           <div className="sidebar-utilities">
             <div className="sidebar-settings-slot" ref={settingsSlotRef} />
-            <HelpButton className="sidebar-help" />
+            <HelpButton className="sidebar-help" showLabel />
           </div>
         </div>
       )}
-    </div>
+    </>
   );
+  return addSlotRef
+    ? <DesktopSidebar>{content}</DesktopSidebar>
+    : <div className="dock-position">{content}</div>;
 }
 
 export function Shell({ children }: { children: React.ReactNode }) {

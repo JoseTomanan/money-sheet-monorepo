@@ -67,14 +67,14 @@ for (const width of [390, 1440]) {
       const triggerBounds = await trigger.boundingBox();
       if (width < 1024) {
         expect(triggerBounds).toMatchObject({ width: 44, height: 44 });
-        const busyIcon = trigger.locator(".lucide-refresh-cw");
-        await expect(busyIcon).toHaveCSS("animation-name", "sync-rotate");
-        await page.emulateMedia({ reducedMotion: "reduce" });
-        await expect(busyIcon).toHaveCSS("animation-name", "none");
       } else {
-        await expect(trigger.locator("[data-sync-dot]")).toBeVisible();
         await expect(trigger).toHaveText("Syncing");
       }
+      const busyIcon = trigger.locator(".lucide-refresh-cw");
+      await expect(busyIcon).toHaveCSS("animation-name", "sync-rotate");
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await expect(busyIcon).toHaveCSS("animation-name", "none");
+      const iconBounds = await busyIcon.boundingBox();
       await trigger.press("Enter");
       const dialog = page.getByRole("dialog", { name: "Sync status" });
       await expect(dialog.getByRole("heading", { name: "Syncing" })).toBeVisible();
@@ -90,57 +90,59 @@ for (const width of [390, 1440]) {
       await expect(close).toBeFocused();
       await page.keyboard.press("Escape");
       await expect(trigger).toBeFocused();
-      if (width < 1024) {
-        expect(await trigger.boundingBox()).toEqual(triggerBounds);
-        await expect(trigger.locator(".lucide-circle-check-big")).toHaveCSS("animation-name", "none");
-      }
+      if (width < 1024) expect(await trigger.boundingBox()).toEqual(triggerBounds);
+      const readyIcon = trigger.locator(".lucide-circle-check-big");
+      await expect(readyIcon).toHaveCSS("animation-name", "none");
+      expect(await readyIcon.boundingBox()).toEqual(iconBounds);
     } finally {
       firstRead.resolve();
     }
   });
 }
 
-test.describe("mobile sync indicator", () => {
-  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+for (const width of [390, 1440]) {
+  test.describe(`sync indicator at ${width}px`, () => {
+    test.use({ viewport: { width, height: 844 }, hasTouch: true });
 
-  test("shows waiting after a failed refresh or while offline, then returns to ready", async ({ page, context }) => {
-    await seedConnection(page);
-    let failRefresh = false;
-    const requests = await interceptGas(page, async ({ action, route }) => {
-      if (action !== "getMaster" || !failRefresh) return;
-      await route.fulfill({ json: { ok: false, code: "validation", message: "Balances are temporarily unavailable." } });
-      return true;
+    test("shows waiting after a failed refresh or while offline, then returns to ready", async ({ page, context }) => {
+      await seedConnection(page);
+      let failRefresh = false;
+      const requests = await interceptGas(page, async ({ action, route }) => {
+        if (action !== "getMaster" || !failRefresh) return;
+        await route.fulfill({ json: { ok: false, code: "validation", message: "Balances are temporarily unavailable." } });
+        return true;
+      });
+      await page.goto("/");
+      const trigger = page.getByRole("button", { name: /^Sync status:/ });
+      const readyIcon = trigger.locator(".lucide-circle-check-big");
+      const waitingIcon = trigger.locator(".lucide-refresh-cw-off");
+      await expect(readyIcon).toBeVisible();
+      const initialRequests = requests.length;
+
+      failRefresh = true;
+      await trigger.tap();
+      const dialog = page.getByRole("dialog", { name: "Sync status" });
+      await expect(dialog).toBeVisible();
+      expect(requests).toHaveLength(initialRequests);
+      await dialog.getByRole("button", { name: "Refresh data" }).tap();
+      await expect(dialog).toContainText("Balances are temporarily unavailable.");
+      await page.keyboard.press("Escape");
+      await expect(trigger).toBeFocused();
+      await expect(trigger).toHaveAccessibleName("Sync status: Waiting to sync");
+      await expect(waitingIcon).toHaveCSS("animation-name", "none");
+
+      failRefresh = false;
+      await trigger.tap();
+      await dialog.getByRole("button", { name: "Refresh data" }).tap();
+      await expect(dialog.getByRole("heading", { name: "Up to date" })).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(readyIcon).toBeVisible();
+
+      await context.setOffline(true);
+      await expect(waitingIcon).toBeVisible();
+      await expect(trigger).toHaveAccessibleDescription(/^Offline\./);
+      await context.setOffline(false);
+      await expect(readyIcon).toBeVisible();
     });
-    await page.goto("/");
-    const trigger = page.getByRole("button", { name: /^Sync status:/ });
-    const readyIcon = trigger.locator(".lucide-circle-check-big");
-    const waitingIcon = trigger.locator(".lucide-refresh-cw-off");
-    await expect(readyIcon).toBeVisible();
-    const initialRequests = requests.length;
-
-    failRefresh = true;
-    await trigger.tap();
-    const dialog = page.getByRole("dialog", { name: "Sync status" });
-    await expect(dialog).toBeVisible();
-    expect(requests).toHaveLength(initialRequests);
-    await dialog.getByRole("button", { name: "Refresh data" }).tap();
-    await expect(dialog).toContainText("Balances are temporarily unavailable.");
-    await page.keyboard.press("Escape");
-    await expect(trigger).toBeFocused();
-    await expect(trigger).toHaveAccessibleName("Sync status: Waiting to sync");
-    await expect(waitingIcon).toHaveCSS("animation-name", "none");
-
-    failRefresh = false;
-    await trigger.tap();
-    await dialog.getByRole("button", { name: "Refresh data" }).tap();
-    await expect(dialog.getByRole("heading", { name: "Up to date" })).toBeVisible();
-    await page.keyboard.press("Escape");
-    await expect(readyIcon).toBeVisible();
-
-    await context.setOffline(true);
-    await expect(waitingIcon).toBeVisible();
-    await expect(trigger).toHaveAccessibleDescription(/^Offline\./);
-    await context.setOffline(false);
-    await expect(readyIcon).toBeVisible();
   });
-});
+}

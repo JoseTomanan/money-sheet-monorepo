@@ -9,7 +9,8 @@ for (const colorScheme of ["light", "dark"] as const) {
       await interceptGas(page);
       await page.setViewportSize({ width: 1280, height: 900 });
       await page.goto("/");
-      await page.getByRole("button", { name: "Settings" }).click();
+      const settingsButton = page.getByRole("button", { name: "Settings" });
+      await settingsButton.click();
       const settings = page.getByRole("dialog", { name: "Settings" });
       await expect(settings).toHaveCSS("border-width", "0px");
       const surface = await settings.evaluate((element) => {
@@ -17,13 +18,13 @@ for (const colorScheme of ["light", "dark"] as const) {
         return [style.backgroundColor, style.borderRadius, style.boxShadow];
       });
       await page.keyboard.press("Escape");
-      await expect(settings).toBeHidden();
+      await expect(settingsButton).toBeFocused();
       await page.setViewportSize({ width, height: 900 });
       if (width === 390) {
-        await page.getByRole("button", { name: "Settings" }).click();
+        await settingsButton.click();
         await expect(settings).toHaveCSS("border-width", "0px");
         await page.keyboard.press("Escape");
-        await expect(settings).toBeHidden();
+        await expect(settingsButton).toBeFocused();
       }
 
       for (const name of ["Command menu", "Keyboard shortcuts", "Sync status"]) {
