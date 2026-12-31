@@ -79,9 +79,11 @@ export function ShortcutHelp(props: ComponentProps<OverlayRenderer>) {
 
 export function HelpButton({
   className = "",
+  showLabel = false,
   context,
 }: {
   className?: string;
+  showLabel?: boolean;
   context?: "Entry" | "Settings";
 }) {
   const [open, setOpen] = useState(false);
@@ -149,6 +151,7 @@ export function HelpButton({
         }}
       >
         <Icon glyph={CircleQuestionMark} />
+        {showLabel && <span>Keyboard shortcuts</span>}
       </button>
       {open && (
         <HelpDialog
