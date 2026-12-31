@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { interceptGas, seedConnection } from "./gas-fixture";
 
-test("dock links have visible labels and decorative icons", async ({ page }) => {
+test("dock links have accessible names and decorative icons", async ({ page }) => {
   await page.goto("/");
   const dock = page.getByRole("navigation", { name: "Main navigation" });
   for (const label of ["Home", "Entries", "Summary"]) {
@@ -67,7 +67,62 @@ test("Shift+N restores focus to Add when the page has no focused control", async
   await expect(page.getByRole("dialog", { name: "Add entry" })).toBeVisible();
 });
 
-test("desktop sidebar keeps its layout while dialogs are open", async ({ page }) => {
+test("desktop labels overlay the page and stay open across portal controls", async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 760 });
+  await page.goto("/");
+  const sidebar = page.locator(".dock-position");
+  const add = sidebar.getByRole("button", { name: "Add entry", exact: true });
+  const labels = sidebar.locator("button > span:last-child, .dock-label, .desktop-wordmark");
+  const geometry = () => page.locator(".topbar, main, .dock-position svg, .sidebar-sync .sync-dot")
+    .evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect().toJSON()));
+  await expect(add).toBeEnabled();
+  await expect(sidebar).toHaveCSS("width", "72px");
+  await expect(labels).toHaveCount(9);
+  const initial = await geometry();
+  await add.hover();
+  await expect(sidebar).toHaveCSS("width", "216px");
+  await expect.poll(() => labels.evaluateAll((items) =>
+    items.every((item) => getComputedStyle(item).opacity === "1"),
+  )).toBe(true);
+  expect(await geometry()).toEqual(initial);
+  await sidebar.getByText("Summary", { exact: true }).hover();
+  await sidebar.locator(".sidebar-settings").hover();
+  await sidebar.locator(".sidebar-sync").hover();
+  await expect(sidebar).toHaveCSS("width", "216px");
+  await page.keyboard.press("Escape");
+  await expect(sidebar).toHaveCSS("width", "72px");
+  await page.mouse.move(500, 200);
+  await add.hover();
+  await page.mouse.move(500, 200);
+  await expect(sidebar).toHaveCSS("width", "72px");
+  await expect(sidebar.locator(".dock-label").first()).toHaveCSS("opacity", "0");
+
+  await add.focus();
+  await expect(sidebar).toHaveCSS("width", "216px");
+  await page.keyboard.press("Escape");
+  await expect(add).toBeFocused();
+  await expect(sidebar).toHaveCSS("width", "72px");
+  await page.keyboard.press("Tab");
+  await expect(sidebar.locator(".sidebar-command")).toBeFocused();
+  await expect(sidebar).toHaveCSS("width", "216px");
+  await page.getByRole("main").getByRole("link").first().focus();
+  await expect(sidebar).toHaveCSS("width", "72px");
+});
+
+test.describe("touch-only desktop", () => {
+  test.use({ hasTouch: true, viewport: { width: 1024, height: 768 } });
+
+  test("shows labels and navigates on the first tap", async ({ page }) => {
+    await page.goto("/");
+    const sidebar = page.locator(".dock-position");
+    await expect(sidebar).toHaveCSS("width", "216px");
+    await expect(sidebar.locator(".dock-label").first()).toHaveCSS("opacity", "1");
+    await sidebar.getByRole("link", { name: "Summary" }).tap();
+    await expect(page).toHaveURL(/\/summary\/$/);
+  });
+});
+
+test("desktop sidebar keeps its icons in place while dialogs are open", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
@@ -76,7 +131,7 @@ test("desktop sidebar keeps its layout while dialogs are open", async ({ page })
   // Radix hides the dialog's background from the accessibility tree.
   const add = sidebar.locator(".add-launcher");
   const controls = [add, sidebar.locator("[data-command-launcher]"), sidebar.locator(".dock a").first()];
-  const positions = () => Promise.all(controls.map((control) => control.boundingBox()));
+  const positions = () => Promise.all(controls.map((control) => control.locator("svg").boundingBox()));
 
   await expect(add).toBeEnabled();
   await expect(add).toBeVisible();
@@ -139,11 +194,14 @@ for (const width of [390, 1280])
         expect(boxes[0].y).toBeLessThan(boxes[1].y);
         expect(boxes[1].y).toBeLessThan(boxes[2].y);
       }
-      expect(
-        await links
-          .first()
-          .evaluate((el) => getComputedStyle(el).flexDirection),
-      ).toBe(width < 1024 ? "column" : "row");
+      const icon = (await links.first().locator("svg").boundingBox())!;
+      const label = (await links.first().locator(".dock-label").boundingBox())!;
+      if (width < 1024) {
+        expect(icon.y + icon.height).toBeLessThanOrEqual(label.y);
+      } else {
+        expect(icon.x + icon.width).toBeLessThanOrEqual(label.x);
+        expect(icon.x + icon.width / 2).toBe(add.x + add.width / 2);
+      }
     });
   }
 
@@ -180,7 +238,10 @@ test("Shell actions move between the desktop sidebar and mobile placements at 10
   await page.keyboard.press("Escape");
   await expect(sidebarSettings).toBeFocused();
 
+  await sidebarSettings.hover();
+  await expect(sidebar).toHaveCSS("width", "216px");
   await page.setViewportSize({ width: 1023, height: 700 });
+  await expect(sidebar.locator(".dock-label").first()).toHaveCSS("opacity", "1");
   await expect(sidebarSettings).toHaveCount(0);
   await expect(headerSettings).toBeVisible();
   await expect(settings).toHaveCount(1);
@@ -194,6 +255,15 @@ test("Shell actions move between the desktop sidebar and mobile placements at 10
   await expect(dialog).toBeVisible();
   await dialog.getByRole("button", { name: "Keyboard shortcuts" }).click();
   await expect(helpDialog).toHaveAccessibleDescription("Settings");
+  await page.keyboard.press("Escape");
+  await expect(helpDialog).toBeHidden();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await page.mouse.move(500, 200);
+  await page.setViewportSize({ width: 1024, height: 700 });
+  await expect(sidebarSettings).toHaveCount(1);
+  await expect(sidebar).toHaveCSS("width", "72px");
+  await expect(sync).toHaveCount(1);
 });
 
 test("Keyboard navigation can scroll the desktop sidebar without moving its footer", async ({ page }) => {
