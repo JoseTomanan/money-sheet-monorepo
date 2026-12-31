@@ -116,7 +116,9 @@ test("main navigation opens Entries and browser Back returns Home", async ({
   await page.goto("/");
   await page.getByRole("link", { name: "Entries", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Entries" })).toBeVisible();
+  await expect(page).toHaveURL(/\/entries\/?\?week=2026-11-29$/);
   await page.goBack();
+  await expect(page).toHaveURL("/");
   await expect(page.getByText("On hand")).toBeVisible();
 });
 
