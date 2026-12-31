@@ -73,7 +73,7 @@ test("desktop labels overlay the page and stay open across portal controls", asy
   const sidebar = page.locator(".dock-position");
   const add = sidebar.getByRole("button", { name: "Add entry", exact: true });
   const labels = sidebar.locator("button > span:last-child, .dock-label, .desktop-wordmark");
-  const geometry = () => page.locator(".topbar, main, .dock-position svg, .sidebar-sync .sync-dot")
+  const geometry = () => page.locator(".topbar, main, .dock-position svg, .sidebar-sync > :first-child")
     .evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect().toJSON()));
   await expect(add).toBeEnabled();
   await expect(sidebar).toHaveCSS("width", "72px");
