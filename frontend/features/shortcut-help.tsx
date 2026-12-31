@@ -1,12 +1,10 @@
 "use client";
-import { X } from "lucide-react";
-import { Icon } from "../components/ui/icon";
-import { useEffect, useId, useState, type RefObject } from "react";
+import { useEffect, useState, type RefObject } from "react";
 import * as Dialog from "../components/ui/dialog";
 import { usePathname } from "next/navigation";
 import { guardEscape, isMac, type KeyboardContext } from "../lib/keyboard";
 import { useShell } from "../lib/shell-contract";
-import { useCharacterShortcuts } from "./shortcuts";
+import { CharacterShortcutsSwitch, useCharacterShortcuts } from "./shortcuts";
 
 const descriptions: Record<KeyboardContext, string> = {
   entry: "Add / Edit Entry, including Split Entry",
@@ -21,9 +19,8 @@ const descriptions: Record<KeyboardContext, string> = {
 function HelpContent({ context }: { context?: "Entry" | "Settings" }) {
   const pathname = usePathname();
   const { selectionMode } = useShell();
-  const [enabled, setEnabled] = useCharacterShortcuts();
+  const [enabled] = useCharacterShortcuts();
   const [modifier, setModifier] = useState("Ctrl");
-  const descriptionId = useId();
   useEffect(() => setModifier(isMac() ? "Cmd" : "Ctrl"), []);
   const current = context === "Entry" ? "entry"
     : context === "Settings" ? "settings"
@@ -35,12 +32,7 @@ function HelpContent({ context }: { context?: "Entry" | "Settings" }) {
 
   return (
     <>
-      <div className="keyboard-help-heading">
-        <Dialog.Title>Keyboard shortcuts</Dialog.Title>
-        <Dialog.Close type="button" aria-label="Close keyboard shortcuts">
-          <Icon glyph={X} />
-        </Dialog.Close>
-      </div>
+      <Dialog.Header title="Keyboard shortcuts" closeLabel="Close keyboard shortcuts" />
       <Dialog.Description className="keyboard-help-description">{descriptions[current]}</Dialog.Description>
       <dl className="keyboard-help-keys">
         <dt>Tab / Shift+Tab</dt><dd>Next / previous field or control</dd>
@@ -68,12 +60,7 @@ function HelpContent({ context }: { context?: "Entry" | "Settings" }) {
       <p className="keyboard-help-note">Page commands pause while typing or using another popup. Browser shortcuts keep their usual behavior.</p>
       {!enabled && <p className="keyboard-help-disabled">Character shortcuts are off. Use the visible ? help button or enable them below.</p>}
       <div className="keyboard-help-preference">
-        <label className="keyboard-help-switch">
-          <span>Enable character shortcuts</span>
-          <input type="checkbox" role="switch" aria-describedby={descriptionId} checked={enabled} onChange={(event) => setEnabled(event.target.checked)} />
-          <span className="keyboard-help-switch-track" aria-hidden="true" />
-        </label>
-        <p id={descriptionId} className="keyboard-help-note keyboard-help-preference-note">Shift+N, ?, and G sequences. Saved for this browser/device. Tab, arrows, and Ctrl/Cmd shortcuts remain available.</p>
+        <CharacterShortcutsSwitch />
       </div>
     </>
   );

@@ -118,30 +118,7 @@
   }
 }
 
-.sync-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.sync-heading h2 { margin: 0; font: 600 18px/28px var(--font-display); }
-
-.sync-close {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex: none;
-  width: 44px;
-  height: 44px;
-  margin-right: -8px;
-  padding: 0;
-  border: 0;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--modal-dismiss);
-  cursor: pointer;
-}
+.sync-heading { margin-right: -8px; }
 
 .sync-details {
   margin-top: 12px;
@@ -169,10 +146,8 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .sync-close:hover { color: var(--foreground); }
   .sync-action:hover { background: var(--modal-divider, var(--border)); }
 }
-:is(.sync-trigger, .sync-close, .sync-action):focus-visible { outline: 2px solid var(--accent); }
+:is(.sync-trigger, .sync-action):focus-visible { outline: 2px solid var(--accent); }
 .sync-trigger:focus-visible { outline-offset: -2px; }
-.sync-close:focus-visible { outline-offset: 0; }
 .sync-action:focus-visible { outline-offset: 2px; }

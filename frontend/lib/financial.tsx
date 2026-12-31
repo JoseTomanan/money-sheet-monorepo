@@ -10,7 +10,8 @@ import { createFinancialWorkflow } from "./financialWorkflow";
 import type { FinancialEnvironment } from "./financialWorkflow";
 import { createConnectionWorkflow } from "./connectionWorkflow";
 import { MockAdapter } from "./adapter-mock";
-import { RealAdapter, userMessage } from "./adapter-real";
+import { ToastNotice, useToast } from "../components/ui/toast";
+import { RealAdapter } from "./adapter-real";
 import { createQueueStorage } from "./queue";
 import { createCacheStorage } from "./cache";
 import { createSnapshotStore } from "./cacheSync";
@@ -28,11 +29,6 @@ type Environment = {
 };
 const Context = createContext<Environment | null>(null);
 type Toast = FinancialEnvironment["toast"];
-type Notice = {
-  message: string;
-  action: Parameters<Toast["show"]>[1];
-  heading?: string;
-};
 
 function createWorkflow(toast: Toast, fixture: MockFixture | null) {
   const storage = {
@@ -100,28 +96,14 @@ function createWorkflow(toast: Toast, fixture: MockFixture | null) {
 }
 export function FinancialProvider({ children }: { children: React.ReactNode }) {
   const [workflow, setWorkflow] = useState<Environment | null>(null);
-  const [notice, setNotice] = useState<Notice | null>(null);
+  const { toast, notice } = useToast();
   const [fixture, setFixture] = useState<MockFixture | null>(null);
   useEffect(() => {
-    const instance = createWorkflow({
-      show: (message, action, _variant, presentation) => {
-        setNotice({
-          message:
-            typeof message === "string"
-              ? message
-              : message instanceof Error
-                ? message.message
-                : userMessage(message),
-          action,
-          heading: presentation?.heading,
-        });
-      },
-      dismiss: () => setNotice(null),
-    }, fixture);
+    const instance = createWorkflow(toast, fixture);
     setWorkflow(instance);
     void instance.workflow.init();
     return () => instance.workflow.dispose();
-  }, [fixture]);
+  }, [fixture, toast]);
   return (
     <Context.Provider value={workflow}>
       {children}
@@ -131,30 +113,7 @@ export function FinancialProvider({ children }: { children: React.ReactNode }) {
           onChange={setFixture}
         />
       )}
-      {notice && (
-        <div className="financial-error" role="alert">
-          <div>
-            {notice.heading && <strong>{notice.heading}</strong>}
-            <p>{notice.message}</p>
-            {notice.action && (
-              <button
-                className="financial-action"
-                type="button"
-                onClick={notice.action.run}
-              >
-                {notice.action.label}
-              </button>
-            )}
-          </div>
-          <button
-            type="button"
-            onClick={() => setNotice(null)}
-            aria-label="Dismiss error"
-          >
-            ×
-          </button>
-        </div>
-      )}
+      <ToastNotice notice={notice} dismiss={toast.dismiss} />
     </Context.Provider>
   );
 }

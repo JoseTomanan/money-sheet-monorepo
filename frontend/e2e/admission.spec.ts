@@ -57,6 +57,7 @@ test("keyboard save retries the intact unblurred draft and refused bulk Delete k
   await refuseQueueWrites(page);
   await page.keyboard.press("Control+Enter");
   await expect(draft.getByRole("alert")).toContainText("Couldn't write pending saves on this device");
+  await expect(page.locator(".toast")).toHaveCount(0);
   await expect(amount).toHaveValue("100-30");
   await expect(draft.getByLabel("Description")).toHaveValue("Retry lunch");
   expect(writes()).toHaveLength(0);
@@ -64,6 +65,7 @@ test("keyboard save retries the intact unblurred draft and refused bulk Delete k
   await page.evaluate(() => Reflect.get(window, "restoreQueueWrites")());
   await page.keyboard.press("Control+Enter");
   await expect(draft).toBeHidden();
+  await expect(page.locator(".toast")).toHaveCount(0);
   await expect(page.getByRole("button", { name: /Retry lunch/ })).toBeEnabled();
   expect(writes()).toHaveLength(1);
   expect(writes()[0].body).toMatchObject({ action: "addEntry", amount: 70, amountExpression: "100-30", tag: "Dining", date });
@@ -76,10 +78,39 @@ test("keyboard save retries the intact unblurred draft and refused bulk Delete k
   await refuseQueueWrites(page);
   await confirm.getByRole("button", { name: "Delete", exact: true }).click();
   await expect(confirm.getByRole("alert")).toContainText("Couldn't write pending saves on this device");
+  await expect(page.locator(".toast")).toHaveCount(0);
   expect(writes()).toHaveLength(1);
   await page.keyboard.press("Escape");
   await expect(page.getByText("2 selected", { exact: true })).toBeVisible();
   await expect(page.getByRole("checkbox", { checked: true })).toHaveCount(2);
+});
+
+test("a refused edit keeps the draft and leaves no alert after cancellation", async ({ page }) => {
+  const requests = await interceptGas(page, async ({ action, route }) => {
+    if (action === "getEntries") {
+      await route.fulfill({ json: { entries: [existing] } });
+    } else if (action === "getCategories") {
+      await route.fulfill({ json: { categories: { FOOD: ["Dining"] } } });
+    } else {
+      return;
+    }
+    return true;
+  });
+  await page.goto(entriesUrl);
+  const row = page.getByRole("button", { name: /Existing lunch/ });
+  await row.press("Enter");
+  const edit = page.getByRole("dialog", { name: "Edit entry" });
+  await edit.getByLabel("Description").fill("Revised lunch");
+  await refuseQueueWrites(page);
+  await edit.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(edit.getByRole("alert")).toContainText("Couldn't write pending saves on this device");
+  await expect(edit.getByLabel("Description")).toHaveValue("Revised lunch");
+  await expect(page.locator(".toast")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(edit).toBeHidden();
+  await expect(page.getByText("Couldn't write pending saves on this device", { exact: true })).toHaveCount(0);
+  await expect(row).toBeVisible();
+  expect(requests.filter(({ body }) => body)).toHaveLength(0);
 });
 
 test("single Delete preserves the draft on dismissal and can retry a refused admission", async ({ page }) => {
@@ -121,6 +152,7 @@ test("single Delete preserves the draft on dismissal and can retry a refused adm
   await page.keyboard.press("Control+Enter");
   await expect(confirm).toBeVisible();
   await expect(edit).toBeHidden();
+  await expect(page.locator(".toast")).toHaveCount(0);
   await cancel.click();
   await expect(deleteEntry).toBeFocused();
   await expect(description).toHaveValue("Unsaved edit");
@@ -137,6 +169,7 @@ test("single Delete preserves the draft on dismissal and can retry a refused adm
   await refuseQueueWrites(page);
   await action.click();
   await expect(confirm.getByRole("alert")).toContainText("Couldn't write pending saves on this device");
+  await expect(page.locator(".toast")).toHaveCount(0);
   await expect(page.locator(".entry-form-sheet").getByLabel("Description")).toHaveValue("Unsaved edit");
   expect(writes()).toHaveLength(0);
 
@@ -144,6 +177,7 @@ test("single Delete preserves the draft on dismissal and can retry a refused adm
   await action.click();
   await expect(confirm).toBeHidden();
   await expect(edit).toBeHidden();
+  await expect(page.locator(".toast")).toHaveCount(0);
   await expect(row).toHaveCount(0);
   const surviving = page.getByRole("button", { name: /Keep this lunch/ });
   await expect(surviving).toBeVisible();

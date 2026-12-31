@@ -35,6 +35,9 @@ for (const colorScheme of ["light", "dark"] as const) {
         await expect(dialog).toHaveCSS("background-color", surface[0]);
         await expect(dialog).toHaveCSS("border-radius", surface[1]);
         await expect(dialog).toHaveCSS("box-shadow", surface[2]);
+        const close = dialog.getByRole("button", { name: new RegExp("^Close " + name + "$", "i") });
+        await expect(close).toHaveCSS("min-width", "44px");
+        await expect(close).toHaveCSS("min-height", "44px");
         if (name === "Command menu") {
           await expect(dialog.locator(".command-menu-list")).toHaveCSS("border-top-width", "0px");
           await expect(dialog.locator(".command-menu-help")).toHaveCSS("border-top-width", "0px");
@@ -132,7 +135,7 @@ for (const width of [390, 1280]) {
 
       const settings = page.getByRole("dialog", { name: "Settings" });
       await expect(settings).toHaveCSS("background-color", elevated);
-      await expect(page.locator(".settings-sheet-overlay")).toHaveCSS(
+      await expect(page.locator("[data-slot=sheet-overlay]")).toHaveCSS(
         "background-color", "rgba(0, 0, 0, 0.52)",
       );
       const selectedTheme = settings.locator("label").filter({

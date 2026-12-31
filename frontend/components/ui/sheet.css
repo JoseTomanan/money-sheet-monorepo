@@ -51,3 +51,66 @@
     transition-duration: 80ms;
   }
 }
+
+.sheet-handle {
+  flex: none;
+  display: flex;
+  justify-content: center;
+  padding: 14px 0 10px;
+}
+
+.sheet-handle span {
+  width: 36px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--modal-divider, var(--border));
+}
+
+.overlay[data-sheet-motion][data-state="open"] {
+  animation: sheet-fade-in 250ms var(--ease-out) both;
+}
+
+.overlay[data-sheet-motion][data-state="closed"] {
+  animation: sheet-fade-out 250ms var(--ease-out) both;
+}
+
+.dialog-surface[data-sheet-motion][data-state="open"] {
+  animation: sheet-slide-in 250ms var(--ease-out) both;
+}
+
+.dialog-surface[data-sheet-motion]:where(.modal-dialog)[data-state="open"] {
+  animation-name: modal-dialog-in;
+}
+
+.dialog-surface[data-sheet-motion][data-state="closed"] {
+  animation: sheet-slide-out 250ms var(--ease-out) both;
+}
+
+.dialog-surface[data-sheet-motion]:where(.modal-dialog)[data-state="closed"] {
+  animation-name: modal-dialog-out;
+}
+
+[data-sheet-motion][data-state="closed"] {
+  pointer-events: none;
+}
+
+@keyframes sheet-fade-in { from { opacity: 0; } }
+@keyframes sheet-fade-out {
+  from { opacity: var(--sheet-exit-opacity, 1); }
+  to { opacity: 0; }
+}
+@keyframes sheet-slide-in { from { transform: translateY(100%); } }
+@keyframes sheet-slide-out {
+  from { transform: var(--sheet-exit-transform, none); }
+  to { transform: translateY(100%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.overlay, .dialog-surface)[data-sheet-motion][data-state="open"] {
+    animation: sheet-fade-in 80ms var(--ease-out) both;
+  }
+
+  :is(.overlay, .dialog-surface)[data-sheet-motion][data-state="closed"] {
+    animation: sheet-fade-out 80ms var(--ease-out) both;
+  }
+}

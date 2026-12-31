@@ -1,5 +1,6 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useAnimatedDismissal } from "../components/ui/use-animated-dismissal";
+import { useRef, useState } from "react";
 import "./forms.css";
 import {
   Sheet,
@@ -25,7 +26,7 @@ export default function RedistributionSheet({
   const content = useRef<HTMLDivElement>(null);
   const overlay = useRef<HTMLDivElement>(null);
   const pointerDismissal = useRef(false);
-  const closing = useRef<Promise<unknown> | null>(null);
+  const { dismiss: animateDismissal, finishClose, closing } = useAnimatedDismissal(close, content, overlay);
   const [source, setSource] = useState("");
   const [target, setTarget] = useState("");
   const [amount, setAmount] = useState("");
@@ -41,31 +42,10 @@ export default function RedistributionSheet({
   const inlineProblem = problem?.field === "amount" && problem.reason === amountError;
   const announceAmountProblem = inlineProblem && showProblem;
   const problemId = inlineProblem ? "redistribution-amount-error" : "redistribution-reason";
-  useEffect(() => () => {
-    closing.current = null;
-  }, []);
-
-  function finishClose() {
-    closing.current = null;
-    close();
-  }
-
   function dismiss(pointer: boolean) {
-    if (!pointer || !content.current || !overlay.current) {
-      finishClose();
-      return;
-    }
-    if (closing.current) return;
-
-    // Keep Radix modal and shell focus ownership until both surfaces finish.
-    content.current.style.pointerEvents = "none";
-    const surfaces = [content.current, overlay.current];
-    for (const surface of surfaces) surface.dataset.sheetClosing = "";
-    const transitions = surfaces.flatMap((surface) => surface.getAnimations());
-    const finished = Promise.allSettled(transitions.map((transition) => transition.finished));
-    closing.current = finished;
-    void finished.then(() => {
-      if (closing.current === finished) finishClose();
+    animateDismissal(pointer, (panel, backdrop) => {
+      panel.dataset.sheetClosing = "";
+      backdrop.dataset.sheetClosing = "";
     });
   }
 
@@ -94,6 +74,7 @@ export default function RedistributionSheet({
         ref={content}
         overlayRef={overlay}
         animateOpen={animateOpen}
+        handle
         className="redistribution-sheet"
         // The shell restores focus to the Entries action or Command Menu.
         onCloseAutoFocus={(event) => event.preventDefault()}
@@ -125,9 +106,6 @@ export default function RedistributionSheet({
             {error}
           </p>
         )}
-        <div className="form-sheet-handle" aria-hidden="true">
-          <span />
-        </div>
         <div className="form-sheet-header">
           <SheetClose
             type="button"

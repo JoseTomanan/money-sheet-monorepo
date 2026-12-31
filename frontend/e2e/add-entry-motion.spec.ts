@@ -456,7 +456,7 @@ test("closing Sync mid-entrance reverses the fade and restores focus", async ({
   expect(centerY).toBeCloseTo(0, 0);
 
   const exitOpacities = await dialog.evaluate((panel) => {
-    const close = panel.querySelector<HTMLButtonElement>(".sync-close")!;
+    const close = panel.querySelector<HTMLButtonElement>('[aria-label="Close sync status"]')!;
     close.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
     close.click();
     const fade = panel.getAnimations().find(

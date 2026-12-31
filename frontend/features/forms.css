@@ -39,8 +39,7 @@
   [data-edit-entry-motion] { transition-duration: 80ms; }
 }
 
-.entry-form-sheet .entry-drag-handle,
-.redistribution-sheet .form-sheet-handle {
+.entry-form-sheet .entry-drag-handle {
   display: flex;
   flex: none;
   justify-content: center;
@@ -63,8 +62,7 @@
   cursor: grabbing;
 }
 
-.entry-form-sheet .entry-drag-handle span,
-.redistribution-sheet .form-sheet-handle span {
+.entry-form-sheet .entry-drag-handle span {
   width: 36px;
   height: 4px;
   border-radius: 2px;
@@ -72,8 +70,6 @@
 }
 
 .entry-form-sheet .entry-drag-handle span { background: var(--sheet-handle); }
-.redistribution-sheet .form-sheet-handle span { background: var(--modal-divider, var(--border)); }
-.modal-dialog.redistribution-sheet .form-sheet-handle { display: none; }
 
 .form-sheet-header {
   display: flex;
@@ -533,10 +529,7 @@
   .settings.entry-delete-confirmation { top: 0; height: fit-content; margin-block: auto; }
 }
 
-.modal-dialog.entry-delete-confirmation,
-.standalone-entry-delete {
+.modal-dialog.entry-delete-confirmation {
   --dialog-max-width: 480px;
   padding-top: 12px;
 }
-
-.standalone-entry-delete { padding: 22px; }

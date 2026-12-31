@@ -1,4 +1,5 @@
 "use client";
+import { useAnimatedDismissal } from "../components/ui/use-animated-dismissal";
 import { Plus } from "lucide-react";
 import { Icon } from "../components/ui/icon";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -22,11 +23,11 @@ import {
   AlertDialogContent,
   AlertDialogDescription,
   AlertDialogTitle,
+  guardNestedEscape,
 } from "../components/ui/alert-dialog";
 import { useDesktopLayout } from "../lib/use-desktop-layout";
 import { useFinancial } from "../lib/financial";
 import { entryAmount } from "../lib/amountField";
-import { guardEscape } from "../lib/keyboard";
 import { TagPicker } from "./tag-picker";
 import { createEntryWorkflow } from "../lib/entryWorkflow";
 import type {
@@ -81,55 +82,29 @@ export function EntryForm({
   const interaction = useRef<"pointer" | "keyboard">(
     addOrigin?.source ? "pointer" : "keyboard",
   );
-  const closing = useRef<Promise<unknown> | null>(null);
+  const { dismiss: animateDismissal, finishClose, closing } = useAnimatedDismissal(close, sheet, backdrop);
   const openingFrames = useRef<number[]>([]);
   const previousDesktopDialog = useRef(desktopDialog);
   function stopOpening() {
     openingFrames.current.forEach(cancelAnimationFrame);
     openingFrames.current = [];
   }
-  function finishClose() {
-    closing.current = null;
-    close();
-  }
   function requestClose() {
-    if (
-      entry ||
-      interaction.current !== "pointer" ||
-      !sheet.current ||
-      !backdrop.current
-    ) {
-      finishClose();
-      return;
-    }
-    if (closing.current !== null) return;
-    stopOpening();
-    swipe.current?.stop();
-    sheet.current.style.pointerEvents = "none";
-    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const duration = reduced ? 80 : desktopDialog ? 180 : 250;
-    const fade = `opacity ${duration}ms var(--ease-out)`;
-    const transform = `transform ${duration}ms var(--ease-out)`;
-    sheet.current.style.transition = reduced ? fade : desktopDialog ? `${fade}, ${transform}` : transform;
-    backdrop.current.style.transition = fade;
-    if (reduced || desktopDialog) sheet.current.style.opacity = "0";
-    if (!reduced) sheet.current.style.transform = desktopDialog ? "scale(.97)" : "translateY(100%)";
-    backdrop.current.style.opacity = "0";
-    // Keep Radix modal and shell focus ownership until both surfaces finish.
-    const transitions = [sheet.current, backdrop.current].flatMap((surface) => surface.getAnimations());
-    const finished = Promise.allSettled(transitions.map((transition) => transition.finished));
-    closing.current = finished;
-    void finished.then(() => {
-      if (closing.current === finished) finishClose();
+    animateDismissal(!entry && interaction.current === "pointer", (panel, overlay) => {
+      stopOpening();
+      swipe.current?.stop();
+      const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const duration = reduced ? 80 : desktopDialog ? 180 : 250;
+      const fade = `opacity ${duration}ms var(--ease-out)`;
+      const transform = `transform ${duration}ms var(--ease-out)`;
+      panel.style.transition = reduced ? fade : desktopDialog ? `${fade}, ${transform}` : transform;
+      overlay.style.transition = fade;
+      if (reduced || desktopDialog) panel.style.opacity = "0";
+      if (!reduced) panel.style.transform = desktopDialog ? "scale(.97)" : "translateY(100%)";
+      overlay.style.opacity = "0";
     });
   }
-  useEffect(
-    () => () => {
-      stopOpening();
-      closing.current = null;
-    },
-    [],
-  );
+  useEffect(() => stopOpening, []);
   function startOpeningMotion() {
     if (entry || !addOrigin?.source || !sheet.current || !backdrop.current)
       return;
@@ -804,13 +779,8 @@ export function EntryForm({
           onCloseAutoFocus={(event) => event.preventDefault()}
           onPointerDownOutside={() => { interaction.current = "pointer"; }}
           onEscapeKeyDown={(event) => {
-            guardEscape(event);
             interaction.current = "keyboard";
-            // Focus can reach the confirmation before Radix activates its Escape listener.
-            if (confirmDelete && !event.defaultPrevented) {
-              event.preventDefault();
-              setConfirmDelete(false);
-            }
+            guardNestedEscape(event, confirmDelete ? () => setConfirmDelete(false) : undefined);
           }}
           onOpenAutoFocus={(event) => { startOpeningMotion(); if (addOrigin?.touch || addOrigin?.source === "pull") { event.preventDefault(); sheet.current?.focus(); } }}
           onKeyDown={(event) => {
@@ -851,7 +821,6 @@ export function EntryForm({
             event.preventDefault();
             deleteTrigger.current?.focus();
           }}
-          onEscapeKeyDown={guardEscape}
           onKeyDown={(event) => {
             if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
               event.preventDefault();

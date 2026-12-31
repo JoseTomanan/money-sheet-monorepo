@@ -28,7 +28,7 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
     const bounds = (await dialog.boundingBox())!;
     expect(bounds.x + bounds.width / 2).toBeCloseTo(640, 0);
     expect(bounds.y + bounds.height / 2).toBeCloseTo(360, 0);
-    await expect(dialog.locator(".form-sheet-handle")).toBeHidden();
+    await expect(dialog.locator(".sheet-handle")).toBeHidden();
     await dialog.getByRole("button", { name: "Cancel" }).click();
     await expect(dialog).toBeHidden();
     await expect(trigger).toBeFocused();
@@ -286,6 +286,7 @@ test("refused admission preserves the complete draft", async ({ page }) => {
   await dialog.getByLabel("Amount to move").fill("50");
   await dialog.getByRole("button", { name: "Redistribute" }).click();
   await expect(dialog.getByRole("alert")).toBeVisible();
+  await expect(page.locator(".toast")).toHaveCount(0);
   await expect(dialog.getByLabel("Amount to move")).toHaveValue("50");
   await expect(
     dialog.getByRole("button", { name: "FOOD" }).first(),

@@ -104,7 +104,6 @@ function SettingsPanel({
       {desktop ? desktopSlot && createPortal(trigger, desktopSlot) : trigger}
       {(gate || opener) && (
         <SettingsSheet
-          desktop={desktop}
           gate={gate}
           pointerOpened={opener?.pointer ?? false}
           returnFocus={opener?.target ?? null}

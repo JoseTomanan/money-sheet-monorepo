@@ -1,7 +1,5 @@
 "use client";
 import { prefetchOnIntent } from "../lib/prefetch";
-import { X } from "lucide-react";
-import { Icon } from "../components/ui/icon";
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import * as Dialog from "../components/ui/dialog";
 import { Command, useCommandState } from "cmdk";
@@ -85,12 +83,7 @@ export function CommandMenu({ close }: { close: () => void }) {
         }}
         onCloseAutoFocus={(event) => event.preventDefault()}
       >
-        <div className="command-menu-heading">
-          <Dialog.Title>Command menu</Dialog.Title>
-          <Dialog.Close className="command-menu-close" aria-label="Close command menu">
-            <Icon glyph={X} />
-          </Dialog.Close>
-        </div>
+        <Dialog.Header title="Command menu" closeLabel="Close command menu" className="command-menu-heading" />
         <Dialog.Description className="command-menu-description">
           {`Find an action or destination. ${modifier}+K opens this menu.`}
         </Dialog.Description>

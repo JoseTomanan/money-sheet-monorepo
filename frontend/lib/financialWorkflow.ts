@@ -202,7 +202,6 @@ export function createFinancialWorkflow(env: FinancialEnvironment, makeState?: <
   function activeScope() { return mockMode.current ? null : connection.current?.gasUrl ?? null; }
   function readQueue() { return queueFor(activeScope()).readQueue(); }
   function getLocalEntryIds() { return queueFor(activeScope()).getLocalEntryIds(); }
-  function isQueuedAddId(id: number) { return queueFor(activeScope()).isQueuedAddId(id); }
   function session() {
     const generation = lifetime;
     const scope = activeScope();
@@ -234,11 +233,6 @@ export function createFinancialWorkflow(env: FinancialEnvironment, makeState?: <
     if (isAuthError(error) || error instanceof QueuePersistenceError) toast.show(error, undefined, 'destructive');
   }
 
-  function queueReadable(): boolean {
-    try { readQueue(); return true; }
-    catch (error) { toast.show(error, undefined, 'destructive'); return false; }
-  }
-
   function mutationInFlight(id: number): boolean {
     return ((state.pendingIds.has(id) || state.deletePendingIds.has(id)) && !confirmedIds.has(id)) || (state.draining && state.localIds.has(id));
   }
@@ -261,6 +255,9 @@ export function createFinancialWorkflow(env: FinancialEnvironment, makeState?: <
       state.readFailed = true;
       state.readFailure = failures.map(({ label, rejection }) => `${label}: ${rejectionMessage(rejection)}`).join('; ');
     }
+
+    // The page owns recovery until the first usable snapshot is available.
+    if (!state.hasSnapshot) return;
 
     // Independently settled metadata still belongs in the shared recovery report.
     const combined = new Map(failures.map(failure => [failure.label, failure]));
@@ -289,12 +286,9 @@ export function createFinancialWorkflow(env: FinancialEnvironment, makeState?: <
     });
   }
 
-  function handleCoreRefreshFailures(
-    failures: RefreshFailure[],
-    silent: boolean,
-  ): void {
+  function handleCoreRefreshFailures(failures: RefreshFailure[]): void {
     state.coreReadFailed = true;
-    if (!silent) {
+    if (!state.hasSnapshot) {
       state.error = rejectionMessage(failures[0].rejection);
       state.errorIsConnection = isQueueable(failures[0].rejection.reason);
     }
@@ -563,18 +557,26 @@ export function createFinancialWorkflow(env: FinancialEnvironment, makeState?: <
       if (isRejected(e)) failures.push({ label: 'entries', rejection: e });
       if (isRejected(m)) failures.push({ label: 'balances', rejection: m });
       if (!state.metadata.categories.loaded) failures.push({ label: 'categories', rejection: state.metadata.categories.rejection ?? { status: 'rejected', reason: new Error('Categories unavailable') } });
-      if (failures.length) { handleCoreRefreshFailures([...failures, ...cycleFailures], silent || state.hasSnapshot); return; }
+      if (failures.length) { handleCoreRefreshFailures([...failures, ...cycleFailures]); return; }
       if (e.status !== 'fulfilled' || m.status !== 'fulfilled') return;
       if (snapshot.changed()) { refreshDirty = true; return; }
+      const firstSnapshot = !state.hasSnapshot;
       acceptSnapshot({ entries: e.value, master: m.value }, owner.scope, snapshot.revision);
       state.error = null; state.errorIsConnection = false; state.readFailed = cycleFailures.length > 0;
+      // Optional reads can settle before the core. Publish their recovery action once data is usable.
+      if (firstSnapshot && (cycleFailures.length || state.metadata.config.rejection)) {
+        notifyRefreshFailures(cycleFailures, false);
+      }
     } catch (cause) {
       if (!snapshot.current()) return;
       state.readFailed = true; state.coreReadFailed = true;
       state.readFailure = cause instanceof Error ? cause.message : String(cause);
 
-      toast.show(cause, undefined, 'destructive');
-      if (!state.hasSnapshot) { state.error = cause instanceof Error ? cause.message : String(cause); state.errorIsConnection = isQueueable(cause); }
+      if (state.hasSnapshot) toast.show(cause, undefined, 'destructive');
+      else {
+        state.error = state.readFailure;
+        state.errorIsConnection = isQueueable(cause);
+      }
     } finally { snapshot.finish(); }
   }
 
@@ -641,15 +643,18 @@ export function createFinancialWorkflow(env: FinancialEnvironment, makeState?: <
   }
 
   function refused(message?: unknown): EntrySubmission {
-    if (message) toast.show(message, undefined, 'destructive');
+    // The submitting form keeps its draft and presents the refusal inline.
     return { accepted: false, error: message ? (message instanceof Error ? message.message : String(message)) : 'This entry is waiting to sync. Try again after it finishes.', completion: Promise.resolve(false) };
   }
   function submitExisting(ids: number[], patch?: UpdateEntryPatch, bulk = false): EntrySubmission {
     const owner = session();
-    if (!queueReadable()) return refused();
     const unique = [...new Set(ids)];
     if (unique.length === 0 || unique.some(id => !state.entries.some(entry => entry.id === id) || mutationInFlight(id))) return refused();
-    if (unique.some(isQueuedAddId)) return refused(QUEUED_ADD_FROZEN_MESSAGE);
+    try {
+      if (unique.some(id => owner.queue.isQueuedAddId(id))) return refused(QUEUED_ADD_FROZEN_MESSAGE);
+    } catch (error) {
+      return refused(error);
+    }
     const previous = new Map(state.entries.filter(entry => unique.includes(entry.id)).map(entry => [entry.id, entry]));
     const items: QueueItem[] = unique.map(id => patch ? { op: 'edit', id, patch } : { op: 'delete', id });
     const deliver = (saved: QueueItem) => saved.op === 'edit' ? owner.api.updateEntry(saved.id, saved.patch) : owner.api.deleteEntry((saved as Extract<QueueItem, { op: 'delete' }>).id);
@@ -807,12 +812,17 @@ export function createFinancialWorkflow(env: FinancialEnvironment, makeState?: <
 
   async function drainCycle(automatic: boolean): Promise<void> {
     const owner = session();
-    if (state.draining || !queueReadable() || getLocalEntryIds().size === 0) return;
+    if (state.draining) return;
+    try {
+      if (getLocalEntryIds().size === 0) return;
+    } catch (error) {
+      toast.show(error, undefined, 'destructive');
+      return;
+    }
     for (const [key, record] of state.operations) if (!record.ids.size && record.phase === 'waiting') state.operations.delete(key);
     state.draining = true;
     const operation = beginOperation();
     try {
-      if (getLocalEntryIds().size === 0) return;
       const results = await owner.queue.requestDrain({
         isCurrent: owner.current,
         automatic,
