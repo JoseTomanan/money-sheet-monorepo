@@ -83,7 +83,7 @@ for (const width of [390, 1280]) {
       }, preference);
       await page.goto("/");
 
-      const { palette, selectedSidebar, warning } = await page.evaluate((bases) => {
+      const { palette, warning } = await page.evaluate((bases) => {
         const sample = document.createElement("span");
         document.body.append(sample);
         const color = (value: string) => {
@@ -101,10 +101,9 @@ for (const width of [390, 1280]) {
             incoming: color(`color-mix(in srgb, ${ink} 15%, transparent)`),
           }];
         }));
-        const selectedSidebar = color("color-mix(in oklab, var(--accent) 12%, var(--card))");
         const warning = color("var(--destructive)");
         sample.remove();
-        return { palette: result, selectedSidebar, warning };
+        return { palette: result, warning };
       }, approvedDarkBases);
       for (const [category, { ink, marker }] of Object.entries(palette)) {
         const label = category[0] + category.slice(1).toLowerCase();
@@ -126,7 +125,7 @@ for (const width of [390, 1280]) {
       await expect(page.locator(".latest-card .entry").first()).toHaveCSS("background-color", card);
       const nav = page.getByRole("navigation", { name: "Main navigation" });
       const home = nav.getByRole("link", { name: "Home" });
-      await expect(home).toHaveCSS("background-color", width < 1024 ? selected : selectedSidebar);
+      await expect(home).toHaveCSS("background-color", width < 1024 ? selected : "rgba(0, 0, 0, 0)");
       const settingsButton = page.getByRole("button", { name: "Settings" });
       await page.keyboard.press("Tab");
       await settingsButton.focus();

@@ -9,12 +9,12 @@ test("dock links have accessible names and decorative icons", async ({ page }) =
     await expect(link).toBeVisible();
     const icon = link.locator("svg");
     await expect(icon).toHaveAttribute("aria-hidden", "true");
-    await expect(icon).toHaveCSS("width", "20px");
+    await expect(icon).toHaveCSS("width", "23px");
     await expect(icon).toHaveAttribute("stroke-width", "2");
   }
 
   const commandIcon = page.getByRole("button", { name: "Commands" }).locator("svg");
-  await expect(commandIcon).toHaveCSS("width", "16px");
+  await expect(commandIcon).toHaveCSS("width", "21px");
   await expect(commandIcon).toHaveAttribute("stroke-width", "2");
   const entriesIcon = page.getByRole("link", { name: "All entries", exact: true }).locator("svg");
   await expect(entriesIcon).toHaveCSS("width", "12px");
@@ -67,78 +67,69 @@ test("Shift+N restores focus to Add when the page has no focused control", async
   await expect(page.getByRole("dialog", { name: "Add entry" })).toBeVisible();
 });
 
-test("desktop labels overlay the page and stay open across portal controls", async ({ page }) => {
+test("desktop shows one label at a time and keeps the rail fixed", async ({ page }) => {
   await page.setViewportSize({ width: 1024, height: 760 });
   await page.goto("/");
   const sidebar = page.locator(".dock-position");
   const add = sidebar.getByRole("button", { name: "Add entry", exact: true });
-  const labels = sidebar.locator("button > span:last-child, .dock-label, .desktop-wordmark");
-  const geometry = () => page.locator(".topbar, main, .dock-position svg, .sidebar-sync > :first-child")
-    .evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect().toJSON()));
+  const controls = sidebar.locator("button, a");
   await expect(add).toBeEnabled();
-  await expect(sidebar).toHaveCSS("width", "72px");
-  await expect(labels).toHaveCount(9);
-  const initial = await geometry();
-  await add.hover();
-  await expect(sidebar).toHaveCSS("width", "216px");
-  await expect.poll(() => labels.evaluateAll((items) =>
-    items.every((item) => getComputedStyle(item).opacity === "1"),
-  )).toBe(true);
-  expect(await geometry()).toEqual(initial);
-  await sidebar.getByText("Summary", { exact: true }).hover();
-  await sidebar.locator(".sidebar-settings").hover();
-  await sidebar.locator(".sidebar-sync").hover();
-  await expect(sidebar).toHaveCSS("width", "216px");
-  await page.keyboard.press("Escape");
-  await expect(sidebar).toHaveCSS("width", "72px");
-  await page.mouse.move(500, 200);
-  await add.hover();
-  await page.mouse.move(500, 200);
-  await expect(sidebar).toHaveCSS("width", "72px");
-  await expect(sidebar.locator(".dock-label").first()).toHaveCSS("opacity", "0");
+  await expect(controls).toHaveCount(8);
+  const initial = await page.locator("main").boundingBox();
+  await sidebar.locator(".sidebar-sunflower").hover();
+  await expect(sidebar).not.toContainText("I/O Money");
 
+  for (const control of await controls.all()) {
+    const icon = control.locator("> :first-child");
+    const label = control.locator("> span:last-child");
+    const resting = await icon.evaluate(el => getComputedStyle(el).color);
+    expect(resting).not.toBe("rgb(255, 255, 255)");
+    const box = await icon.boundingBox();
+    await control.hover();
+    await expect(control).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+    await expect(icon).toHaveCSS("color", "rgb(255, 255, 255)");
+    await expect(label).toHaveCSS("opacity", "1");
+    await expect(label).not.toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+    await expect(sidebar).toHaveCSS("width", "72px");
+    expect(await icon.boundingBox()).toEqual(box);
+    await page.mouse.move(500, 200);
+    await expect(icon).toHaveCSS("color", resting);
+    await expect(label).toHaveCSS("opacity", "0");
+  }
+  expect(await page.locator("main").boundingBox()).toEqual(initial);
+
+  await add.hover();
+  await page.keyboard.press("Escape");
+  await expect(add.locator("span")).toHaveCSS("opacity", "0");
+  await sidebar.locator(".sidebar-command").hover();
+  await expect(sidebar.locator(".sidebar-command span")).toHaveCSS("opacity", "1");
+  await page.mouse.move(500, 200);
+  await page.keyboard.press("Tab");
   await add.focus();
-  await expect(sidebar).toHaveCSS("width", "216px");
+  await expect(add.locator("span")).toHaveCSS("opacity", "1");
   await page.keyboard.press("Escape");
   await expect(add).toBeFocused();
-  await expect(sidebar).toHaveCSS("width", "72px");
+  await expect(add.locator("span")).toHaveCSS("opacity", "0");
   await page.keyboard.press("Tab");
   await expect(sidebar.locator(".sidebar-command")).toBeFocused();
-  await expect(sidebar).toHaveCSS("width", "216px");
-  await page.getByRole("main").getByRole("link").first().focus();
+  await expect(sidebar.locator(".sidebar-command span")).toHaveCSS("opacity", "1");
   await expect(sidebar).toHaveCSS("width", "72px");
 });
 
-test("desktop sidebar retracts its rows and surface together on pointer leave", async ({ page }) => {
+test("hovering another destination leaves the current icon filled", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 760 });
-  await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.goto("/");
   const sidebar = page.locator(".dock-position");
-  const add = sidebar.getByRole("button", { name: "Add entry", exact: true });
-  await expect(add).toBeEnabled();
-  const compact = await add.boundingBox();
-  await add.hover();
-  await sidebar.evaluate(rail => Promise.all(rail.getAnimations({ subtree: true }).map(a => a.finished)));
-  const expanded = await add.boundingBox();
-
-  // Sample the exit before it finishes, independently of the test runner's speed.
-  await sidebar.evaluate(rail => {
-    rail.addEventListener("pointerleave", () => {
-      for (const animation of rail.getAnimations({ subtree: true })) {
-        animation.pause();
-        animation.currentTime = 50;
-      }
-    }, { once: true });
-  });
-  await page.mouse.move(500, 200);
-  const offset = await sidebar.evaluate(rail =>
-    new DOMMatrix(getComputedStyle(rail, "::before").transform).m41,
-  );
-  expect(offset).toBeLessThan(0);
-  expect(offset).toBeGreaterThan(compact!.width - expanded!.width);
-  expect(await add.boundingBox()).toEqual(expanded);
-  await sidebar.evaluate(rail => rail.getAnimations({ subtree: true }).forEach(a => a.play()));
-  await expect.poll(() => add.boundingBox()).toEqual(compact);
+  const home = sidebar.getByRole("link", { name: "Home" });
+  const summary = sidebar.getByRole("link", { name: "Summary" });
+  await summary.hover();
+  await expect(summary.locator(".dock-label")).toHaveCSS("opacity", "1");
+  await expect(home.locator(".dock-label")).toHaveCSS("opacity", "0");
+  await expect(home.locator("svg")).not.toHaveCSS("fill", "none");
+  await summary.click();
+  await expect(summary).toHaveAttribute("aria-current", "page");
+  await expect(summary.locator("svg")).toHaveCSS("stroke-width", "4.5px");
+  await expect(home.locator("svg")).toHaveCSS("fill", "none");
 });
 
 test.describe("touch-only desktop", () => {
@@ -147,7 +138,7 @@ test.describe("touch-only desktop", () => {
   test("shows labels and navigates on the first tap", async ({ page }) => {
     await page.goto("/");
     const sidebar = page.locator(".dock-position");
-    await expect(sidebar).toHaveCSS("width", "216px");
+    await expect(sidebar).toHaveCSS("width", "244px");
     await expect(sidebar.locator(".dock-label").first()).toHaveCSS("opacity", "1");
     await sidebar.getByRole("link", { name: "Summary" }).tap();
     await expect(page).toHaveURL(/\/summary\/$/);
@@ -271,7 +262,7 @@ test("Shell actions move between the desktop sidebar and mobile placements at 10
   await expect(sidebarSettings).toBeFocused();
 
   await sidebarSettings.hover();
-  await expect(sidebar).toHaveCSS("width", "216px");
+  await expect(sidebarSettings.locator("span")).toHaveCSS("opacity", "1");
   await page.setViewportSize({ width: 1023, height: 700 });
   await expect(sidebar.locator(".dock-label").first()).toHaveCSS("opacity", "1");
   await expect(sidebarSettings).toHaveCount(0);

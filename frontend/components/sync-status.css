@@ -27,18 +27,6 @@
   font: 500 13px/1.25 var(--font-display);
 }
 
-.sidebar-sync[aria-expanded="true"] {
-  background: var(--muted);
-  color: var(--foreground);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .sidebar-sync:hover {
-    background: var(--muted);
-    color: var(--foreground);
-  }
-}
-
 .sync-dot {
   flex: none;
   width: 7px;
@@ -66,7 +54,7 @@
 @media (prefers-reduced-motion: no-preference) {
   .sync-badge.busy .ui-icon { animation: sync-rotate 1s linear infinite; }
   .sync-badge { transition: transform 140ms var(--ease-out); }
-  .sync-trigger[data-pressed] .sync-badge { transform: scale(.97); }
+  .sync-trigger:not(.sidebar-sync)[data-pressed] .sync-badge { transform: scale(.97); }
 }
 
 @keyframes sync-rotate {
