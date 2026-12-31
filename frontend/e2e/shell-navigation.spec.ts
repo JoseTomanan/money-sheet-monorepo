@@ -76,14 +76,17 @@ test("desktop shows one label at a time and keeps the rail fixed", async ({ page
   await expect(add).toBeEnabled();
   await expect(controls).toHaveCount(8);
   const initial = await page.locator("main").boundingBox();
-  await sidebar.locator(".sidebar-sunflower").hover();
+  const sunflower = sidebar.locator(".sidebar-sunflower img");
+  await expect(sunflower).toHaveAttribute("src", /\/favicon-32x32\.png$/);
+  await sunflower.hover();
   await expect(sidebar).not.toContainText("I/O Money");
 
   for (const control of await controls.all()) {
     const icon = control.locator("> :first-child");
     const label = control.locator("> span:last-child");
     const resting = await icon.evaluate(el => getComputedStyle(el).color);
-    expect(resting).not.toBe("rgb(255, 255, 255)");
+    const active = await control.getAttribute("aria-current") === "page";
+    expect(resting === "rgb(255, 255, 255)").toBe(active);
     const box = await icon.boundingBox();
     await control.hover();
     await expect(control).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");

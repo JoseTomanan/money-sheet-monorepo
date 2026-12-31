@@ -434,7 +434,6 @@
     flex: none;
     width: 44px;
     height: var(--sidebar-row-height);
-    font: 26px/1 system-ui;
     cursor: default;
   }
   .dock {
@@ -492,7 +491,12 @@
   .dock-icon svg, .add-launcher svg { width: 23px; height: 23px; }
   .sidebar-command svg, .sidebar-settings svg { width: 21px; height: 21px; }
   .sidebar-help svg { width: 19px; height: 19px; }
-  .dock a[aria-current="page"] .dock-icon { color: var(--accent); }
+  .dock a[aria-current="page"] .dock-icon,
+  .dock-position :is(button:enabled, a):hover > :first-child {
+    color: white;
+    --icon-edge: light-dark(#18181b, transparent);
+    filter: drop-shadow(0 0 1px var(--icon-edge)) drop-shadow(0 0 1px var(--icon-edge));
+  }
   .dock a[aria-current="page"] svg { stroke-width: 4.5; }
   /* Keep the doorway open in the filled Lucide house. */
   .dock a[aria-current="page"] .lucide-house {
@@ -581,11 +585,6 @@
     content: "";
     position: absolute;
     inset: 0 100% 0 -6px;
-  }
-  .dock-position :is(button:enabled, a):hover > :first-child {
-    color: white;
-    --icon-edge: light-dark(#18181b, transparent);
-    filter: drop-shadow(0 0 1px var(--icon-edge)) drop-shadow(0 0 1px var(--icon-edge));
   }
   @media (prefers-reduced-motion: no-preference) {
     .sidebar-sunflower { transition: transform 230ms var(--ease-out); }

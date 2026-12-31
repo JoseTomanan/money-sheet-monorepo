@@ -5,6 +5,7 @@ import { Icon } from "./ui/icon";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import dynamic from "next/dynamic";
+import Image from "next/image";
 import "./launcher.css";
 import { IntentLink } from "./intent-link";
 import { usePathname, useRouter } from "next/navigation";
@@ -266,7 +267,15 @@ function MainNavigation({
       <div className="sidebar-navigation">
         {addSlotRef && (
           <>
-            <span className="sidebar-sunflower" aria-hidden="true">🌻</span>
+            <span className="sidebar-sunflower" aria-hidden="true">
+              <Image
+                src={`${process.env.NEXT_PUBLIC_PAGES_BASE_PATH ?? ""}/favicon-32x32.png`}
+                alt=""
+                width={28}
+                height={28}
+                unoptimized
+              />
+            </span>
             <div className="sidebar-actions">
               <div className="desktop-add-slot" ref={addSlotRef} />
               <CommandMenuButton desktop />
