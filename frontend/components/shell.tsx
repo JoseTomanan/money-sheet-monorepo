@@ -269,7 +269,7 @@ function MainNavigation({
           <>
             <span className="sidebar-sunflower" aria-hidden="true">
               <Image
-                src={`${process.env.NEXT_PUBLIC_PAGES_BASE_PATH ?? ""}/favicon-32x32.png`}
+                src={`${process.env.NEXT_PUBLIC_PAGES_BASE_PATH ?? ""}/sunflower.svg`}
                 alt=""
                 width={28}
                 height={28}

@@ -77,7 +77,8 @@ test("desktop shows one label at a time and keeps the rail fixed", async ({ page
   await expect(controls).toHaveCount(8);
   const initial = await page.locator("main").boundingBox();
   const sunflower = sidebar.locator(".sidebar-sunflower img");
-  await expect(sunflower).toHaveAttribute("src", /\/favicon-32x32\.png$/);
+  await expect(sunflower).toHaveAttribute("src", /\/sunflower\.svg$/);
+  await sunflower.evaluate((img: HTMLImageElement) => img.decode());
   await sunflower.hover();
   await expect(sidebar).not.toContainText("I/O Money");
 
