@@ -265,23 +265,21 @@ function MainNavigation({
   const content = (
     <>
       <div className="sidebar-navigation">
-        {addSlotRef && (
-          <>
-            <span className="sidebar-sunflower" aria-hidden="true">
-              <Image
-                src={`${process.env.NEXT_PUBLIC_PAGES_BASE_PATH ?? ""}/sunflower.svg`}
-                alt=""
-                width={28}
-                height={28}
-                unoptimized
-              />
-            </span>
-            <div className="sidebar-actions">
-              <div className="desktop-add-slot" ref={addSlotRef} />
-              <CommandMenuButton desktop />
-            </div>
-          </>
-        )}
+        <span className="sidebar-sunflower" aria-hidden="true">
+          {addSlotRef && (
+            <Image
+              src={`${process.env.NEXT_PUBLIC_PAGES_BASE_PATH ?? ""}/sunflower.svg`}
+              alt=""
+              width={28}
+              height={28}
+              unoptimized
+            />
+          )}
+        </span>
+        <div className="sidebar-actions">
+          <div className="desktop-add-slot" ref={addSlotRef} />
+          {addSlotRef && <CommandMenuButton desktop />}
+        </div>
         <nav className="dock" aria-label="Main navigation">
           {[
             { href: "/", label: "Home", icon: House, active: pathname === "/" },
@@ -299,7 +297,7 @@ function MainNavigation({
       </div>
       {settingsSlotRef && (
         <div className="sidebar-footer">
-          <div ref={syncSlotRef} />
+          <div className="sidebar-sync-slot" ref={syncSlotRef} />
           <div className="sidebar-utilities">
             <div className="sidebar-settings-slot" ref={settingsSlotRef} />
             <HelpButton className="sidebar-help" showLabel />

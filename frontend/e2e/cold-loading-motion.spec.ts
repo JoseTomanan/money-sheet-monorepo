@@ -50,7 +50,7 @@ async function holdDashboardReads(page: Page) {
 }
 
 for (const [width, bannerHeight] of [[390, 44], [1440, 32]]) {
-  test(`Mock Mode reserves the banner before hydration at ${width}px`, async ({ page }) => {
+  test(`Mock Mode reserves the banner and keeps the shell in place at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     const scripts = Promise.withResolvers<void>();
     await page.route("**/_next/static/chunks/*.js", async (route) => {
@@ -58,16 +58,26 @@ for (const [width, bannerHeight] of [[390, 44], [1440, 32]]) {
       await route.continue();
     });
     const header = page.locator(".topbar");
+    const navigation = page.getByRole("navigation", { name: "Main navigation" });
+    let initialNavigation;
     try {
       await page.goto("/", { waitUntil: "commit" });
       await expect(page.locator(".app")).toHaveCSS("margin-top", `${bannerHeight}px`);
       await expect(page.getByRole("button", { name: "Exit Mock Mode" })).toHaveCount(0);
       expect((await header.boundingBox())?.y).toBe(bannerHeight);
+      if (width >= 1024) {
+        await expect(navigation).toBeVisible();
+        initialNavigation = await navigation.boundingBox();
+      }
     } finally {
       scripts.resolve();
     }
     await expect(page.getByRole("button", { name: "Exit Mock Mode" })).toBeVisible();
     expect((await header.boundingBox())?.y).toBe(bannerHeight);
+    if (width >= 1024) {
+      await expect(page.getByRole("button", { name: "Add entry", exact: true })).toBeEnabled();
+      expect(await navigation.boundingBox()).toEqual(initialNavigation);
+    }
   });
 }
 
