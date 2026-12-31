@@ -121,6 +121,7 @@
 }
 
 .sidebar-navigation { display: contents; }
+.sidebar-sunflower, .sidebar-actions { display: none; }
 
 .dock {
   display: flex;
@@ -422,12 +423,15 @@
     overscroll-behavior: contain;
     scrollbar-width: none;
   }
+  /* Reserve both action rows before hydration and while Add Entry is unavailable. */
   .sidebar-actions {
     display: grid;
+    grid-template-rows: repeat(2, minmax(var(--sidebar-row-height), auto));
     flex: none;
     gap: 4px;
   }
-  .desktop-add-slot:not(:has(.add-launcher:not([data-unavailable]))) { display: none; }
+  .app > :is(.add-launcher, .sync-trigger),
+  .desktop-add-slot .add-launcher[data-unavailable] { display: none; }
   .sidebar-sunflower {
     display: grid;
     place-items: center;
@@ -453,6 +457,7 @@
     gap: 4px;
     padding-top: 8px;
   }
+  .sidebar-sync-slot, .sidebar-settings-slot { min-height: var(--sidebar-row-height); }
   .sidebar-utilities {
     display: grid;
     gap: 4px;
