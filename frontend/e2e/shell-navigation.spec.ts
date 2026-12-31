@@ -109,6 +109,38 @@ test("desktop labels overlay the page and stay open across portal controls", asy
   await expect(sidebar).toHaveCSS("width", "72px");
 });
 
+test("desktop sidebar retracts its rows and surface together on pointer leave", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 760 });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/");
+  const sidebar = page.locator(".dock-position");
+  const add = sidebar.getByRole("button", { name: "Add entry", exact: true });
+  await expect(add).toBeEnabled();
+  const compact = await add.boundingBox();
+  await add.hover();
+  await sidebar.evaluate(rail => Promise.all(rail.getAnimations({ subtree: true }).map(a => a.finished)));
+  const expanded = await add.boundingBox();
+
+  // Sample the exit before it finishes, independently of the test runner's speed.
+  await sidebar.evaluate(rail => {
+    rail.addEventListener("pointerleave", () => {
+      for (const animation of rail.getAnimations({ subtree: true })) {
+        animation.pause();
+        animation.currentTime = 50;
+      }
+    }, { once: true });
+  });
+  await page.mouse.move(500, 200);
+  const offset = await sidebar.evaluate(rail =>
+    new DOMMatrix(getComputedStyle(rail, "::before").transform).m41,
+  );
+  expect(offset).toBeLessThan(0);
+  expect(offset).toBeGreaterThan(compact!.width - expanded!.width);
+  expect(await add.boundingBox()).toEqual(expanded);
+  await sidebar.evaluate(rail => rail.getAnimations({ subtree: true }).forEach(a => a.play()));
+  await expect.poll(() => add.boundingBox()).toEqual(compact);
+});
+
 test.describe("touch-only desktop", () => {
   test.use({ hasTouch: true, viewport: { width: 1024, height: 768 } });
 

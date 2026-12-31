@@ -228,6 +228,16 @@ function DesktopSidebar({ children }: { children: React.ReactNode }) {
     const rail = sidebar.current!;
     function reset() {
       delete rail.dataset.dismissed;
+      delete rail.dataset.leaving;
+    }
+    function leave() {
+      // Retain row surfaces only while the pointer reveal reverses.
+      const reveal = rail.querySelector(".sidebar-navigation")?.getAnimations()
+        .find(animation => animation instanceof CSSTransition && animation.transitionProperty === "clip-path");
+      if (!reveal) return;
+      rail.dataset.leaving = "";
+      const finish = () => { delete rail.dataset.leaving; };
+      reveal.finished.then(finish, finish);
     }
     function dismiss(event: KeyboardEvent) {
       if (event.key !== "Escape" || event.defaultPrevented || event.isComposing) return;
@@ -235,10 +245,12 @@ function DesktopSidebar({ children }: { children: React.ReactNode }) {
       rail.dataset.dismissed = "";
     }
     rail.addEventListener("pointerenter", reset);
+    rail.addEventListener("pointerleave", leave);
     rail.addEventListener("focusin", reset);
     window.addEventListener("keydown", dismiss);
     return () => {
       rail.removeEventListener("pointerenter", reset);
+      rail.removeEventListener("pointerleave", leave);
       rail.removeEventListener("focusin", reset);
       window.removeEventListener("keydown", dismiss);
     };

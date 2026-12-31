@@ -406,31 +406,59 @@
     flex-direction: column;
     justify-content: flex-start;
     gap: 8px;
-    padding: 16px 14px 12px;
+    --sidebar-gutter: 14px;
+    padding: 16px var(--sidebar-gutter) 12px;
     pointer-events: auto;
     white-space: nowrap;
   }
   @media (hover: hover) and (pointer: fine) {
-    .dock-position { --sidebar-label-opacity: 0; }
+    .dock-position {
+      --sidebar-label-opacity: 0;
+      --sidebar-visible: var(--sidebar-width);
+      --sidebar-reveal: calc(var(--sidebar-expanded-width) - var(--sidebar-visible));
+    }
     .dock-position:is(:hover, :has(:focus-visible)):not([data-dismissed]) {
       --sidebar-label-opacity: 1;
+      --sidebar-visible: var(--sidebar-expanded-width);
       width: var(--sidebar-expanded-width);
     }
-    /* The hit area opens immediately. Only the surface and text animate. */
+    /* Keep the hit area immediate and reveal full-size rows without scaling the icons. */
+    .dock-position :is(.sidebar-navigation, .sidebar-footer) {
+      --row-width: calc(var(--sidebar-visible) - 2 * var(--sidebar-gutter));
+      clip-path: inset(-8px calc(100% - var(--row-width) - var(--bleed, 0px)) -8px -8px);
+    }
+    .dock-position .sidebar-navigation {
+      --bleed: 8px;
+    }
+    .dock-position[data-leaving] {
+      & .sidebar-navigation { margin-inline-end: calc(-4px - var(--sidebar-reveal)); }
+      & .sidebar-footer { margin-inline-end: calc(-1 * var(--sidebar-reveal)); }
+      & :is(.sidebar-navigation, .sidebar-footer) { pointer-events: none; }
+    }
     .dock-position::before {
       content: "";
       position: absolute;
       inset: 0;
+      width: var(--sidebar-expanded-width);
+      transform: translateX(calc(-1 * var(--sidebar-reveal)));
       z-index: -1;
       pointer-events: none;
       background: var(--app-bg);
       box-shadow: var(--shadow-card);
       opacity: var(--sidebar-label-opacity);
     }
-    @media (prefers-reduced-motion: no-preference) {
-      .dock-position::before, .dock-position .desktop-wordmark,
-      .dock-position :is(button, a) > span:last-child {
-        transition: opacity 150ms var(--ease-out);
+    .dock-position:not([data-dismissed], :has(:focus-visible)) {
+      &::before, & .desktop-wordmark, & :is(button, a) > span:last-child {
+        transition: opacity 80ms var(--ease-out);
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        &::before { transition: transform 200ms var(--ease-out), opacity 150ms var(--ease-out); }
+        & :is(.sidebar-navigation, .sidebar-footer) {
+          transition: clip-path 200ms var(--ease-out);
+        }
+        & .desktop-wordmark, & :is(button, a) > span:last-child {
+          transition: opacity 150ms var(--ease-out);
+        }
       }
     }
   }
