@@ -140,6 +140,8 @@ test("spending pace compares the latest sheet values", async ({ page }) => {
   await page.goto("/summary/");
   await expect(page.getByText("+122% vs usual")).toBeVisible();
   const balances = page.getByRole("table", { name: "Category balances" });
-  await expect(balances.getByRole("columnheader", { name: "Change this month" })).toBeVisible();
+  await expect(balances.getByRole("columnheader", { name: "Change this month" })).toHaveCount(1);
+  const housing = balances.getByRole("row", { name: /Housing/ });
+  expect((await housing.boundingBox())?.y).toBe((await balances.boundingBox())?.y);
   await expect(balances.getByRole("row", { name: /Food/ })).toContainText("+₱789.00");
 });

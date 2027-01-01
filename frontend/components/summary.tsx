@@ -121,7 +121,7 @@ function PaceLoading({ announce = false }: { announce?: boolean }) {
 
 function BudgetHeading({ showChange }: { showChange: boolean }) {
   return (
-    <div className="summary-row summary-labels" role="row">
+    <div className="sr-only" role="row">
       <span role="columnheader">Category</span>
       {showChange && <span role="columnheader" aria-label="Change this month">This month</span>}
       <span role="columnheader">Balance</span>
@@ -140,7 +140,6 @@ function SummaryLoading() {
       </div>
       <div className="summary-columns">
         <div className="summary-card summary-list row-group" aria-hidden="true">
-          <BudgetHeading showChange />
           {CATEGORY_ORDER.map((key) => (
             <div className="summary-row" key={key}>
               <div className="summary-name">
