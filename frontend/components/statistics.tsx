@@ -1,8 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronDown, ChevronUp, Minus } from "lucide-react";
-import { Icon } from "./ui/icon";
 import { useFinancial } from "../lib/financial";
 import { CATEGORIES, CATEGORY_ORDER } from "../lib/theme";
 import { peso } from "../lib/format";
@@ -26,13 +24,9 @@ function StatisticsLoading() {
       <div className="stats-columns" aria-hidden="true">
         <section>
           <div className="summary-card stats-net stats-net-loading">
-            <div>
-              <div className="stats-secondary-label">Net over the window</div>
-              <div className="stats-verdict summary-skeleton" />
-            </div>
-            <div className="summary-skeleton" />
+            <span>Net</span>
+            <div className="summary-skeleton summary-value-skeleton" />
           </div>
-          <div className="summary-section-heading"><h2>Flow</h2></div>
           <div className="summary-card stats-flow stats-flow-loading">
             {["Incoming", "Outgoing"].map((label) => (
               <div className="flow-readout" key={label}>
@@ -46,7 +40,7 @@ function StatisticsLoading() {
           </div>
         </section>
         <section>
-          <div className="summary-section-heading"><h2>Where it went</h2></div>
+          <div className="summary-section-heading"><h2>Spending</h2></div>
           <div className="summary-card stats-categories stats-categories-loading row-group">
             {CATEGORY_ORDER.map((key) => (
               <div className="stats-category" key={key}>
@@ -83,7 +77,6 @@ export function Statistics() {
     return (
       <div className="summary-page">
         {header}
-        <StatisticsStatus />
         {!store || store.statsPending ? (
           <StatisticsLoading />
         ) : (
@@ -109,7 +102,6 @@ export function Statistics() {
   const flowMax = Math.max(Math.abs(totals.incoming), Math.abs(totals.outgoing), 1);
   const signedFlow = totals.incoming < 0 || totals.outgoing < 0;
   const net = totals.net;
-  const verdict = net > 0 ? "summary-increase" : net < 0 ? "summary-decrease" : undefined;
   const money = (value: number) => peso(value, store.config.currency);
   return (
     <div className="summary-page">
@@ -131,22 +123,15 @@ export function Statistics() {
       </fieldset>
       <div className="stats-columns">
         <section>
-          <div className="summary-card stats-net" data-negative={net < 0 || undefined}>
-            <div>
-              <div className="stats-secondary-label">Net over the window</div>
-              <div className={verdict ? `stats-verdict ${verdict}` : "stats-verdict"}>
-                {net > 0 ? "Grew" : net < 0 ? "Shrank" : "No change"}
-              </div>
-            </div>
-            <div className="stats-net-amount">
-              <span className={verdict}><Icon glyph={net > 0 ? ChevronUp : net < 0 ? ChevronDown : Minus} size="inline" /></span>
-              <span className="summary-money summary-total" data-negative={net < 0 || undefined}>
-                {money(totals.net)}
-              </span>
-            </div>
-          </div>
-          <div className="summary-section-heading">
-            <h2>Flow</h2>
+          <div className="summary-card stats-net">
+            <h2>Net</h2>
+            <strong
+              className="summary-money summary-total"
+              data-positive={net > 0 || undefined}
+              data-negative={net < 0 || undefined}
+            >
+              {net > 0 && "+"}{money(net)}
+            </strong>
           </div>
           <div className="summary-card stats-flow" data-signed={signedFlow || undefined}>
             {(
@@ -173,10 +158,10 @@ export function Statistics() {
         </section>
         <section>
           <div className="summary-section-heading">
-            <h2>Where it went</h2>
+            <h2>Spending</h2>
             {spendTotal === 0 && (
               <div className="stats-no-spend">
-                {totals.outgoing < 0 ? "Net refunds in this window." : "No spending in this window."}
+                {totals.outgoing < 0 ? "Net refunds" : "No spending"}
               </div>
             )}
           </div>
@@ -194,7 +179,7 @@ export function Statistics() {
                     />
                     <span className="stats-category-label">{category.label}</span>
                     <span className="stats-category-percent">
-                      {outgoing < 0 ? "Refund" : `${spendTotal > 0 ? ((outgoing / spendTotal) * 100).toFixed(1) : "0.0"}%`}
+                      {outgoing < 0 ? "Refund" : outgoing > 0 ? `${((outgoing / spendTotal) * 100).toFixed(1)}%` : null}
                     </span>
                     <div className="stats-category-amount">
                       <span className="summary-money">{money(outgoing)}</span>

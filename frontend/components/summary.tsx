@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown, ChevronRight, ChevronUp, Minus } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { Icon } from "./ui/icon";
 import { IntentLink } from "./intent-link";
 import { useFinancial } from "../lib/financial";
@@ -119,10 +119,12 @@ function PaceLoading({ announce = false }: { announce?: boolean }) {
   );
 }
 
-function MonthChangeLoading({ announce = false }: { announce?: boolean }) {
+function BudgetHeading({ showChange }: { showChange: boolean }) {
   return (
-    <div className="summary-change" aria-label={announce ? "Loading statistics" : undefined}>
-      <span className="summary-skeleton summary-change-skeleton" />
+    <div className="summary-row summary-labels" role="row">
+      <span role="columnheader">Category</span>
+      {showChange && <span role="columnheader" aria-label="Change this month">This month</span>}
+      <span role="columnheader">Balance</span>
     </div>
   );
 }
@@ -137,19 +139,16 @@ function SummaryLoading() {
         </span>
       </div>
       <div className="summary-columns">
-        <div className="summary-card summary-list row-group">
+        <div className="summary-card summary-list row-group" aria-hidden="true">
+          <BudgetHeading showChange />
           {CATEGORY_ORDER.map((key) => (
             <div className="summary-row" key={key}>
               <div className="summary-name">
                 <span className="summary-dot summary-skeleton" />
                 <span className="summary-skeleton summary-name-skeleton" />
               </div>
-              <div className="summary-value">
-                <strong className="summary-money summary-total">
-                  <span className="summary-skeleton summary-value-skeleton" />
-                </strong>
-                <MonthChangeLoading />
-              </div>
+              <span className="summary-skeleton summary-change-skeleton" />
+              <span className="summary-skeleton summary-value-skeleton" />
             </div>
           ))}
         </div>
@@ -177,13 +176,29 @@ export function Summary() {
       <LoadError title="Summary" message={store.error} retry={() => void store.refreshAll()} />
     );
   }
+  const showChange = store.hasStats || store.statsPending;
+  const rows = CATEGORY_ORDER.map((key) => {
+    const balance = store.master.budgets[key] ?? 0;
+    const change = store.stats.categoryMonthChange.find((row) => row.category === key)?.netChange ?? 0;
+    return {
+      key,
+      category: CATEGORIES[key],
+      balance,
+      amount: peso(balance, store.config.currency),
+      change: change === 0 ? "" : (change > 0 ? "+" : "") + peso(change, store.config.currency),
+      low: balance >= 0 && balance < 1000,
+    };
+  });
+  // Reserve a second line for long currencies and large balances on narrow screens.
+  const wideAmounts = rows.some(({ amount, change }) =>
+    amount.length > 11 || (store.hasStats && change.length > 11)
+  );
   const pace = store.stats.spendingPace;
   const upToDay = Math.min(new Date().getDate(), pace.length || 1);
   const latest = pace[upToDay - 1] ?? pace[pace.length - 1];
   const delta =
     latest && latest.cumulativeThisMonth >= 0 && latest.cumulativeUsual > 0
-      ? ((latest.cumulativeThisMonth - latest.cumulativeUsual) /
-          latest.cumulativeUsual) * 100
+      ? Math.round(((latest.cumulativeThisMonth - latest.cumulativeUsual) / latest.cumulativeUsual) * 100)
       : null;
   return (
     <div className="summary-page">
@@ -195,65 +210,55 @@ export function Summary() {
         </IntentLink>
       </div>
       <div className="summary-columns">
-        <div className="summary-card summary-list row-group">
-          {CATEGORY_ORDER.map((key) => {
-            const category = CATEGORIES[key];
-            const balance = store.master.budgets[key] ?? 0;
-            const change = store.stats.categoryMonthChange.find((row) => row.category === key)?.netChange ?? 0;
-            const low = balance >= 0 && balance < 1000;
-            const amount = peso(Math.abs(change), store.config.currency);
-            const monthChange = change > 0 ? `increase of ${amount}`
-              : change < 0 ? `decrease of ${amount}`
-              : `no change, ${amount}`;
-            return (
-              <div className="summary-row" key={key} data-low={low || undefined}>
-                <div className="summary-name">
-                  <span
-                    className="summary-dot"
-                    style={{
-                      "--category-light": category.dot,
-                      "--category-dark": category.darkDot,
-                    } as React.CSSProperties}
-                  />
-                  <span className="summary-category-label">{category.label}</span>
-                  {low && <span className="summary-low-label">Low</span>}
-                </div>
-                <div className="summary-value">
-                  <strong className="summary-money summary-total" data-negative={balance < 0 || undefined}>
-                    {peso(balance, store.config.currency)}
-                  </strong>
-                  {store.hasStats ? (
-                    <div className="summary-change" role="group" aria-label={`This month: ${monthChange}`}>
-                      <span aria-hidden="true">This month</span>
-                      <span aria-hidden="true" className={change > 0 ? "summary-increase" : change < 0 ? "summary-decrease" : undefined}>
-                        <Icon glyph={change > 0 ? ChevronUp : change < 0 ? ChevronDown : Minus} size="inline" />
-                      </span>
-                      <span aria-hidden="true">
-                        <span className="summary-money" data-negative={change < 0 || undefined}>
-                          {peso(change, store.config.currency)}
-                        </span>
-                      </span>
-                    </div>
-                  ) : store.statsPending ? (
-                    <MonthChangeLoading announce />
-                  ) : (
-                    <span className="summary-change summary-row-unavailable">Statistics unavailable</span>
-                  )}
-                </div>
+        <div
+          className="summary-card summary-list row-group"
+          role="table"
+          aria-label="Category balances"
+          data-balances-only={!showChange || undefined}
+          data-wide={wideAmounts || undefined}
+        >
+          <BudgetHeading showChange={showChange} />
+          {rows.map(({ key, category, balance, amount, change, low }) => (
+            <div className="summary-row" role="row" key={key} data-low={low || undefined}>
+              <div className="summary-name" role="rowheader">
+                <span
+                  className="summary-dot"
+                  style={{
+                    "--category-light": category.dot,
+                    "--category-dark": category.darkDot,
+                  } as React.CSSProperties}
+                />
+                <span className="summary-category-label">{category.label}</span>
+                {low && <span className="sr-only">Low balance</span>}
               </div>
-            );
-          })}
+              {store.hasStats ? (
+                <span className="summary-change summary-money" role="cell">
+                  {change || (
+                    <>
+                      <span aria-hidden="true">—</span>
+                      <span className="sr-only">No change</span>
+                    </>
+                  )}
+                </span>
+              ) : store.statsPending && (
+                <span role="cell" className="summary-skeleton summary-change-skeleton" />
+              )}
+              <strong className="summary-money summary-total" role="cell" data-negative={balance < 0 || undefined}>
+                {amount}
+              </strong>
+            </div>
+          ))}
         </div>
         <section>
           <div className="summary-section-heading">
             <h2>Spending pace</h2>
             <span className="pace-headline">
               {store.hasStats && latest && latest.cumulativeThisMonth < 0 && (
-                <span className="summary-increase">Net refunds this month</span>
+                <span className="summary-increase">Net refunds</span>
               )}
               {store.hasStats && delta !== null && (
-                <span className={delta > 0 ? "summary-decrease" : "summary-increase"}>
-                  {delta >= 0 ? `+${delta.toFixed(0)}% faster than usual` : `${Math.abs(delta).toFixed(0)}% slower than usual`}
+                <span className={delta > 0 ? "summary-decrease" : delta < 0 ? "summary-increase" : undefined}>
+                  {`${delta > 0 ? "+" : ""}${delta}% vs usual`}
                 </span>
               )}
               {!store.hasStats && store.statsPending && (

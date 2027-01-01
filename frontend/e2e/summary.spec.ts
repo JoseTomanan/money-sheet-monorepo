@@ -24,10 +24,10 @@ test("Deeper stats changes rolling windows using the sheet totals", async ({
   await expect(
     page.getByRole("heading", { name: "Deeper stats" }),
   ).toBeVisible();
-  await expect(page.getByText("Net over the window")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Net" })).toBeVisible();
   await page.getByRole("radio", { name: "3 months" }).check();
   await expect(page.getByRole("radio", { name: "3 months" })).toBeChecked();
-  await expect(page.getByText("Where it went")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Spending" })).toBeVisible();
 });
 
 test("Summary navigation, history and legacy bookmarks use native paths", async ({
@@ -83,7 +83,7 @@ for (const width of [390, 1280])
         ),
       ).toBeTruthy();
       await page.getByRole("link", { name: "Deeper statistics" }).click();
-      await expect(page.getByText("Where it went")).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Spending" })).toBeVisible();
       expect(
         await page.evaluate(
           () => document.documentElement.scrollWidth <= innerWidth,

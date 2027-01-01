@@ -47,7 +47,7 @@ test("Home links support keyboard navigation to current week and Summary", async
   await see.focus();
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/summary\/$/);
-  await expect(page.getByText("Funds health").first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Summary" })).toBeVisible();
   await page.getByRole("link", { name: "Deeper statistics" }).click();
   await expect(
     page.getByRole("link", { name: "Back to Summary" }).first(),
@@ -442,7 +442,7 @@ test("Scroll to top follows reduced motion and hides at the top", async ({
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/summary/statistics/");
   await expect(
-    page.getByRole("heading", { name: "Where it went" }),
+    page.getByRole("heading", { name: "Spending" }),
   ).toBeVisible();
   await page.evaluate(() => window.scrollTo(0, 350));
   const button = page.getByRole("button", { name: "Scroll to top" });
@@ -457,7 +457,7 @@ test("Scroll to top requests an instant jump on Enter with ordinary motion", asy
   await page.setViewportSize({ width: 390, height: 400 });
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.goto("/summary/statistics/");
-  await expect(page.getByRole("heading", { name: "Where it went" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Spending" })).toBeVisible();
   await page.evaluate(() => window.scrollTo(0, 350));
   const button = page.getByRole("button", { name: "Scroll to top" });
   await expect(button).toBeVisible();
@@ -487,7 +487,7 @@ test("Back and Forward restore the prior route scroll position", async ({
   await page.setViewportSize({ width: 390, height: 400 });
   await page.goto("/summary/statistics/");
   await expect(
-    page.getByRole("heading", { name: "Where it went" }),
+    page.getByRole("heading", { name: "Spending" }),
   ).toBeVisible();
   await page.evaluate(() => window.scrollTo(0, 350));
   await expect
