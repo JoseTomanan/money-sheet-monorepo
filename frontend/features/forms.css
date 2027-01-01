@@ -277,7 +277,6 @@
   min-width: 0;
   border: 0;
   padding: 0;
-  outline: none;
   background: transparent;
   color: var(--foreground);
   font: inherit;
@@ -333,7 +332,6 @@
   border: 0;
   border-radius: 0;
   padding: 0;
-  outline: none;
   background: transparent;
   color: var(--foreground);
   font: inherit;
@@ -342,8 +340,15 @@
 }
 
 .entry-form-sheet .entry-details input[type="date"] { cursor: pointer; }
-.entry-form-sheet .entry-details label:has(input[type="date"]):focus-within {
-  box-shadow: inset 0 0 0 2px var(--accent);
+:is(.entry-form-sheet, .redistribution-sheet) .amount-value input:focus-visible,
+.entry-form-sheet .entry-details input:focus-visible {
+  outline: none;
+}
+
+.entry-form-sheet .entry-details label:has(input:focus-visible),
+:is(.entry-form-sheet, .redistribution-sheet) .amount-value:has(input:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
 }
 
 .form-delete-wrap {
@@ -532,4 +537,9 @@
 .modal-dialog.entry-delete-confirmation {
   --dialog-max-width: 480px;
   padding-top: 12px;
+}
+
+:is(.entry-form-sheet, .redistribution-sheet) .form-tag:focus-visible {
+  outline: 2px solid var(--foreground);
+  outline-offset: -2px;
 }

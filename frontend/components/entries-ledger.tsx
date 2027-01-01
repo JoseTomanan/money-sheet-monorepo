@@ -37,40 +37,56 @@ export function EntriesLedger({
         <div className="date-group row-group" key={group[0].date} data-date-group={group[0].date}>
           {group.slice(0, limit).map((entry) => {
             const position = splitPositions.get(entry.id)!;
-            const eligible = eligibleIds.has(entry.id);
-            const checked = eligible && selectedIds.has(entry.id);
-            const details = [entry.tag, entry.direction === "I" ? "Incoming" : "Outgoing"];
-            if (position.inGroup) details.push(position.isFirst ? "Split" : "Split leg");
-            if (entry.id < 0 || syncingIds.has(entry.id)) details.push("Pending sync");
             return (
-              <div
+              <EntryButton
                 key={entry.id}
-                data-entry-row={entry.id}
-                role={selectMode ? "checkbox" : "button"}
-                aria-checked={selectMode ? checked : undefined}
-                aria-disabled={!eligible}
-                aria-description={details.join(", ")}
-                tabIndex={0}
-                {...prefetchOnIntent(eligible && !selectMode ? loadEntryForm : undefined)}
-                onClick={(event) => onEntry(entry, event)}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter" || event.key === " ") {
-                    event.preventDefault();
-                    if (!event.repeat) event.currentTarget.click();
-                  }
-                }}
-              >
-                {selectMode && (
-                  <span className="bulk-checkbox" aria-hidden="true">
-                    {checked && <Icon glyph={Check} size="inline" />}
-                  </span>
-                )}
-                <EntryRow entry={entry} position={position} currency={currency} />
-              </div>
+                entry={entry}
+                position={position}
+                currency={currency}
+                eligibleIds={eligibleIds}
+                selectedIds={selectedIds}
+                syncingIds={syncingIds}
+                selectMode={selectMode}
+                onEntry={onEntry}
+              />
             );
           })}
         </div>
       ))}
     </div>
+  );
+}
+
+export function EntryButton({
+  entry, position, currency, eligibleIds, selectedIds, syncingIds, selectMode, onEntry,
+}: Omit<LedgerProps, "groups" | "splitPositions" | "emptyMessage"> & {
+  entry: Entry;
+  position: SplitPosition;
+}) {
+  const eligible = eligibleIds.has(entry.id);
+  const checked = eligible && selectedIds.has(entry.id);
+  const details = [entry.tag, entry.direction === "I" ? "Incoming" : "Outgoing"];
+  if (position.inGroup) details.push(position.isFirst ? "Split" : "Split leg");
+  if (entry.id < 0 || syncingIds.has(entry.id)) details.push("Pending sync");
+  return (
+    // A row can become busy while Edit closes. Keep it available for focus return.
+    <button
+      type="button"
+      disabled={selectMode && !eligible}
+      data-entry-row={entry.id}
+      role={selectMode ? "checkbox" : undefined}
+      aria-checked={selectMode ? checked : undefined}
+      aria-disabled={!eligible}
+      aria-description={details.join(", ")}
+      {...prefetchOnIntent(eligible && !selectMode ? loadEntryForm : undefined)}
+      onClick={(event) => onEntry(entry, event)}
+    >
+      {selectMode && (
+        <span className="bulk-checkbox" aria-hidden="true">
+          {checked && <Icon glyph={Check} size="inline" />}
+        </span>
+      )}
+      <EntryRow entry={entry} position={position} currency={currency} />
+    </button>
   );
 }

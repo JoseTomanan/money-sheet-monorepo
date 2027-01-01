@@ -85,7 +85,14 @@ export function TagPicker({
     <div ref={picker} className={`form-tag-picker${compact ? " form-tag-picker--compact" : ""}`}
       role={label ? "group" : undefined} aria-label={label}>
       {!compact && <div className="form-picker-label">{expanded ? "Subcategory" : "Category"}</div>}
-      <div className="form-tag-rail">
+      <div
+        className="form-tag-rail"
+        onFocus={(event) => {
+          if (event.target.matches(":focus-visible")) {
+            event.target.scrollIntoView({ block: "nearest", inline: "nearest" });
+          }
+        }}
+      >
         <div role="group" aria-label="Category" className="tag-choices" onKeyDown={moveChoiceFocus}>
           {(expanded ? [active] : ordered).map((category) => (
             <TagChoice key={category} category={category} label={category} selected={tag === category}

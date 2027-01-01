@@ -1,4 +1,5 @@
 "use client";
+import { useNoticeFocus } from "./ui/use-notice-focus";
 
 import { useFinancial } from "../lib/financial";
 
@@ -19,8 +20,9 @@ export function StatisticsStatus() {
 }
 
 export function StatisticsUnavailable({ retry }: { retry: () => void }) {
+  const focus = useNoticeFocus();
   return (
-    <p className="stats-unavailable">
+    <p className="stats-unavailable" {...focus}>
       Statistics unavailable.{" "}
       <button type="button" onClick={retry}>Retry</button>
     </p>

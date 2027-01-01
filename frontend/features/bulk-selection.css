@@ -120,10 +120,10 @@
   cursor: not-allowed;
 }
 
-.entries-view :is(.bulk-desktop-cancel, .bulk-select-all, .bulk-delete-action, [role="checkbox"]):focus-visible,
+.entries-view :is(.bulk-desktop-cancel, .bulk-select-all, .bulk-delete-action):focus-visible,
 .delete-confirm-actions button:focus-visible {
-  outline: revert;
-  outline-offset: revert;
+  outline: 2px solid var(--foreground);
+  outline-offset: 2px;
 }
 
 .entries-view [role="checkbox"] {

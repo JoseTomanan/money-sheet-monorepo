@@ -108,12 +108,13 @@ export function ShellProvider({ children }: { children: React.ReactNode }) {
     focus.current = null;
     fallbackFocus.current = null;
     finishClosing.current = () => {
-      if (target?.isConnected) target.focus({ preventScroll: true });
-      else {
-        (fallback?.isConnected ? fallback : document.querySelector<HTMLElement>(
-            'nav[aria-label="Main navigation"] a[aria-current="page"]',
-          ))?.focus({ preventScroll: true });
-      }
+      const opener = [target, fallback].find((element) =>
+        element?.isConnected && element !== document.body && !element.matches(":disabled"),
+      );
+      const destination = opener ?? document.querySelector<HTMLElement>(
+        'nav[aria-label="Main navigation"] a[aria-current="page"]',
+      );
+      destination?.focus();
       run?.();
     };
     setActive(null);

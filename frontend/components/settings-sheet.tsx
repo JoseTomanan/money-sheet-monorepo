@@ -120,18 +120,37 @@ export default function SettingsSheet({
           guardNestedEscape(event, recoveryOpen ? () => setRecovery(null) : undefined);
         }}
         onOpenAutoFocus={(event) => {
-          if (gate) {
+          if (!gate) return;
+          const template = event.currentTarget instanceof HTMLElement
+            ? event.currentTarget.querySelector("a")
+            : null;
+          if (template) {
             event.preventDefault();
-            (event.currentTarget as HTMLElement).focus();
+            template.focus();
+          }
+        }}
+        onKeyDown={(event) => {
+          if (event.key !== "Tab" || event.defaultPrevented) return;
+          // Radix counts every radio as a scope edge. Tab only visits the checked theme.
+          const panel = event.currentTarget;
+          const first = panel.querySelector<HTMLElement>(".settings-dismiss, .settings-steps a");
+          const last = panel.querySelector<HTMLInputElement>('input[name="theme"]:checked');
+          if (!first || !last) return;
+          if (event.shiftKey && event.target === first) {
+            event.preventDefault();
+            last.focus();
+          } else if (!event.shiftKey && event.target === last) {
+            event.preventDefault();
+            first.focus();
           }
         }}
         onCloseAutoFocus={(event) => {
           afterClose();
-          const target = returnFocus;
-          if (target?.isConnected && target !== document.body) {
-            event.preventDefault();
-            target.focus({ preventScroll: true });
-          }
+          event.preventDefault();
+          const target = returnFocus?.isConnected && returnFocus !== document.body
+            ? returnFocus
+            : document.querySelector<HTMLElement>('nav a[aria-current="page"]');
+          target?.focus();
         }}
       >
         {gate ? (
@@ -184,7 +203,15 @@ export default function SettingsSheet({
           </>
         )}
         <div className="settings-layout">
-          <section className="settings-connection" role="group" aria-label="Connection">
+          <form
+            onSubmit={(event) => {
+              event.preventDefault();
+              void save();
+            }}
+            className="settings-connection"
+            role="group"
+            aria-label="Connection"
+          >
             <h2>Connection Settings</h2>
             <div className="settings-fields">
               <div className="settings-url">
@@ -227,10 +254,10 @@ export default function SettingsSheet({
               </div>
             </div>
             <button
-              type="button"
+              type="submit"
               className="settings-save"
-              disabled={saving || !gasUrl.trim() || !secret.trim()}
-              onClick={() => void save()}
+              disabled={!gasUrl.trim() || !secret.trim()}
+              aria-disabled={saving}
             >
               <span aria-live="polite">{saving ? "Checking…" : "Save"}</span>
             </button>
@@ -282,7 +309,7 @@ export default function SettingsSheet({
                 </button>
               </div>
             )}
-          </section>
+          </form>
           <div className="settings-preferences">
             <section className="settings-keyboard" role="group" aria-labelledby="settings-keyboard-title">
               <div className="settings-keyboard-heading">
@@ -339,7 +366,8 @@ export default function SettingsSheet({
           overlayClassName="overlay--nested"
           onCloseAutoFocus={(event) => {
             event.preventDefault();
-            (recoveryTrigger.current ?? content.ref.current)?.focus({ preventScroll: true });
+            const trigger = recoveryTrigger.current ?? content.ref.current?.querySelector<HTMLButtonElement>(".settings-dismiss");
+            trigger?.focus();
           }}
         >
           <AlertDialogTitle>Recover older pending saves?</AlertDialogTitle>
