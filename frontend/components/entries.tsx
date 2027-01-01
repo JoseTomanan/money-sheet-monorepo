@@ -1,6 +1,6 @@
 "use client";
 import { prefetchOnIntent } from "../lib/prefetch";
-import { ArrowUpDown, Check, ChevronDown, Plus, Trash2 } from "lucide-react";
+import { ArrowUpDown, ChevronDown, Plus, Trash2 } from "lucide-react";
 import { Icon } from "./ui/icon";
 import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent } from "react";
 import { createPortal } from "react-dom";
@@ -17,8 +17,7 @@ import { useFinancial } from "../lib/financial";
 import { eligibleBulkEntryIds, type BulkDeleteProposal } from "../lib/bulk-selection";
 import { loadEntryForm, loadDeleteEntries } from "../features/transactions";
 import { loadRedistribution } from "../features/redistribution";
-import { EntryRow } from "./entry-row";
-import { EntriesLedger } from "./entries-ledger";
+import { EntriesLedger, EntryButton } from "./entries-ledger";
 import { EntriesLoading, LoadError } from "./financial-load-state";
 import { useShell } from "../lib/shell-contract";
 import { normalizeWeek } from "../lib/routing.mjs";
@@ -147,6 +146,7 @@ export function Entries() {
     visibleGroups.push({ group, limit: remaining });
     remaining -= group.length;
   }
+  const syncingIds = new Set([...(store?.localIds ?? []), ...(store?.busyIds ?? [])]);
   const eligibleIds = eligibleBulkEntryIds(store);
   const filteredEligibleIds = entries
     .map(({ id }) => id)
@@ -175,18 +175,21 @@ export function Entries() {
     );
   };
   const showMore = () => {
-    const nextId = entries[limit]?.id;
+    const nextEntry = entries.slice(limit, limit + ENTRY_BATCH).find(
+      (entry) => !selectMode || eligibleIds.has(entry.id),
+    );
     const nextLimit = limit + ENTRY_BATCH;
     const position = weekScrollPositions.get(week);
     if (unfiltered && position) {
       weekScrollPositions.set(week, { ...position, limit: nextLimit });
     }
     setPaging({ filter, limit: nextLimit });
-    if (nextId === undefined) return;
     requestAnimationFrame(() => {
-      const row = view.current?.querySelector<HTMLElement>(`[data-entry-row="${nextId}"]`);
-      row?.focus({ preventScroll: true });
-      row?.scrollIntoView({ block: "nearest" });
+      const row = nextEntry && view.current?.querySelector<HTMLButtonElement>(
+        `[data-entry-row="${nextEntry.id}"]`,
+      );
+      const more = view.current?.querySelector<HTMLButtonElement>(".entries-more");
+      (row ?? more ?? selectButton.current)?.focus();
     });
   };
   useEffect(() => {
@@ -208,11 +211,11 @@ export function Entries() {
         return;
       if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
       const rows = Array.from(
-        view.current?.querySelectorAll<HTMLElement>("[data-entry-row]") ?? [],
+        view.current?.querySelectorAll<HTMLButtonElement>("[data-entry-row]:enabled") ?? [],
       );
       if (!rows.length) return;
       event.preventDefault();
-      const index = rows.indexOf(document.activeElement as HTMLElement);
+      const index = rows.findIndex((row) => row === document.activeElement);
       if (event.key === "ArrowDown" && index === rows.length - 1 && entries.length > limit) {
         showMore();
         return;
@@ -242,7 +245,7 @@ export function Entries() {
     setSelectMode(false);
     setSelected(new Set());
     requestAnimationFrame(() =>
-      selectButton.current?.focus({ preventScroll: true }),
+      selectButton.current?.focus(),
     );
   };
   const lifetime = store?.connectionLifetime;
@@ -421,7 +424,7 @@ export function Entries() {
                   const action = window.matchMedia("(min-width: 1024px)").matches
                     ? desktopCancelButton.current
                     : mobileCancelButton.current;
-                  action?.focus({ preventScroll: true });
+                  action?.focus();
                 });
               }
             }}
@@ -495,7 +498,7 @@ export function Entries() {
               splitPositions={ledgerSplitPositions}
               eligibleIds={eligibleIds}
               selectedIds={selected}
-              syncingIds={new Set([...store.localIds, ...store.busyIds])}
+              syncingIds={syncingIds}
               selectMode={selectMode}
               emptyMessage={direction !== "all" || category
                 ? "No Entries match these filters."
@@ -522,42 +525,18 @@ export function Entries() {
                   key={group[0].date}
                 >
                   {group.slice(0, groupLimit).map((entry, i) => {
-                    const eligible = eligibleIds.has(entry.id);
-                    const checked = eligible && selected.has(entry.id);
                     return (
-                      <div
-                        data-entry-row={entry.id}
+                      <EntryButton
                         key={entry.id}
-                        role={selectMode ? "checkbox" : "button"}
-                        aria-checked={selectMode ? checked : undefined}
-                        tabIndex={0}
-                        aria-disabled={!eligible}
-                        {...prefetchOnIntent(eligible && !selectMode ? loadEntryForm : undefined)}
-                        onClick={(event) => activateEntry(entry, event)}
-                        onKeyDown={(e) => {
-                          if (
-                            (e.key === "Enter" ||
-                              (selectMode && e.key === " ")) &&
-                            !e.repeat
-                          ) {
-                            e.preventDefault();
-                            e.currentTarget.click();
-                          }
-                        }}
-                      >
-                        {selectMode && (
-                          <span className="bulk-checkbox" aria-hidden="true">
-                            {checked && (
-                              <Icon glyph={Check} size="inline" />
-                            )}
-                          </span>
-                        )}
-                        <EntryRow
-                          entry={entry}
-                          position={positions[i]}
-                          currency={store?.config.currency ?? "\u20b1"}
-                        />
-                      </div>
+                        entry={entry}
+                        position={positions[i]}
+                        currency={store.config.currency}
+                        eligibleIds={eligibleIds}
+                        selectedIds={selected}
+                        syncingIds={syncingIds}
+                        selectMode={selectMode}
+                        onEntry={activateEntry}
+                      />
                     );
                   })}
                 </div>

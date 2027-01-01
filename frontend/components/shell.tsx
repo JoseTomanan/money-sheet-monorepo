@@ -181,6 +181,13 @@ function HeaderContext({
     </IntentLink>
   );
 }
+function focusFirstControl(selector: string) {
+  const controls = document.querySelectorAll<HTMLElement>(selector);
+  Array.from(controls).find((control) =>
+    !control.closest("[inert]") && control.checkVisibility(),
+  )?.focus();
+}
+
 function ScrollToTop({ pathname }: { pathname: string }) {
   const store = useFinancial();
   const [scrolled, setScrolled] = useState(false);
@@ -210,6 +217,9 @@ function ScrollToTop({ pathname }: { pathname: string }) {
         const scrollOwner =
           document.querySelector<HTMLElement>(".app:has(.entries-view)") ?? window;
         const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        if (event.detail === 0) {
+          focusFirstControl(".topbar :is(a, button:enabled), main :is(a[href], button:enabled, input:checked)");
+        }
         scrollOwner.scrollTo({
           top: 0,
           behavior: event.detail > 0 && !reducedMotion ? "smooth" : "instant",
@@ -318,7 +328,19 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const [syncSlot, setSyncSlot] = useState<HTMLDivElement | null>(null);
   const desktop = useDesktopLayout();
   const pathname = usePathname();
+  const previousPath = useRef(pathname);
   const router = useRouter();
+
+  useEffect(() => {
+    if (previousPath.current === pathname) return;
+    previousPath.current = pathname;
+    const frame = requestAnimationFrame(() => {
+      if (document.activeElement === document.body) {
+        focusFirstControl("main :is(a[href], button:enabled, input:checked)");
+      }
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [pathname]);
 
   useEffect(() => pressFeedback(document.documentElement, pressControls).destroy, []);
   useEffect(() => {

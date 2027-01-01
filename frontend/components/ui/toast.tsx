@@ -5,6 +5,7 @@ import { CircleAlert, X } from "lucide-react";
 import { userMessage } from "../../lib/adapter-real";
 import type { FinancialEnvironment } from "../../lib/financialWorkflow";
 import { Icon } from "./icon";
+import { useNoticeFocus } from "./use-notice-focus";
 import "./toast.css";
 
 type Toast = FinancialEnvironment["toast"];
@@ -32,9 +33,10 @@ export function useToast() {
 }
 
 export function ToastNotice({ notice, dismiss }: { notice: Notice | null; dismiss: () => void }) {
+  const focus = useNoticeFocus();
   if (!notice) return null;
   return (
-    <div className="toast" role="alert">
+    <div className="toast" role="alert" {...focus}>
       <span className="toast-icon"><Icon glyph={CircleAlert} size="prominent" /></span>
       <div className="toast-body">
         {notice.heading && <strong>{notice.heading}</strong>}

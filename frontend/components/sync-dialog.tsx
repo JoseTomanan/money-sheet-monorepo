@@ -45,7 +45,7 @@ export default function SyncDialog({
         ref={content}
         onCloseAutoFocus={(event) => {
           event.preventDefault();
-          trigger.current?.focus({ preventScroll: true });
+          trigger.current?.focus();
         }}
         className="sync-panel"
         data-sync-motion={motion ? "pointer" : undefined}
@@ -74,7 +74,10 @@ export default function SyncDialog({
           )}
         </section>
         {status.action && (
-          <button className="sync-action" onClick={() => void workflow.retrySync()}>
+          <button className="sync-action" onClick={() => {
+            content.current?.querySelector<HTMLButtonElement>(".dialog-close")?.focus();
+            void workflow.retrySync();
+          }}>
             {status.action}
           </button>
         )}

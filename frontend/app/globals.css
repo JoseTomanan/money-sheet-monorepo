@@ -396,6 +396,14 @@ textarea {
   line-height: 1;
 }
 
+html {
+  scroll-padding-block: calc(env(safe-area-inset-top) + 6px) 6px;
+}
+html:has(.banner) { scroll-padding-top: calc(env(safe-area-inset-top) + 48px); }
+@media (max-width: 1023px) {
+  html { scroll-padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+}
+
 button:focus-visible,
 a:focus-visible,
 input:focus-visible,
@@ -866,6 +874,10 @@ main { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
   overflow: auto;
   overflow-x: clip;
   scrollbar-width: none;
+  scroll-padding-block: 72px calc(var(--mobile-control-bottom) + 8px);
+}
+.app:has(.entries-view .selection-bar) {
+  scroll-padding-bottom: calc(var(--mobile-control-bottom) + 76px);
 }
 .app:has(.entries-view) main {
   padding-bottom: calc(96px + max(16px, env(safe-area-inset-bottom)));
@@ -1015,6 +1027,10 @@ main { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
   box-shadow: var(--shadow-card);
 }
 .entries-view [data-entry-row] {
+  display: block;
+  width: 100%;
+  padding: 0;
+  text-align: start;
   position: relative;
   cursor: pointer;
 }
@@ -1237,7 +1253,8 @@ main { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
 }
 @media (min-width: 1024px) {
   .mobile-week-slot { display: none; }
-  .app:has(.entries-view) { scroll-padding-top: 108px; }
+  .app:has(.entries-view) { scroll-padding-block: 108px 8px; }
+  .app:has(.entries-view .selection-bar) { scroll-padding-bottom: 96px; }
   .app:has(.entries-view) main { padding-bottom: 60px; }
   .app:has(.entries-view .selection-bar) main { padding-bottom: 150px; }
   .app:has(.entries-view) .topbar { padding: 24px 24px 0; }

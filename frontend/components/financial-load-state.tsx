@@ -1,4 +1,5 @@
 "use client";
+import { useNoticeFocus } from "./ui/use-notice-focus";
 import { prefetchOnIntent } from "../lib/prefetch";
 import { useShell } from "../lib/shell-contract";
 import { useFinancial } from "../lib/financial";
@@ -76,6 +77,7 @@ export function LoadError({
   message: string;
   retry: () => void;
 }) {
+  const focus = useNoticeFocus();
   const { commands } = useShell();
   const store = useFinancial();
   const settings = store?.errorIsConnection
@@ -84,7 +86,7 @@ export function LoadError({
   return (
     <>
       {title && <div className="page-heading"><h1>{title}</h1></div>}
-      <div className="load-error" role="alert">
+      <div className="load-error" {...focus} role="alert">
         <p className="load-error-title">Could not load data</p>
         <p className="load-error-message">{message}</p>
         <div className="load-error-actions">

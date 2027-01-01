@@ -22,7 +22,7 @@ export function EntryRow({
     "--row-dark-dot": style.darkDot,
   } as React.CSSProperties;
   return (
-    <div
+    <span
       className="entry"
       style={colors}
       data-group={position.inGroup || undefined}
@@ -31,7 +31,7 @@ export function EntryRow({
     >
       <span className="entry-date">{fmtDateShort(entry.date)}</span>
       {entry.direction === "O" && <span className="entry-stripe" aria-hidden="true" />}
-      <div
+      <span
         className={
           "entry-description-band" + (entry.direction === "I" ? " incoming" : "")
         }
@@ -39,7 +39,7 @@ export function EntryRow({
         <span className="entry-description" dir="auto" title={entry.description || undefined}>
           {entry.description || "—"}
         </span>
-      </div>
+      </span>
       <span className="entry-amount-wrap">
         <span
           className={
@@ -51,6 +51,6 @@ export function EntryRow({
           {peso(entry.amount, currency)}
         </span>
       </span>
-    </div>
+    </span>
   );
 }
