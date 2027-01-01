@@ -163,17 +163,17 @@ function HeaderContext({
       </div>
     );
   }
-  if (pathname === "/" || pathname === "/summary/" || pathname === "/summary") {
+  if (pathname === "/") {
     if (coldError) return null;
     return (
       <span className="header-context">
         {loading
           ? <span className="home-context-placeholder" aria-hidden="true" />
-          : pathname === "/" ? month : "Funds health"}
+          : month}
       </span>
     );
   }
-  if (!pathname.startsWith("/summary/")) return null;
+  if (pathname === "/summary/" || !pathname.startsWith("/summary/")) return null;
   return (
     <IntentLink className="summary-route-link" href="/summary/" aria-label="Back to Summary">
       <Icon glyph={ChevronLeft} size="inline" />

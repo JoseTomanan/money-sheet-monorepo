@@ -88,6 +88,7 @@ test("retains confirmed sheet statistics and reports stale after a malformed ref
   await expect(page.getByText("₱7,654.00")).toBeVisible();
   await page.getByRole("link", { name: "Deeper statistics" }).click();
   await expect(page.getByText("₱1,234.00")).toBeVisible();
+  await expect(page.getByText("+₱1,123.00")).toBeVisible();
   await page.getByRole("radio", { name: "3 months" }).check();
   await expect(page.getByText("₱4,567.00")).toBeVisible();
   broken = true;
@@ -137,5 +138,10 @@ test("spending pace compares the latest sheet values", async ({ page }) => {
     }
   });
   await page.goto("/summary/");
-  await expect(page.getByText("+122% faster than usual")).toBeVisible();
+  await expect(page.getByText("+122% vs usual")).toBeVisible();
+  const balances = page.getByRole("table", { name: "Category balances" });
+  await expect(balances.getByRole("columnheader", { name: "Change this month" })).toHaveCount(1);
+  const housing = balances.getByRole("row", { name: /Housing/ });
+  expect((await housing.boundingBox())?.y).toBe((await balances.boundingBox())?.y);
+  await expect(balances.getByRole("row", { name: /Food/ })).toContainText("+₱789.00");
 });

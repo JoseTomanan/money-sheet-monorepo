@@ -4,8 +4,7 @@ import { useFinancial } from "../lib/financial";
 
 export function StatisticsStatus() {
   const store = useFinancial();
-  const message = !store ? null : !store.hasStats
-    ? store.statsPending ? "Statistics awaiting first update" : "Statistics unavailable"
+  const message = !store?.hasStats ? null
     : !store.hasSnapshot
       ? "Balances awaiting first update"
       : store.balancesStale || store.statisticsAwaitingSync
@@ -15,7 +14,7 @@ export function StatisticsStatus() {
           : null;
   return message
     ? <p className="stats-status" role="status">{message}</p>
-    : <div className="stats-status" aria-hidden="true" />;
+    : null;
 }
 
 export function StatisticsUnavailable({ retry }: { retry: () => void }) {
