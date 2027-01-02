@@ -42,6 +42,18 @@ export function SheetPanel({ className = "", ...props }: ComponentProps<typeof D
   );
 }
 
+// Controlled sheets keep focus until both transitions finish. Release any
+// inline drag styles so the CSS exit can take over from the current position.
+export function startSheetExit(panel: HTMLElement, overlay: HTMLElement) {
+  panel.style.transition = "";
+  panel.style.transform = "";
+  panel.style.opacity = "";
+  overlay.style.transition = "";
+  overlay.style.opacity = "";
+  panel.dataset.sheetClosing = "";
+  overlay.dataset.sheetClosing = "";
+}
+
 // Radix Presence keeps both surfaces mounted until the exit keyframes finish.
 export function useSheetMotion(pointerOpened: boolean) {
   const [open, setOpen] = useState(true);

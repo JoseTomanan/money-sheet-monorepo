@@ -1,5 +1,19 @@
+/* Controlled forms use reversible transitions. Radix Presence needs named
+   exit animations. Both lifecycles share the same bottom-sheet motion. */
+:is([data-sheet-opening], [data-sheet-closing], [data-sheet-motion]) {
+  --sheet-duration: 250ms;
+  --sheet-timing: var(--ease-out);
+  --sheet-offscreen: translateY(100%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is([data-sheet-opening], [data-sheet-closing], [data-sheet-motion]) {
+    --sheet-duration: 80ms;
+  }
+}
+
 :is([data-slot="sheet-content"], [data-slot="sheet-overlay"]):is([data-sheet-opening], [data-sheet-closing]) {
-  transition: opacity 250ms var(--ease-out);
+  transition: opacity var(--sheet-duration) var(--sheet-timing);
 }
 
 [data-sheet-closing] { opacity: 0; }
@@ -11,26 +25,28 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  :is([data-slot="sheet-content"], [data-slot="sheet-overlay"])[data-sheet-opening]:not([data-sheet-closing]) {
+    transition-duration: clamp(120ms, var(--sheet-pull-duration, var(--sheet-duration)), var(--sheet-duration));
+  }
+
   [data-slot="sheet-content"]:is([data-sheet-opening], [data-sheet-closing]) {
-    transition: transform 250ms var(--ease-out);
+    transition-property: transform;
   }
 
   [data-slot="sheet-content"][data-sheet-closing] {
     opacity: 1;
-    transform: translateY(100%);
+    transform: var(--sheet-offscreen);
   }
 
   @starting-style {
     [data-slot="sheet-content"][data-sheet-opening] {
       opacity: 1;
-      transform: translateY(100%);
+      transform: var(--sheet-offscreen);
     }
   }
-}
 
-@media (prefers-reduced-motion: no-preference) {
   .modal-dialog[data-slot="sheet-content"]:is([data-sheet-opening], [data-sheet-closing]) {
-    transition: opacity 250ms var(--ease-out), transform 250ms var(--ease-out);
+    transition-property: opacity, transform;
   }
 
   .modal-dialog[data-slot="sheet-content"][data-sheet-closing] {
@@ -43,12 +59,6 @@
       opacity: 0;
       transform: scale(.97);
     }
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  :is([data-slot="sheet-content"], [data-slot="sheet-overlay"]):is([data-sheet-opening], [data-sheet-closing]) {
-    transition-duration: 80ms;
   }
 }
 
@@ -67,15 +77,15 @@
 }
 
 .overlay[data-sheet-motion][data-state="open"] {
-  animation: sheet-fade-in 250ms var(--ease-out) both;
+  animation: sheet-fade-in var(--sheet-duration) var(--sheet-timing) both;
 }
 
 .overlay[data-sheet-motion][data-state="closed"] {
-  animation: sheet-fade-out 250ms var(--ease-out) both;
+  animation: sheet-fade-out var(--sheet-duration) var(--sheet-timing) both;
 }
 
 .dialog-surface[data-sheet-motion][data-state="open"] {
-  animation: sheet-slide-in 250ms var(--ease-out) both;
+  animation: sheet-slide-in var(--sheet-duration) var(--sheet-timing) both;
 }
 
 .dialog-surface[data-sheet-motion]:where(.modal-dialog)[data-state="open"] {
@@ -83,7 +93,7 @@
 }
 
 .dialog-surface[data-sheet-motion][data-state="closed"] {
-  animation: sheet-slide-out 250ms var(--ease-out) both;
+  animation: sheet-slide-out var(--sheet-duration) var(--sheet-timing) both;
 }
 
 .dialog-surface[data-sheet-motion]:where(.modal-dialog)[data-state="closed"] {
@@ -99,18 +109,18 @@
   from { opacity: var(--sheet-exit-opacity, 1); }
   to { opacity: 0; }
 }
-@keyframes sheet-slide-in { from { transform: translateY(100%); } }
+@keyframes sheet-slide-in { from { transform: var(--sheet-offscreen); } }
 @keyframes sheet-slide-out {
   from { transform: var(--sheet-exit-transform, none); }
-  to { transform: translateY(100%); }
+  to { transform: var(--sheet-offscreen); }
 }
 
 @media (prefers-reduced-motion: reduce) {
   :is(.overlay, .dialog-surface)[data-sheet-motion][data-state="open"] {
-    animation: sheet-fade-in 80ms var(--ease-out) both;
+    animation: sheet-fade-in var(--sheet-duration) var(--sheet-timing) both;
   }
 
   :is(.overlay, .dialog-surface)[data-sheet-motion][data-state="closed"] {
-    animation: sheet-fade-out 80ms var(--ease-out) both;
+    animation: sheet-fade-out var(--sheet-duration) var(--sheet-timing) both;
   }
 }
