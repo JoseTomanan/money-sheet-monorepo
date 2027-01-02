@@ -7,7 +7,7 @@ import { useFinancial } from "../lib/financial";
 import { CATEGORIES, CATEGORY_ORDER } from "../lib/theme";
 import { peso } from "../lib/format";
 import { recentForDisplay, splitRunPositions } from "../lib/groupEntries";
-import { EntryRow } from "./entry-row";
+import { EntryGroup, EntryRow } from "./entry-row";
 import { LoadError } from "./financial-load-state";
 
 export function Home() {
@@ -42,7 +42,7 @@ export function Home() {
               <h2 aria-hidden="true"><span className="skeleton-label" /></h2>
               <span className="skeleton-label home-link-placeholder" />
             </div>
-            <div className="entries latest-card row-group">
+            <EntryGroup className="entries latest-card">
               {(desktop ? [88, 64, 108, 80] : [88, 64]).map((width) => (
                 <div className="entry" key={width}>
                   <span className="entry-date"><span className="skeleton-label" /></span>
@@ -53,7 +53,7 @@ export function Home() {
                   <span className="entry-amount-wrap"><span className="skeleton-row" /></span>
                 </div>
               ))}
-            </div>
+            </EntryGroup>
           </div>
           <section className="categories">
             <div className="section-heading">
@@ -110,7 +110,7 @@ export function Home() {
             <IntentLink href={entriesHref}>All entries <Icon glyph={ChevronRight} size="inline" /></IntentLink>
           </div>
           <IntentLink href={entriesHref} className="latest-link" aria-label="Go to entries">
-            <div className="entries latest-card row-group">
+            <EntryGroup className="entries latest-card">
               {recent.length ? (
                 recent.map((entry, i) => (
                   <EntryRow
@@ -123,7 +123,7 @@ export function Home() {
               ) : (
                 <p className="empty">No entries yet.</p>
               )}
-            </div>
+            </EntryGroup>
           </IntentLink>
         </div>
         <section className="categories">

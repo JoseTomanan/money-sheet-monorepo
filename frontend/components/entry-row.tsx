@@ -4,7 +4,22 @@ import type { SplitPosition } from "../lib/groupEntries";
 import { resolveCategoryStyle } from "../lib/theme";
 import { fmtDateShort, peso } from "../lib/format";
 
-/** Shared row content for Home and Entries. */
+export function EntryGroup({
+  className = "date-group",
+  date,
+  children,
+}: {
+  className?: string;
+  date?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className={`row-group ${className}`} data-date-group={date}>
+      {children}
+    </div>
+  );
+}
+
 export function EntryRow({
   entry,
   position,
