@@ -4,7 +4,7 @@ import { Check } from "lucide-react";
 import type { SplitPosition } from "../lib/groupEntries";
 import type { Entry } from "../lib/types";
 import { loadEntryForm } from "../features/transactions";
-import { EntryRow } from "./entry-row";
+import { EntryGroup, EntryRow } from "./entry-row";
 import { Icon } from "./ui/icon";
 
 type LedgerProps = {
@@ -34,7 +34,7 @@ export function EntriesLedger({
     <div className="entries-ledger entries-date-groups" role="region" aria-label="Weekly Entries">
       {groups.length === 0 && <p className="entries-empty">{emptyMessage}</p>}
       {groups.map(({ group, limit }) => (
-        <div className="date-group row-group" key={group[0].date} data-date-group={group[0].date}>
+        <EntryGroup key={group[0].date} date={group[0].date}>
           {group.slice(0, limit).map((entry) => {
             const position = splitPositions.get(entry.id)!;
             return (
@@ -51,7 +51,7 @@ export function EntriesLedger({
               />
             );
           })}
-        </div>
+        </EntryGroup>
       ))}
     </div>
   );

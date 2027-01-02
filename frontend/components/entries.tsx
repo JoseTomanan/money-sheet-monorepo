@@ -17,6 +17,7 @@ import { useFinancial } from "../lib/financial";
 import { eligibleBulkEntryIds, type BulkDeleteProposal } from "../lib/bulk-selection";
 import { loadEntryForm, loadDeleteEntries } from "../features/transactions";
 import { loadRedistribution } from "../features/redistribution";
+import { EntryGroup } from "./entry-row";
 import { EntriesLedger, EntryButton } from "./entries-ledger";
 import { EntriesLoading, LoadError } from "./financial-load-state";
 import { useShell } from "../lib/shell-contract";
@@ -519,11 +520,7 @@ export function Entries() {
             {visibleGroups.map(({ group, limit: groupLimit }) => {
               const positions = splitRunPositions(group);
               return (
-                <div
-                  className="date-group row-group"
-                  data-date-group={group[0].date}
-                  key={group[0].date}
-                >
+                <EntryGroup key={group[0].date} date={group[0].date}>
                   {group.slice(0, groupLimit).map((entry, i) => {
                     return (
                       <EntryButton
@@ -539,7 +536,7 @@ export function Entries() {
                       />
                     );
                   })}
-                </div>
+                </EntryGroup>
               );
             })}
             {moreEntries}

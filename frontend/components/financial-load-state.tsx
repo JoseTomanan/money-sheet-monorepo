@@ -4,6 +4,7 @@ import { prefetchOnIntent } from "../lib/prefetch";
 import { useShell } from "../lib/shell-contract";
 import { useFinancial } from "../lib/financial";
 import { useDesktopLayout } from "../lib/use-desktop-layout";
+import { EntryGroup } from "./entry-row";
 import "./financial-load-state.css";
 
 export function EntriesLoading() {
@@ -47,7 +48,7 @@ export function EntriesLoading() {
         <div className="entries-list">
           <div className="entries-date-groups">
             {[[96, 134], [124], [148, 86, 110]].map((widths) => (
-              <div className="date-group row-group" key={widths[0]}>
+              <EntryGroup key={widths[0]}>
                 {widths.map((width) => (
                   <div className="entry" key={width}>
                     <span className="entry-date"><span className="skeleton-label" /></span>
@@ -58,7 +59,7 @@ export function EntriesLoading() {
                     <span className="entry-amount-wrap"><span className="skeleton-row" /></span>
                   </div>
                 ))}
-              </div>
+              </EntryGroup>
             ))}
             <span className="entries-add entries-add-populated"><span className="skeleton-label" /></span>
           </div>
