@@ -411,6 +411,22 @@ input:focus-visible,
   outline: 2px solid var(--accent);
   outline-offset: 3px;
 }
+
+/* Touch can trigger :focus-visible on text fields and on a sheet's focus target.
+   Override component rings, including those drawn around the focused input. */
+:root[data-touch-focus] :focus,
+:root[data-touch-focus] :is(
+  .amount-value,
+  .entry-details label,
+  .settings-url,
+  .settings-secret,
+  .settings-theme-options label,
+  .shortcut-switch
+):focus-within,
+:root[data-touch-focus] .stats-windows input:focus + span {
+  outline: none !important;
+}
+
 .ui-icon {
   display: inline-block;
   flex: none;

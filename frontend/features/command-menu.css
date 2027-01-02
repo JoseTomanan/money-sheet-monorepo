@@ -42,7 +42,7 @@
   color: var(--modal-placeholder, color-mix(in oklab, currentColor 50%, transparent));
 }
 
-.command-menu-search:focus-visible {
+:root:not([data-touch-focus]) .command-menu-search:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
   border-color: var(--accent);
