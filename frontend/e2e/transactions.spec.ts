@@ -111,21 +111,21 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
     await page.evaluate(() => {
       document.addEventListener('transitionrun', (event) => {
         const target = event.target;
-        if (!(target instanceof HTMLElement) || !target.hasAttribute('data-edit-entry-motion')) return;
+        if (!(target instanceof HTMLElement) || !target.hasAttribute('data-sheet-opening')) return;
         target.dataset.entrance = [target.dataset.entrance, event.propertyName].filter(Boolean).join(' ');
       });
     });
 
     const row = page.locator('[data-entry-row]').filter({ hasText: 'bon app' });
     const dialog = page.getByRole('dialog', { name: 'Edit entry' });
-    const backdrop = page.locator('.overlay[data-edit-entry-motion]');
+    const backdrop = page.locator('.overlay[data-sheet-opening]');
     await row.click();
-    await expect(dialog).toHaveAttribute('data-entrance', /\bopacity\b/);
+    await expect(dialog).toHaveAttribute('data-entrance', reducedMotion === 'reduce' ? 'opacity' : /transform/);
     await expect(backdrop).toHaveAttribute('data-entrance', 'opacity');
     if (reducedMotion === 'reduce') {
       await expect(dialog).toHaveCSS('transition-property', 'opacity');
     } else {
-      await expect(dialog).toHaveAttribute('data-entrance', /\bscale\b/);
+      await expect(dialog).toHaveCSS('transition-property', 'opacity, transform');
     }
 
     await page.keyboard.press('Escape');
@@ -133,7 +133,7 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
     await expect(row).toBeFocused();
     await page.keyboard.press('Enter');
     await expect(dialog).toBeVisible();
-    await expect(dialog).not.toHaveAttribute('data-edit-entry-motion');
+    await expect(dialog).not.toHaveAttribute('data-sheet-opening');
   });
 }
 
@@ -343,6 +343,48 @@ for (const [locale, timezoneId, width] of [
 
 test.describe('touch and reduced motion', () => {
   test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
+  test('Edit, Add, and Settings slide up from the bottom with the same timing', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.goto('/entries/?week=2026-11-29');
+    await page.evaluate(() => {
+      function recordStart(event: AnimationEvent | TransitionEvent) {
+        const panel = event.target;
+        if (!(panel instanceof HTMLElement) || !panel.matches('.sheet-surface[data-state="open"]')) return;
+        const slide = panel.getAnimations().find(animation =>
+          animation instanceof CSSTransition ? animation.transitionProperty === 'transform'
+            : animation instanceof CSSAnimation && animation.animationName === 'sheet-slide-in',
+        );
+        if (!slide || !slide.effect) return;
+        const time = slide.currentTime;
+        slide.currentTime = 0;
+        const bounds = panel.getBoundingClientRect();
+        const style = getComputedStyle(panel);
+        const easing = slide instanceof CSSAnimation ? style.animationTimingFunction : style.transitionTimingFunction;
+        panel.dataset.startY = String(Math.round(bounds.top - innerHeight));
+        panel.dataset.timing = JSON.stringify([slide.effect.getTiming().duration, easing]);
+        slide.currentTime = time;
+      }
+      document.addEventListener('transitionrun', recordStart);
+      document.addEventListener('animationstart', recordStart);
+    });
+
+    const row = page.locator('[data-entry-row]').filter({ hasText: 'bon app' });
+    const timings = new Set<string | null>();
+    for (const name of ['Edit entry', 'Add entry', 'Settings']) {
+      const trigger = name === 'Edit entry' ? row : page.getByRole('button', { name, exact: true });
+      await trigger.tap();
+      const panel = page.getByRole('dialog', { name });
+      await expect(panel).toHaveAttribute('data-start-y', '0');
+      timings.add(await panel.getAttribute('data-timing'));
+      await expect.poll(() => panel.evaluate(node =>
+        Math.round(node.getBoundingClientRect().bottom - innerHeight),
+      )).toBe(0);
+      await page.keyboard.press('Escape');
+      await expect(panel).toBeHidden();
+    }
+    expect(timings.size).toBe(1);
+  });
+
   test('Date row opens the picker and Tag choices remain usable', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/');

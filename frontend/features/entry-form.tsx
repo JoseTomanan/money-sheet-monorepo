@@ -11,9 +11,8 @@ import { HelpButton } from "./shortcuts";
 import {
   Sheet,
   SheetDescription,
-  SheetOverlay,
-  SheetPanel,
-  SheetPortal,
+  SheetContent,
+  startSheetExit,
   SheetTitle,
 } from "../components/ui/sheet";
 import {
@@ -35,7 +34,6 @@ import type {
   CategoryMap,
 } from "../lib/types";
 import { createAddEntrySwipe } from "../lib/addEntrySwipe";
-import { captureSheetExit } from "../lib/sheet-exit";
 import {
   startDrag,
   moveDrag,
@@ -61,7 +59,6 @@ export function EntryForm({
   const entry = editOrigin?.entry;
   const desktop = useDesktopLayout();
   const desktopDialog = desktop && !preview;
-  const [editMotion, setEditMotion] = useState(editOrigin?.pointer ?? false);
   const addOrigin =
     !entry && payload && typeof payload === "object"
       ? (payload as {
@@ -80,7 +77,7 @@ export function EntryForm({
   const editDrag = useRef<{ id: number; state: DragState; height: number } | null>(null);
   const [snap, setSnap] = useState<Snap>("default");
   const interaction = useRef<"pointer" | "keyboard">(
-    addOrigin?.source ? "pointer" : "keyboard",
+    editOrigin?.pointer || addOrigin?.source ? "pointer" : "keyboard",
   );
   const { dismiss: animateDismissal, finishClose, closing } = useAnimatedDismissal(close, sheet, backdrop);
   const openingFrames = useRef<number[]>([]);
@@ -90,56 +87,41 @@ export function EntryForm({
     openingFrames.current = [];
   }
   function requestClose() {
-    animateDismissal(!entry && interaction.current === "pointer", (panel, overlay) => {
+    animateDismissal(interaction.current === "pointer", (panel, overlay) => {
       stopOpening();
       swipe.current?.stop();
-      const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-      const duration = reduced ? 80 : desktopDialog ? 180 : 250;
-      const fade = `opacity ${duration}ms var(--ease-out)`;
-      const transform = `transform ${duration}ms var(--ease-out)`;
-      panel.style.transition = reduced ? fade : desktopDialog ? `${fade}, ${transform}` : transform;
-      overlay.style.transition = fade;
-      if (reduced || desktopDialog) panel.style.opacity = "0";
-      if (!reduced) panel.style.transform = desktopDialog ? "scale(.97)" : "translateY(100%)";
-      overlay.style.opacity = "0";
+      // Commit the painted swipe position before CSS takes over from WAAPI.
+      if (panel.style.transform) panel.getBoundingClientRect();
+      startSheetExit(panel, overlay);
     });
   }
   useEffect(() => stopOpening, []);
-  function startOpeningMotion() {
-    if (entry || !addOrigin?.source || !sheet.current || !backdrop.current)
-      return;
-    const node = sheet.current,
-      overlay = backdrop.current;
-    const height = node.offsetHeight || 1;
-    const pull =
-      !desktopDialog && addOrigin.source === "pull"
-        ? Math.min(height, addOrigin.initialPull ?? 0)
-        : 0;
-    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    node.style.transition = "none";
-    overlay.style.transition = "none";
-    if (reduced || desktopDialog) node.style.opacity = "0";
-    if (!reduced) {
-      node.style.transform = desktopDialog
-        ? "scale(.97)"
-        : `translateY(${window.innerHeight - pull - node.getBoundingClientRect().top}px)`;
+
+  // A completed pull continues from the preview at the finger's release speed.
+  function resumePull() {
+    const panel = sheet.current;
+    const overlay = backdrop.current;
+    if (addOrigin?.source !== "pull" || desktopDialog || !panel || !overlay) return;
+    const { top, height } = panel.getBoundingClientRect();
+    if (!height) return;
+    const pull = Math.min(height, addOrigin.initialPull ?? 0);
+    const duration = (height - pull) / Math.max(0.4, addOrigin.velocity ?? 0);
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      panel.style.transform = `translateY(${window.innerHeight - pull - top}px)`;
+      overlay.style.opacity = String(pull / height);
+    } else {
+      panel.style.opacity = "0";
+      overlay.style.opacity = "0";
     }
-    overlay.style.opacity = String(pull / height);
-    let second = 0;
     const first = requestAnimationFrame(() => {
-      second = requestAnimationFrame(() => {
-        const duration = reduced
-          ? 80
-          : desktopDialog ? 200 : addOrigin.source === "pull"
-            ? Math.max(120, Math.min(250, (height - pull) / Math.max(0.4, addOrigin.velocity ?? 0)))
-            : 250;
-        const fade = `opacity ${duration}ms var(--ease-out)`;
-        const transform = `transform ${duration}ms var(--ease-out)`;
-        node.style.transition = reduced ? fade : desktopDialog ? `${fade}, ${transform}` : transform;
-        overlay.style.transition = fade;
-        node.style.transform = "";
-        node.style.opacity = "1";
-        overlay.style.opacity = "1";
+      const second = requestAnimationFrame(() => {
+        for (const surface of [panel, overlay]) {
+          surface.style.setProperty("--sheet-pull-duration", `${duration}ms`);
+          surface.dataset.sheetOpening = "";
+        }
+        panel.style.transform = "";
+        panel.style.opacity = "";
+        overlay.style.opacity = "";
       });
       openingFrames.current.push(second);
     });
@@ -174,7 +156,7 @@ export function EntryForm({
     const height = sheet.current.offsetHeight || 1;
     event.preventDefault();
     event.currentTarget.setPointerCapture(event.pointerId);
-    setEditMotion(false);
+    if (backdrop.current) backdrop.current.style.transition = "none";
     sheet.current.style.transition = "none";
     editDrag.current = {
       id: event.pointerId,
@@ -214,7 +196,10 @@ export function EntryForm({
       ? "none"
       : "transform 200ms cubic-bezier(0.32, 0.72, 0, 1)";
     sheet.current.style.transform = "";
-    if (backdrop.current) backdrop.current.style.opacity = "";
+    if (backdrop.current) {
+      backdrop.current.style.opacity = "";
+      backdrop.current.style.transition = "";
+    }
   }
   const store = useFinancial();
   const categories = useRef<CategoryMap>({});
@@ -752,60 +737,59 @@ export function EntryForm({
         if (!open && !confirmDelete) requestClose();
       }}
     >
-      <SheetPortal>
-        <SheetOverlay
-          ref={backdrop}
-          className="overlay overlay--sheet"
-          data-confirming-delete={confirmDelete || undefined}
-          data-edit-entry-motion={editMotion ? "" : undefined}
-        />
-        <SheetPanel
-          ref={sheet}
-          data-entry-motion={addOrigin?.source}
-          data-edit-entry-motion={editMotion ? "" : undefined}
-          onPointerDownCapture={() => { interaction.current = 'pointer'; }}
-          onKeyDownCapture={(event) => {
-            interaction.current = "keyboard";
-            if (closing.current) {
-              event.preventDefault();
-              event.stopPropagation();
-              finishClose();
-            }
-          }}
-          className={`${desktopDialog ? "modal-dialog" : "sheet-surface"} entry-sheet entry-form-sheet ${entry && !desktopDialog ? `entry-edit ${snap}` : ""}`}
-          style={amountKeyboard ? { bottom: amountKeyboard.bottom, maxHeight: amountKeyboard.height } : undefined}
-          data-amount-keyboard={keyboardOpen || undefined}
-          data-confirming-delete={confirmDelete || undefined}
-          onCloseAutoFocus={(event) => event.preventDefault()}
-          onPointerDownOutside={() => { interaction.current = "pointer"; }}
-          onEscapeKeyDown={(event) => {
-            interaction.current = "keyboard";
-            guardNestedEscape(event, confirmDelete ? () => setConfirmDelete(false) : undefined);
-          }}
-          onOpenAutoFocus={(event) => { startOpeningMotion(); if (addOrigin?.touch || addOrigin?.source === "pull") { event.preventDefault(); sheet.current?.focus(); } }}
-          onKeyDown={(event) => {
-            if (
-              !confirmDelete &&
-              (event.ctrlKey || event.metaKey) &&
-              !event.shiftKey &&
-              !event.nativeEvent.isComposing &&
-              event.key === "Enter"
-            ) {
-              event.preventDefault();
-              save();
-            }
-          }}
-        >
-          {fields}
-          {keyboardOpen && activeAmount !== null && (
-            <AmountSymbolStrip
-              key={legKeys[activeAmount]}
-              insert={insertAmountSymbol}
-              total={!!form.split.legs[activeAmount].remainder}
-            />
-          )}
-        </SheetPanel>
-      </SheetPortal>
+      <SheetContent
+        ref={sheet}
+        overlayRef={backdrop}
+        overlayClassName={confirmDelete ? "invisible" : ""}
+        animateOpen={editOrigin?.pointer || addOrigin?.source === "pointer"}
+        onPointerDownCapture={() => { interaction.current = "pointer"; }}
+        onKeyDownCapture={(event) => {
+          interaction.current = "keyboard";
+          if (closing.current) {
+            event.preventDefault();
+            event.stopPropagation();
+            finishClose();
+          }
+        }}
+        className={`entry-sheet entry-form-sheet ${entry && !desktopDialog ? `entry-edit ${snap}` : ""}`}
+        style={amountKeyboard ? { bottom: amountKeyboard.bottom, maxHeight: amountKeyboard.height } : undefined}
+        data-amount-keyboard={keyboardOpen || undefined}
+        data-confirming-delete={confirmDelete || undefined}
+        onCloseAutoFocus={(event) => event.preventDefault()}
+        onPointerDownOutside={() => { interaction.current = "pointer"; }}
+        onEscapeKeyDown={(event) => {
+          interaction.current = "keyboard";
+          guardNestedEscape(event, confirmDelete ? () => setConfirmDelete(false) : undefined);
+        }}
+        onOpenAutoFocus={(event) => {
+          resumePull();
+          if (addOrigin?.touch || addOrigin?.source === "pull") {
+            event.preventDefault();
+            sheet.current?.focus();
+          }
+        }}
+        onKeyDown={(event) => {
+          if (
+            !confirmDelete &&
+            (event.ctrlKey || event.metaKey) &&
+            !event.shiftKey &&
+            !event.nativeEvent.isComposing &&
+            event.key === "Enter"
+          ) {
+            event.preventDefault();
+            save();
+          }
+        }}
+      >
+        {fields}
+        {keyboardOpen && activeAmount !== null && (
+          <AmountSymbolStrip
+            key={legKeys[activeAmount]}
+            insert={insertAmountSymbol}
+            total={!!form.split.legs[activeAmount].remainder}
+          />
+        )}
+      </SheetContent>
     </Sheet>
   );
   if (!entry) return formDialog;

@@ -6,6 +6,7 @@ import {
   Sheet,
   SheetClose,
   SheetContent,
+  startSheetExit,
   SheetDescription,
   SheetTitle,
 } from "../components/ui/sheet";
@@ -43,10 +44,7 @@ export default function RedistributionSheet({
   const announceAmountProblem = inlineProblem && showProblem;
   const problemId = inlineProblem ? "redistribution-amount-error" : "redistribution-reason";
   function dismiss(pointer: boolean) {
-    animateDismissal(pointer, (panel, backdrop) => {
-      panel.dataset.sheetClosing = "";
-      backdrop.dataset.sheetClosing = "";
-    });
+    animateDismissal(pointer, startSheetExit);
   }
 
   function submit(pointer: boolean) {

@@ -52,14 +52,14 @@ test("pointer opening starts from the bottom while keyboard opens immediately", 
   const add = page.getByRole("button", { name: "Add entry", exact: true });
   await add.click();
   const dialog = page.getByRole("dialog", { name: "Add entry" });
-  await expect(dialog).toHaveAttribute("data-entry-motion", "pointer");
+  await expect(dialog).toHaveAttribute("data-sheet-opening", "true");
   await expect(dialog).toHaveCSS("transition-duration", /0\.25s/);
   await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
   await expect(dialog).toBeHidden();
   await add.focus();
   await page.keyboard.press("Enter");
   await expect(dialog).toBeVisible();
-  await expect(dialog).not.toHaveAttribute("data-entry-motion", "pointer");
+  await expect(dialog).not.toHaveAttribute("data-sheet-opening", "true");
 });
 
 test("Escape closes pointer-opened Add Entry without a slide", async ({ page }) => {
@@ -109,12 +109,18 @@ test("pointer Cancel takes over when a short Add Entry pull is settling", async 
   const handle = dialog.locator(".entry-drag-handle");
   await expect(handle).toBeVisible();
   const recovery = await dialog.evaluateHandle((sheet) => ({
-    exitTransform: new Promise<string>((resolve) => {
+    exitsBelowViewport: new Promise<boolean>((resolve) => {
       document.addEventListener("pointerup", () => {
         // Cancel right after release, before Playwright waits for the moving sheet to settle.
         const cancel = sheet.querySelector<HTMLButtonElement>(".form-sheet-header button")!;
         cancel.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 }));
-        requestAnimationFrame(() => resolve((sheet as HTMLElement).style.transform));
+        requestAnimationFrame(() => {
+          const slide = sheet.getAnimations().find(animation =>
+            animation instanceof CSSTransition && animation.transitionProperty === "transform",
+          );
+          slide?.finish();
+          resolve(!!slide && Math.round(sheet.getBoundingClientRect().top) === innerHeight);
+        });
       }, { once: true });
     }),
   }));
@@ -128,7 +134,7 @@ test("pointer Cancel takes over when a short Add Entry pull is settling", async 
   expect(await dialog.evaluate((sheet) => (sheet as HTMLElement).style.transform)).toBe("translateY(24px)");
   await page.mouse.up();
 
-  expect(await recovery.evaluate(({ exitTransform }) => exitTransform)).toBe("translateY(100%)");
+  expect(await recovery.evaluate(({ exitsBelowViewport }) => exitsBelowViewport)).toBe(true);
   await expect(dialog).toBeHidden();
   await expect(add).toBeFocused();
 });
