@@ -61,6 +61,33 @@ test("mobile ledger rows accept Space for editing above the dock", async ({ page
   await expect(rows.nth(-2)).toBeFocused();
 });
 
+test.describe("touch focus", () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+
+  test("taps keep the sheet and fields ring-free until keyboard navigation", async ({ page }) => {
+    await page.goto("/");
+    await page.getByRole("button", { name: "Add entry", exact: true }).tap();
+    const dialog = page.getByRole("dialog", { name: "Add entry" });
+    await expect(dialog).toBeFocused();
+    await expect(dialog).toHaveCSS("outline-style", "none");
+
+    const amount = dialog.getByLabel("Amount", { exact: true });
+    const field = dialog.locator(".amount-value").first();
+    await amount.tap();
+    await expect(amount).toBeFocused();
+    await page.keyboard.type("12");
+    await expect(amount).toHaveCSS("outline-style", "none");
+    await expect(field).toHaveCSS("outline-style", "none");
+
+    await page.keyboard.press("Tab");
+    await expect(dialog.locator(".form-tag:focus")).toHaveCSS("outline-style", "solid");
+    await page.keyboard.press("Shift+Tab");
+    await expect(field).toHaveCSS("outline-style", "solid");
+    await amount.tap();
+    await expect(field).toHaveCSS("outline-style", "none");
+  });
+});
+
 test("Tab reveals the whole focused category on narrow split panels", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 650 });
   await page.goto("/");

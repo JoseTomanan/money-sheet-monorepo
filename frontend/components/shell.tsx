@@ -23,7 +23,7 @@ import { AddEntryButton, CommandMenuButton } from "../features/transactions";
 import { SyncStatus } from "./sync-status";
 import { HelpButton } from "../features/shortcuts";
 import { useDesktopLayout } from "../lib/use-desktop-layout";
-import { openOverlays } from "../lib/keyboard";
+import { isEditable, openOverlays } from "../lib/keyboard";
 
 const loadSettings = () => import("./settings-sheet");
 const SettingsSheet = dynamic(loadSettings);
@@ -343,6 +343,26 @@ export function Shell({ children }: { children: React.ReactNode }) {
   }, [pathname]);
 
   useEffect(() => pressFeedback(document.documentElement, pressControls).destroy, []);
+  useEffect(() => {
+    const root = document.documentElement;
+    function onPointerDown(event: PointerEvent) {
+      root.toggleAttribute("data-touch-focus", event.pointerType === "touch");
+    }
+    function onKeyDown(event: KeyboardEvent) {
+      // Typing on the software keyboard should keep the tapped field ring-free.
+      if (!isEditable(event.target) || event.key === "Tab" || event.key === "Escape" ||
+          event.key.startsWith("Arrow") || event.ctrlKey || event.metaKey) {
+        root.removeAttribute("data-touch-focus");
+      }
+    }
+    window.addEventListener("pointerdown", onPointerDown, true);
+    window.addEventListener("keydown", onKeyDown, true);
+    return () => {
+      window.removeEventListener("pointerdown", onPointerDown, true);
+      window.removeEventListener("keydown", onKeyDown, true);
+      root.removeAttribute("data-touch-focus");
+    };
+  }, []);
   useEffect(() => {
     setMonth(
       new Date().toLocaleString("en-PH", { month: "long", year: "numeric" }),
